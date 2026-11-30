@@ -1,5 +1,5 @@
 from app.database.mongo import db
-from app.services.intent import IntentResult
+from app.services.intent import IntentResult, is_product_photo_request
 from app.services.semantic_search_service import search_products
 from app.core.config import settings as app_settings
 
@@ -225,12 +225,7 @@ async def build_response(
         return "I'll connect you with our team to confirm any current offers or discounts. 😊", "human"
 
     if intent.intent in {"product_inquiry", "product_details", "media_product_identification", "product_comparison"}:
-        image_request = any(phrase in (original_text or "").casefold() for phrase in [
-            "image ayaku", "image ayakuo", "image ayakkuo", "image ayakk", "image ayach", "photo ayaku", "photo ayakuo", "photo ayakkuo", "photo ayakk",
-            "send image", "send photo", "image undo", "product image", "jeans nte image",
-            "jeans inte image", "ithinte image", "ithinte photo", "dress nte image",
-            "kurti nte image", "picture ayaku", "pic ayaku",
-        ])
+        image_request = is_product_photo_request(original_text)
         if image_request and product and product.get("image_url"):
             context["send_product_image"] = True
             context["product_id"] = str(product.get("_id", "")) or context.get("product_id")

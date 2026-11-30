@@ -189,8 +189,8 @@ def _extract_entities(text: str, product: dict | None = None) -> dict:
     return entities
 
 
-def _rule_intent(text: str) -> str:
-    t = normalize(text)
+def is_product_photo_request(text: str) -> bool:
+    text = normalize(text)
     # Product-image requests are common in Instagram DMs and Manglish. Check these
     # before generic availability words such as "undo" ("image undo" means
     # "is the image available?", not a stock check).
@@ -203,7 +203,14 @@ def _rule_intent(text: str) -> str:
         "jeans nte image", "jeans inte image", "image of the jeans",
         "dress nte image", "kurti nte image", "ithinte image", "ithinte photo",
     ]
-    if any(x in t for x in image_request_phrases):
+    return any(phrase in text for phrase in image_request_phrases) or bool(
+        re.search(r"\b(?:photo|pic|image)\s+(?:send|snd)\s+a[yk][a-z]*\b", text)
+    )
+
+
+def _rule_intent(text: str) -> str:
+    t = normalize(text)
+    if is_product_photo_request(t):
         return "media_product_identification"
     # Follow-up pagination is treated as a catalogue continuation request.
     if any(x in t for x in ["show more", "more products", "more designs", "see more", "next page", "vere items", "kurach koodi", "more options"]):
@@ -225,7 +232,7 @@ def _rule_intent(text: str) -> str:
     # before the ML model can mistake an unfamiliar spelling for a greeting.
     clothing_category = _CATEGORY.search(t)
     manglish_sell_verb = re.search(r"\bvilk\w*\b|\bsell\s+cheyy\w*\b", t)
-    if clothing_category and manglish_sell_verb:
+    if clothing_category and (manglish_sell_verb or re.search(r"\bdo you (?:provide|carry|stock)\b", t)):
         return "product_availability"
 
     if re.fullmatch(r"(?:hi|hello|hey|hai|hii|halo|hlo|good morning|good evening|good afternoon|namaskaram|salam)[!.\s😊🙂]*", t):
@@ -266,8 +273,10 @@ def _rule_intent(text: str) -> str:
         return "product_search"
     if any(x in t for x in ["interested in buying", "i am interested", "i want this", "i will take it", "yes i want", "venam", "vangan thalparyam", "vaangan thalparyam", "buy cheyyan", "edutholam"]):
         return "purchase_interest"
-    if any(x in t for x in ["place an order", "place order", "i want to order", "i want to buy", "want to buy", "buy this", "order this", "how do i order", "how to order", "vaangan", "edukkan", "book cheyy"]):
+    if any(x in t for x in ["place an order", "place order", "i want to order", "i want to buy", "want to buy", "buy this", "order this", "how do i order", "how to order", "order cheyyanam", "vaangan", "edukkan", "book cheyy"]):
         return "order_request"
+    if re.search(r"\b(?:which|what|ethokke) colou?rs?\b|\bcolou?r vere undo\b|\bavailable colou?rs\b", t):
+        return "product_color"
     if _AVAILABILITY.search(t):
         return "product_availability"
     if _PRICE_QUERY.search(t):

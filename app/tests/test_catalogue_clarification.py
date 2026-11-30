@@ -39,3 +39,20 @@ async def test_explicit_human_request_still_transfers(monkeypatch):
 
     assert status == "human"
     assert "connect" in reply
+
+
+@pytest.mark.asyncio
+async def test_manglish_photo_followup_uses_current_catalogue_item(monkeypatch):
+    monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(response_service, "automation_settings", AsyncMock(return_value={}))
+    message = "Photo snd akkuo"
+    product = {"_id": "jeans-1", "name": "Baggy Jeans", "image_url": "https://example.com/jeans.jpg"}
+    context = {"product_id": "jeans-1"}
+
+    reply, status = await response_service.build_response(
+        "test-client", detect(message), product, message, context=context
+    )
+
+    assert status == "automated"
+    assert "Baggy Jeans" in reply
+    assert context["send_product_image"] is True

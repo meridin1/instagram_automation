@@ -105,13 +105,26 @@ async def _process_inbound_unlocked(
                     if not retry_account or not retry_convo:
                         raise RuntimeError("Cannot retry failed Instagram reply: active account or conversation is unavailable")
                     if retry_account and retry_convo:
-                        retry_result = await InstagramService().send_text(
-                            retry_account["instagram_user_id"],
-                            account_access_token(retry_account),
-                            retry_convo["sender_id"],
-                            previous_reply["text"],
-                            await get_client_meta_config(client_id),
+                        reply_filter = {"_id": previous_reply["_id"], "client_id": client_id}
+                        await database.messages.update_one(
+                            reply_filter,
+                            {"$set": {"delivery_status": "pending", "delivery_updated_at": now()}},
                         )
+                        try:
+                            retry_result = await InstagramService().send_text(
+                                retry_account["instagram_user_id"],
+                                account_access_token(retry_account),
+                                retry_convo["sender_id"],
+                                previous_reply["text"],
+                                await get_client_meta_config(client_id),
+                            )
+                        except Exception as exc:
+                            await database.messages.update_one(
+                                reply_filter,
+                                {"$set": {"delivery_status": "failed", "delivery_error": str(exc)[:500],
+                                          "delivery_updated_at": now()}},
+                            )
+                            raise
                         await database.messages.update_one(
                             {"_id": previous_reply["_id"], "client_id": client_id},
                             {"$set": {
@@ -386,6 +399,16 @@ async def _process_inbound_unlocked(
         if outgoing_products:
             image_results = []
             for outgoing_product in outgoing_products[:3]:
+                image_message = await database.messages.insert_one({
+                    "conversation_id": convo["_id"],
+                    "client_id": client_id,
+                    "direction": "outbound",
+                    "sender_id": "meridin",
+                    "text": "[instagram_attachment:image]",
+                    "delivery_status": "pending",
+                    "created_at": now(),
+                })
+                image_filter = {"_id": image_message.inserted_id, "client_id": client_id}
                 try:
                     image_result = await instagram_service.send_image(
                         account["instagram_user_id"],
@@ -394,10 +417,22 @@ async def _process_inbound_unlocked(
                         outgoing_product["image_url"],
                         meta_config,
                     )
-                    image_results.append({"product_id": str(outgoing_product.get("_id")), "result": image_result})
-                except Exception:
+                except Exception as exc:
+                    await database.messages.update_one(
+                        image_filter,
+                        {"$set": {"delivery_status": "failed", "delivery_error": str(exc)[:500],
+                                  "delivery_updated_at": now()}},
+                    )
                     logger.exception("Could not send product image: client_id=%s", client_id)
                     image_results.append({"product_id": str(outgoing_product.get("_id")), "error": "image_send_failed"})
+                    continue
+                await database.messages.update_one(
+                    image_filter,
+                    {"$set": {"delivery_status": "sent",
+                              "meta_message_id": image_result.get("message_id") if isinstance(image_result, dict) else None,
+                              "delivery_updated_at": now()}},
+                )
+                image_results.append({"product_id": str(outgoing_product.get("_id")), "result": image_result})
             result["meta_images"] = image_results
             result["product_image_sent"] = any("error" not in item for item in image_results)
 

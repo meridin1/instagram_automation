@@ -94,3 +94,11 @@ def test_handoff_requires_a_request_to_speak_with_a_person():
     assert detect("Do you have a two-person dress set?").intent != "human_handoff"
     assert detect("Can I speak to the shop owner?").intent == "human_handoff"
     assert detect("സ്റ്റാഫിനോട് സംസാരിക്കാമോ?").intent == "human_handoff"
+
+
+def test_conversation_history_wording():
+    assert detect("Do you provide jeans").intent == "product_availability"
+    assert detect("Photo snd akkuo").intent == "media_product_identification"
+    assert detect("Jeans nte photo snd akkuo").intent == "media_product_identification"
+    assert detect("Color vere undo").intent == "product_color"
+    assert detect("Ith order cheyyanam").intent == "order_request"
