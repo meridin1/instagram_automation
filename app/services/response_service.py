@@ -1,5 +1,5 @@
 from app.database.mongo import db
-from app.services.intent import IntentResult
+from app.services.intent import IntentResult, is_product_photo_request
 from app.services.semantic_search_service import search_products
 from app.core.config import settings as app_settings
 
@@ -225,12 +225,7 @@ async def build_response(
         return "I'll connect you with our team to confirm any current offers or discounts. 😊", "human"
 
     if intent.intent in {"product_inquiry", "product_details", "media_product_identification", "product_comparison"}:
-        image_request = any(phrase in (original_text or "").casefold() for phrase in [
-            "image ayaku", "image ayakuo", "image ayakkuo", "image ayakk", "image ayach", "photo ayaku", "photo ayakuo", "photo ayakkuo", "photo ayakk",
-            "send image", "send photo", "image undo", "product image", "jeans nte image",
-            "jeans inte image", "ithinte image", "ithinte photo", "dress nte image",
-            "kurti nte image", "picture ayaku", "pic ayaku",
-        ])
+        image_request = is_product_photo_request(original_text)
         if image_request and product and product.get("image_url"):
             context["send_product_image"] = True
             context["product_id"] = str(product.get("_id", "")) or context.get("product_id")
@@ -244,8 +239,6 @@ async def build_response(
         results = visual_filtered_candidates if has_image else await search_products(client_id, original_text, intent.entities, limit=3)
         if results:
             return _product_list(results, "Here are the closest catalogue matches:") + "\nPlease tell me which one you mean, and I'll check its details.", "automated"
-        if automation.get("human_handoff_on_unknown", True):
-            return "Could you share the product name or post link? I'll connect you with the team if I still can't match it. 😊", "human"
         return "Could you share the product name or post link so I can find the right item? 😊", "automated"
 
     if intent.intent == "product_search":
@@ -303,6 +296,8 @@ async def build_response(
                 context["last_search_offset"] = len(alternatives)
                 return (f"I couldn't find an exact match under ₹{price_ceiling:.0f}. These options are above that budget, so you can decide whether to consider them:\n" + _product_list(alternatives)), "automated"
 
+        return "I couldn't find a matching item in the catalogue. Would you like to try another product, colour or size? 😊", "automated"
+
     if intent.intent in {"product_price", "product_availability", "product_size", "product_color", "product_link", "product_alternatives"}:
         # With an image, do not silently fall back to an unrelated lexical match.
         # The visual candidate set must establish the design before quoting its data.
@@ -346,9 +341,7 @@ async def build_response(
                 return _product_list(results), "automated"
 
         if not target:
-            if automation.get("human_handoff_on_unknown", True):
-                return "I couldn't confidently match that to a catalogue item. Please send the product name or post, and I'll connect you with the team if needed.", "human"
-            return "I couldn't find a matching product in the catalogue.", "automated"
+            return "I couldn't find a matching product in the catalogue. Could you share the product name or post link? 😊", "automated"
 
         name = target.get("name", "This product")
         # Persist the resolved catalogue item for short follow-up messages.

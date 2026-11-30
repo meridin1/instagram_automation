@@ -1,7 +1,7 @@
 
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from bson import ObjectId
@@ -21,6 +21,52 @@ logger = logging.getLogger(__name__)
 
 def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+async def _record_instagram_echo(database, client_id: str, conversation_id, event: dict) -> str:
+    """Record a native Instagram reply, ignoring echoes of replies stored by Meridin."""
+    message_id = event["message_id"]
+    text = event["text"]
+    scope = {"client_id": client_id, "conversation_id": conversation_id, "direction": "outbound"}
+    recent = _utc_now() - timedelta(minutes=1)
+    outgoing = await database.messages.find_one(
+        {
+            **scope,
+            "$or": [
+                {"meta_message_id": message_id},
+                {
+                    "delivery_status": "pending",
+                    "text": text,
+                    "$or": [{"created_at": {"$gte": recent}}, {"delivery_updated_at": {"$gte": recent}}],
+                },
+            ],
+        },
+        sort=[("meta_message_id", -1)],
+    )
+    if outgoing and outgoing.get("meta_message_id") == message_id:
+        return "known_outbound_echo"
+    if outgoing:
+        # Meta can deliver the echo before the Send API call returns its message ID.
+        # The existing webhook retry path will check the persisted ID on redelivery.
+        raise RuntimeError("Waiting for the Instagram outbound message ID")
+
+    await database.messages.update_one(
+        {"client_id": client_id, "external_message_id": message_id},
+        {"$setOnInsert": {
+            **scope,
+            "sender_id": "human",
+            "text": text,
+            "external_message_id": message_id,
+            "delivery_status": "sent",
+            "created_at": _utc_now(),
+        }},
+        upsert=True,
+    )
+    await database.conversations.update_one(
+        {"_id": conversation_id, "client_id": client_id},
+        {"$set": {"status": "human", "automation_enabled": False, "updated_at": _utc_now()}},
+    )
+    return "manual_outbound_echo"
 
 
 def _extract_message_events(payload: dict[str, Any]) -> list[dict[str, Any]]:
@@ -526,8 +572,7 @@ async def receive_webhook(client_id: str, request: Request):
 
         try:
             if event.get("is_echo"):
-                # For an echo, sender_id is the connected business account and
-                # recipient_id is the customer. Record it as a human outbound reply.
+                # Echoes reverse the normal sender/recipient direction.
                 account = await db().instagram_accounts.find_one({
                     "instagram_user_id": event["sender_id"],
                     "client_id": client_id,
@@ -545,32 +590,10 @@ async def receive_webhook(client_id: str, request: Request):
                     "client_id": client_id,
                     "sender_id": event["recipient_id"],
                 })
-                if convo:
-                    await db().messages.update_one(
-                        {"client_id": client_id, "external_message_id": message_id},
-                        {"$setOnInsert": {
-                            "client_id": client_id,
-                            "conversation_id": convo["_id"],
-                            "direction": "outbound",
-                            "sender_id": "human",
-                            "text": event["text"],
-                            "external_message_id": message_id,
-                            "delivery_status": "sent",
-                            "created_at": _utc_now(),
-                        }},
-                        upsert=True,
-                    )
-                    await db().conversations.update_one(
-                        {"_id": convo["_id"], "client_id": client_id},
-                        {"$set": {
-                            "status": "human",
-                            "automation_enabled": False,
-                            "updated_at": _utc_now(),
-                        }},
-                    )
+                echo_status = await _record_instagram_echo(db(), client_id, convo["_id"], event) if convo else "conversation_missing"
                 await db().webhook_events.update_one(
                     event_filter,
-                    {"$set": {"status": "processed", "processed_at": _utc_now()},
+                    {"$set": {"status": "processed", "processed_at": _utc_now(), "result_status": echo_status},
                      "$inc": {"attempts": 1}},
                 )
                 processed += 1

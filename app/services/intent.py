@@ -100,6 +100,33 @@ def _ml_predict(text: str):
         return None
 
 
+_CATEGORY = re.compile(
+    r"\b(?:kurtis?|kurties|kurty|dress(?:es)?|sarees?|saris?|tops?|shirts?|"
+    r"t-?shirts?|jeans|pants?|trousers?|leggings|palazzo|dupatta|abaya|gown|"
+    r"skirt|shorts|hoodie|sweatshirt|set|co[- ]ord)\b|കുർത്തീസ്|കുർത്തി|ജീൻസ്|സാരി"
+)
+_CATEGORY_ALIASES = {
+    "kurtis": "kurti", "kurties": "kurti", "kurty": "kurti",
+    "dresses": "dress", "sarees": "saree", "saris": "sari", "tops": "top",
+    "shirts": "shirt", "tshirts": "tshirt", "t-shirts": "tshirt",
+    "pants": "pant", "trousers": "trouser",
+    "കുർത്തി": "kurti", "കുർത്തീസ്": "kurti", "ജീൻസ്": "jeans", "സാരി": "saree",
+}
+_AVAILABILITY = re.compile(
+    r"\b(?:available|availble|avaliable|stock|undo|undoo|kittumo|vilkkunnundo|sell cheyyarundo)\b"
+    r"|ഉണ്ടോ|ലഭ്യമാണോ|കിട്ടുമോ"
+)
+_PRICE_QUERY = re.compile(r"\b(?:price|how much|rate|ethra(?:ya|yanu|aanu)?|cost)\b|₹|\brs\.|വില|എത്ര")
+_SIZE = re.compile(r"\b(5xl|4xl|3xl|2xl|xxxl|xxl|xl|xs|s|m|l)\b")
+_EXPLICIT_SIZE = re.compile(r"\b(?:size|waist)\s*[:=-]?\s*(\d{2})(?!\w|[.,]\d)")
+_HUMAN_REQUEST = re.compile(
+    r"\b(?:talk|speak|chat|connect|put me in touch)\b[^.!?]{0,32}"
+    r"\b(?:human|agent|seller|person|someone|staff|team|shop owner)\b"
+    r"|\b(?:connect me|chechiye connect|chettane connect)\b"
+    r"|(?:ഒരാളോട്|സ്റ്റാഫിനോട്|കടയുടമയോട്)\s+സംസാരിക്ക"
+)
+
+
 def _extract_entities(text: str, product: dict | None = None) -> dict:
     lower = normalize(text)
     entities = {}
@@ -107,12 +134,12 @@ def _extract_entities(text: str, product: dict | None = None) -> dict:
     found_colors = [c for c in colors if re.search(rf"\b{re.escape(c)}\b", lower)]
     if found_colors:
         entities["COLOR"] = found_colors[0]
-    categories = ["kurti", "dress", "saree", "sari", "top", "shirt", "shirts", "tshirt", "tshirts", "t-shirt", "t-shirts", "jeans", "pant", "pants", "trouser", "trousers", "leggings", "palazzo", "dupatta", "abaya", "gown", "skirt", "shorts", "hoodie", "sweatshirt", "set", "co-ord", "co ord"]
-    found_categories = [c for c in categories if re.search(rf"\b{re.escape(c)}\b", lower)]
-    if found_categories:
-        entities["CATEGORY"] = {"shirts": "shirt", "tshirts": "tshirt", "t-shirts": "tshirt", "pants": "pant", "trousers": "trouser"}.get(found_categories[0], found_categories[0])
+    category_match = _CATEGORY.search(lower)
+    if category_match:
+        category = category_match.group(0)
+        entities["CATEGORY"] = _CATEGORY_ALIASES.get(category, category)
 
-    size_match = re.search(r"\b(5xl|4xl|3xl|2xl|xxxl|xxl|xl|xs|s|m|l)\b", lower)
+    size_match = _EXPLICIT_SIZE.search(lower) or _SIZE.search(lower)
     if size_match:
         entities["SIZE"] = size_match.group(1).upper()
 
@@ -162,8 +189,8 @@ def _extract_entities(text: str, product: dict | None = None) -> dict:
     return entities
 
 
-def _rule_intent(text: str) -> str:
-    t = normalize(text)
+def is_product_photo_request(text: str) -> bool:
+    text = normalize(text)
     # Product-image requests are common in Instagram DMs and Manglish. Check these
     # before generic availability words such as "undo" ("image undo" means
     # "is the image available?", not a stock check).
@@ -176,13 +203,20 @@ def _rule_intent(text: str) -> str:
         "jeans nte image", "jeans inte image", "image of the jeans",
         "dress nte image", "kurti nte image", "ithinte image", "ithinte photo",
     ]
-    if any(x in t for x in image_request_phrases):
+    return any(phrase in text for phrase in image_request_phrases) or bool(
+        re.search(r"\b(?:photo|pic|image)\s+(?:send|snd)\s+a[yk][a-z]*\b", text)
+    )
+
+
+def _rule_intent(text: str) -> str:
+    t = normalize(text)
+    if is_product_photo_request(t):
         return "media_product_identification"
     # Follow-up pagination is treated as a catalogue continuation request.
     if any(x in t for x in ["show more", "more products", "more designs", "see more", "next page", "vere items", "kurach koodi", "more options"]):
         return "product_search"
     # Human request and high-priority safety/support intents first.
-    if any(x in t for x in ["talk to someone", "talk to a human", "human", "agent", "seller", "person", "connect me", "chechiye connect", "chettane connect", "real person"]):
+    if _HUMAN_REQUEST.search(t) or re.fullmatch(r"(?:human|agent|seller|person|real person)[.!?\s]*", t):
         return "human_handoff"
     if any(x in t for x in ["wrong item", "wrong product", "damaged", "defective", "not what i ordered", "bad quality", "complaint", "refund not received"]):
         return "complaint"
@@ -196,12 +230,9 @@ def _rule_intent(text: str) -> str:
     # "vilkkunnundo", "vilkkalindo"). When a clothing category and a sell-verb
     # stem occur together, classify it as a product availability question
     # before the ML model can mistake an unfamiliar spelling for a greeting.
-    clothing_category = re.search(
-        r"\b(kurti|dress|saree|sari|top|shirt|shirts|tshirt|tshirts|t-shirt|t-shirts|jeans|pant|pants|trouser|trousers|leggings|palazzo|dupatta|abaya|gown|skirt|shorts|hoodie|sweatshirt)\b",
-        t,
-    )
+    clothing_category = _CATEGORY.search(t)
     manglish_sell_verb = re.search(r"\bvilk\w*\b|\bsell\s+cheyy\w*\b", t)
-    if clothing_category and manglish_sell_verb:
+    if clothing_category and (manglish_sell_verb or re.search(r"\bdo you (?:provide|carry|stock)\b", t)):
         return "product_availability"
 
     if re.fullmatch(r"(?:hi|hello|hey|hai|hii|halo|hlo|good morning|good evening|good afternoon|namaskaram|salam)[!.\s😊🙂]*", t):
@@ -242,15 +273,13 @@ def _rule_intent(text: str) -> str:
         return "product_search"
     if any(x in t for x in ["interested in buying", "i am interested", "i want this", "i will take it", "yes i want", "venam", "vangan thalparyam", "vaangan thalparyam", "buy cheyyan", "edutholam"]):
         return "purchase_interest"
-    if any(x in t for x in ["place an order", "place order", "i want to order", "i want to buy", "want to buy", "buy this", "order this", "how do i order", "how to order", "vaangan", "edukkan", "book cheyy"]):
+    if any(x in t for x in ["place an order", "place order", "i want to order", "i want to buy", "want to buy", "buy this", "order this", "how do i order", "how to order", "order cheyyanam", "vaangan", "edukkan", "book cheyy"]):
         return "order_request"
-    has_availability_marker = any(x in t for x in ["available", "stock", " undo", "undo ", "kittumo", "vilkkunnundo", "sell cheyyarundo"])
-    has_variant = bool(re.search(r"\b(black|white|red|blue|green|pink|yellow|brown|beige|maroon|purple|grey|gray|orange|navy|cream|lavender|peach)\b", t) or re.search(r"\b(5xl|4xl|3xl|2xl|xxxl|xxl|xl|xs|s|m|l)\b", t))
-    if has_availability_marker and has_variant:
+    if re.search(r"\b(?:which|what|ethokke) colou?rs?\b|\bcolou?r vere undo\b|\bavailable colou?rs\b", t):
+        return "product_color"
+    if _AVAILABILITY.search(t):
         return "product_availability"
-    if any(x in t for x in ["available", "stock", "undo", "kittumo", "available ano", "vilkkunnundo", "sell cheyyarundo"]):
-        return "product_availability"
-    if any(x in t for x in ["price", "how much", "rate", "ethra", "cost", "₹", "rs."]):
+    if _PRICE_QUERY.search(t):
         return "product_price"
     if any(x in t for x in ["colour", "color", "which colour", "which color", "available colours", "available colors"]):
         return "product_color"
@@ -276,7 +305,7 @@ def detect(text: str, product: dict | None = None) -> IntentResult:
         secondary = []
         if re.match(r"^(hi|hello|hey|hai|hii|halo|hlo)\b", normalized) and rule != "greeting":
             secondary.append("greeting")
-        if rule == "product_availability" and any(x in normalized for x in ["price", "how much", "rate", "ethra", "cost", "₹", "rs."]):
+        if rule == "product_availability" and _PRICE_QUERY.search(normalized):
             secondary.append("product_price")
         return IntentResult(
             intent=rule,

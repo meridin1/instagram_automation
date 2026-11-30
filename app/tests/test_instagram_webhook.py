@@ -1,7 +1,11 @@
 import hashlib
 import hmac
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
-from app.api.routes.instagram import _extract_message_events, hmac_compare_tokens
+import pytest
+
+from app.api.routes.instagram import _extract_message_events, _record_instagram_echo, hmac_compare_tokens
 from app.services.instagram_service import InstagramService
 
 
@@ -106,3 +110,48 @@ def test_extracts_self_authored_business_message():
 
     assert len(events) == 1
     assert events[0]["is_echo"] is True
+
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("text", ["Hi there", "[instagram_attachment:image]"])
+async def test_echo_of_a_saved_reply_does_not_pause_automation(text):
+    database = SimpleNamespace(
+        messages=AsyncMock(), conversations=AsyncMock(),
+    )
+    database.messages.find_one.return_value = {"meta_message_id": "meta-1"}
+    event = {"message_id": "meta-1", "text": text}
+
+    assert await _record_instagram_echo(database, "tenant", "thread", event) == "known_outbound_echo"
+    assert database.messages.find_one.await_args.args[0]["client_id"] == "tenant"
+    assert database.messages.find_one.await_args.args[0]["conversation_id"] == "thread"
+    database.messages.update_one.assert_not_awaited()
+    database.conversations.update_one.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_echo_waits_for_pending_outbound_message_id():
+    database = SimpleNamespace(
+        messages=AsyncMock(), conversations=AsyncMock(),
+    )
+    database.messages.find_one.side_effect = [{"delivery_status": "pending"}, {"meta_message_id": "meta-1"}]
+    event = {"message_id": "meta-1", "text": "Hi there"}
+
+    with pytest.raises(RuntimeError, match="Waiting for the Instagram outbound message ID"):
+        await _record_instagram_echo(database, "tenant", "thread", event)
+    assert await _record_instagram_echo(database, "tenant", "thread", event) == "known_outbound_echo"
+    database.messages.update_one.assert_not_awaited()
+    database.conversations.update_one.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_unmatched_echo_records_native_reply_and_pauses_automation():
+    database = SimpleNamespace(
+        messages=AsyncMock(), conversations=AsyncMock(),
+    )
+    database.messages.find_one.return_value = None
+    event = {"message_id": "meta-2", "text": "I'll check for you"}
+
+    assert await _record_instagram_echo(database, "tenant", "thread", event) == "manual_outbound_echo"
+    assert database.messages.update_one.await_args.args[1]["$setOnInsert"]["sender_id"] == "human"
+    assert database.conversations.update_one.await_args.args[1]["$set"]["automation_enabled"] is False
