@@ -63,3 +63,34 @@ def test_manglish_typo_sell_question_is_product_availability_not_greeting():
 def test_manglish_sell_variants_are_product_availability():
     for message in ("Ningal jeans vilkkunnundo?", "Jeans vilkumo?", "Shirt sell cheyyunundo?"):
         assert detect(message).intent == "product_availability"
+
+
+def test_english_product_plural_and_spelling():
+    assert detect("Do you have any cotton kurtis in stock?").entities["CATEGORY"] == "kurti"
+    message = detect("Is this kurty availble?")
+    assert message.intent == "product_availability"
+    assert message.entities["CATEGORY"] == "kurti"
+
+
+def test_malayalam_stock_and_price():
+    result = detect("കോട്ടൺ കുർത്തി ഉണ്ടോ? വില എത്രയാണ്?")
+    assert result.intent == "product_availability"
+    assert result.entities["CATEGORY"] == "kurti"
+    assert "product_price" in result.secondary_intents
+    assert detect("കുർത്തിയുടെ വില എത്രയാണ്?").intent == "product_price"
+
+
+def test_manglish_numeric_waist_size():
+    result = detect("Black jeans size 32 undo?")
+    assert result.intent == "product_availability"
+    assert result.entities["COLOR"] == "black"
+    assert result.entities["SIZE"] == "32"
+    assert "SIZE" not in detect("Is that jeans ₹999?").entities
+    assert "SIZE" not in detect("size 329 in stock?").entities
+
+
+def test_handoff_requires_a_request_to_speak_with_a_person():
+    assert detect("Is your best seller in stock?").intent == "product_availability"
+    assert detect("Do you have a two-person dress set?").intent != "human_handoff"
+    assert detect("Can I speak to the shop owner?").intent == "human_handoff"
+    assert detect("സ്റ്റാഫിനോട് സംസാരിക്കാമോ?").intent == "human_handoff"
