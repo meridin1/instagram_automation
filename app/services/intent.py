@@ -199,7 +199,7 @@ def is_product_photo_request(text: str) -> bool:
         "photo ayaku", "photo ayakuo", "photo ayakkuo", "photo ayakk", "photo ayach", "photo undo",
         "pic ayaku", "pic ayakuo", "pic ayakk", "pic ayakkumo", "pic ayach", "picture ayaku", "picture ayakuo", "picture ayakk",
         "send image", "send photo", "send me the image", "send me photo",
-        "can i see the image", "show product image", "product image",
+        "can i see the image", "show product image", "product image", "ഫോട്ടോ അയക്കാമോ", "ഫോട്ടോ കാണിക്കാമോ", "പടം അയക്കാമോ",
         "jeans nte image", "jeans inte image", "image of the jeans",
         "dress nte image", "kurti nte image", "ithinte image", "ithinte photo",
     ]
@@ -255,19 +255,19 @@ def _rule_intent(text: str) -> str:
         return "payment_query"
     if any(x in t for x in ["compare", "difference between", "which is better", "compare these"]):
         return "product_comparison"
-    if any(x in t for x in ["what material", "which fabric", "fabric type", "cotton or", "is this cotton", "details of this", "product details"]):
+    if any(x in t for x in ["what material", "which fabric", "what fabric", "fabric type", "cotton or", "is this cotton", "details of this", "product details", "lining undo", "lining undoo", "has lining", "have lining", "is it lined", "with lining", "ഫാബ്രിക്", "മെറ്റീരിയൽ", "ലൈനിംഗ്", "തുണി ഏതാണ്"]):
         return "product_details"
-    if any(x in t for x in ["working hours", "business hours", "opening hours", "opening time", "closing time", "what time do you open", "what time do you close", "when do you open", "when do you close", "when are you open", "when are you closed", "are you open today", "shop timing", "store timing", "shop time", "shop timings", "store hours", "open time", "close time"]):
+    if any(x in t for x in ["working hours", "business hours", "opening hours", "opening time", "closing time", "what time do you open", "what time do you close", "when do you open", "when do you close", "when are you open", "when are you closed", "are you open today", "shop timing", "store timing", "shop time", "shop timings", "store hours", "open time", "close time", "കട എപ്പോഴാണ് തുറക്കുന്നത്", "കട എപ്പോഴാ തുറക്കുന്നത്", "കട എപ്പോഴാണ് അടയ്ക്കുന്നത്", "shop eppo thurakkum"]):
         return "business_hours_query"
-    if any(x in t for x in ["location", "where are you", "evideya", "evide aanu", "shop evide", "address"]):
+    if any(x in t for x in ["location", "where are you", "evideya", "evide aanu", "shop evide", "കട എവിടെയാണ്", "കട എവിടെയാ", "ഷോപ്പ് എവിടെയാണ്", "കടയുടെ സ്ഥലം", "address"]):
         return "location_query"
-    if any(x in t for x in ["how many days", "delivery time", "when will it arrive", "when will i receive", "how long for delivery", "ethra days"]):
+    if any(x in t for x in ["how many days", "delivery time", "when will it arrive", "when will i receive", "how long for delivery", "ethra days", "എത്ര ദിവസം", "ethra divasam", "etra divasam", "how many working days", "how long does shipping take"]):
         return "delivery_time_query"
-    if any(x in t for x in ["delivery", "deliver", "shipping", "courier", "delivery undo", "delivery ethra"]):
+    if any(x in t for x in ["delivery", "deliver", "shipping", "courier", "delivery undo", "delivery ethra", "ഡെലിവറി", "ഷിപ്പിംഗ്", "ship to"]):
         return "delivery_query"
-    if any(x in t for x in ["other design", "other designs", "vere design", "vere model", "vere item", "matte design", "similar products", "another option"]):
+    if any(x in t for x in ["other design", "other designs", "vere design", "vere model", "vere item", "matte design", "similar products", "another option", "vere colour design", "വേറെ ഡിസൈൻ", "മറ്റൊരു ഡിസൈൻ", "വേറെ മോഡൽ"]):
         return "product_alternatives"
-    if any(x in t for x in ["link", "url", "send link", "link ayakk", "link onnu"]):
+    if any(x in t for x in ["link", "url", "send link", "link ayakk", "link onnu", "ലിങ്ക് അയക്കാമോ", "ലിങ്ക് തരാമോ"]):
         return "product_link"
     if any(x in t for x in ["do you sell", "what products do you sell", "what all products", "which products do you sell", "what do you have", "ningal enthokke products", "enthokke products anu", "entha products", "products undo", "catalogue", "catalog", "show all products"]):
         return "product_search"
@@ -277,8 +277,16 @@ def _rule_intent(text: str) -> str:
         return "order_request"
     if re.search(r"\b(?:which|what|ethokke) colou?rs?\b|\bcolou?r vere undo\b|\bavailable colou?rs\b", t):
         return "product_color"
+    if re.search(r"\b(?:what|which|ethokke|enthokke)\s+sizes?\b|ഏതൊക്കെ സൈസ്|സൈസ് ഏതൊക്കെ", t):
+        return "product_size"
+    if re.search(r"ഏതൊക്കെ (?:നിറം|കളർ)|(?:നിറം|കളർ) ഏതൊക്കെ", t):
+        return "product_color"
     if _AVAILABILITY.search(t):
         return "product_availability"
+    if re.search(r"\b(?:show me|looking for|suggest|recommend|find me)\b", t) and re.search(
+        r"\b(?:under|below|within|up to)\s*(?:₹|rs\.?|inr)?\s*\d", t
+    ):
+        return "product_search"
     if _PRICE_QUERY.search(t):
         return "product_price"
     if any(x in t for x in ["colour", "color", "which colour", "which color", "available colours", "available colors"]):

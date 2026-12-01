@@ -1,3 +1,5 @@
+import re
+
 from app.database.mongo import db
 from app.services.intent import IntentResult, is_product_photo_request
 from app.services.semantic_search_service import search_products
@@ -136,6 +138,13 @@ async def build_response(
 
     settings = await business_settings(client_id)
     automation = await automation_settings(client_id)
+    question = original_text.casefold()
+    requested_detail = None
+    if intent.intent == "product_details":
+        if re.search(r"\blin(?:ing|ed)\b|ലൈനിംഗ്", question):
+            requested_detail = "lining"
+        elif re.search(r"\b(?:fabric|material|cotton)\b|ഫാബ്രിക്|മെറ്റീരിയൽ|തുണി", question):
+            requested_detail = "fabric"
     location = settings.get("location", "")
     delivery = settings.get("delivery_info", "")
     business_hours = str(settings.get("business_hours", "") or "").strip()
@@ -143,7 +152,7 @@ async def build_response(
     # Tenant-scoped RAG: retrieve merchant FAQs/policies separately from structured catalogue facts.
     knowledge_intents = {"delivery_query", "delivery_time_query", "return_policy_query", "exchange_policy_query",
                          "payment_query", "location_query", "business_hours_query", "unknown", "product_details"}
-    if original_text and intent.intent in knowledge_intents:
+    if original_text and intent.intent in knowledge_intents and not requested_detail:
         try:
             from app.services.knowledge_service import retrieve_knowledge
             docs = await retrieve_knowledge(client_id, original_text, limit=3)
@@ -182,14 +191,14 @@ async def build_response(
     if intent.intent == "human_handoff":
         return "Sure 😊 I'll connect you with our team.", "human"
     if intent.intent == "location_query":
-        return location or "Please message us for our location details.", "automated"
+        return location or "The shop location hasn’t been added yet. You can ask our team to confirm it.", "automated"
     if intent.intent == "delivery_query":
         return delivery or "Please message us for delivery details.", "automated"
     if intent.intent == "delivery_time_query":
         delivery_time = settings.get("delivery_time", "") or settings.get("estimated_delivery", "")
         if delivery_time:
             return f"Our listed delivery estimate is {delivery_time}. 😊", "automated"
-        return "Delivery time depends on the destination. I'll connect you with our team to confirm the estimate. 😊", "human"
+        return "I don’t have a confirmed delivery estimate. You can ask our team to check it for your area.", "automated"
     if intent.intent == "business_hours_query":
         if business_hours:
             # Common shorthand entered in dashboards: 9-9 means 9 AM to 9 PM.
@@ -224,7 +233,7 @@ async def build_response(
     if intent.intent == "discount_inquiry":
         return "I'll connect you with our team to confirm any current offers or discounts. 😊", "human"
 
-    if intent.intent in {"product_inquiry", "product_details", "media_product_identification", "product_comparison"}:
+    if not requested_detail and intent.intent in {"product_inquiry", "product_details", "media_product_identification", "product_comparison"}:
         image_request = is_product_photo_request(original_text)
         if image_request and product and product.get("image_url"):
             context["send_product_image"] = True
@@ -298,7 +307,7 @@ async def build_response(
 
         return "I couldn't find a matching item in the catalogue. Would you like to try another product, colour or size? 😊", "automated"
 
-    if intent.intent in {"product_price", "product_availability", "product_size", "product_color", "product_link", "product_alternatives"}:
+    if requested_detail or intent.intent in {"product_price", "product_availability", "product_size", "product_color", "product_link", "product_alternatives"}:
         # With an image, do not silently fall back to an unrelated lexical match.
         # The visual candidate set must establish the design before quoting its data.
         if has_image and not visual_candidates and intent.entities.get("COLOR"):
@@ -349,6 +358,17 @@ async def build_response(
         if target_id:
             context["product_id"] = target_id
             context["last_products"] = [target_id] + [x for x in context.get("last_products", []) if x != target_id][:4]
+        if requested_detail:
+            value = target.get(requested_detail)
+            if value is None:
+                attributes = target.get("attributes") or {}
+                if isinstance(attributes, dict):
+                    value = attributes.get(requested_detail)
+            if isinstance(value, str) and value.strip():
+                return f"Listed {requested_detail} for {name}: {value.strip()}.", "automated"
+            if requested_detail == "lining" and isinstance(value, bool):
+                return (f"{name} has lining." if value else f"{name} has no lining."), "automated"
+            return f"The catalogue doesn’t specify the {requested_detail} for {name}. You can ask our team to confirm it.", "automated"
         if intent.intent == "product_price":
             return f"{name} is {_display_price(target)}.", "automated"
         if intent.intent in {"product_availability", "product_size"}:
@@ -384,9 +404,9 @@ async def build_response(
             results = await search_products(
                 client_id,
                 f"{name} {target.get('category', '')} similar alternative",
-                {},
+                {"CATEGORY": target["category"]} if target.get("category") else {},
                 limit=3,
-                exclude_product_id=str(target["_id"]),
+                exclude_product_id=target_id or None,
             )
             return (_product_list(results, "Here are some other designs:"), "automated") if results else ("I couldn't find another matching design in the catalogue.", "automated")
 

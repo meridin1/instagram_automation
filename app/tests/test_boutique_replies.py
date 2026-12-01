@@ -1,0 +1,42 @@
+from unittest.mock import AsyncMock
+
+import pytest
+
+from app.services import response_service
+from app.services.intent import detect
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("message", "item", "settings", "expected", "status"), [
+    ("Lining undo chechi?", {"name": "Baggy Jeans"}, {}, "doesn’t specify the lining", "automated"),
+    ("Lining undo chechi?", {"name": "Kurti", "lining": False}, {}, "has no lining", "automated"),
+    ("What fabric is this?", {"name": "Kurti", "fabric": "Cotton"}, {}, "Cotton", "automated"),
+    ("കട എവിടെയാണ്?", None, {"location": "MG Road, Kasaragod"}, "MG Road, Kasaragod", "automated"),
+    ("Kanhangad delivery ethra divasam edukkum?", None, {}, "don’t have a confirmed delivery estimate", "automated"),
+    ("Kanhangad delivery ethra divasam edukkum?", None, {"delivery_time": "2–3 working days"}, "2–3 working days", "automated"),
+    ("I want to buy this", {"name": "Kurti"}, {}, "complete the purchase", "human"),
+])
+async def test_boutique_replies(monkeypatch, message, item, settings, expected, status):
+    monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value=settings))
+    monkeypatch.setattr(response_service, "automation_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr("app.services.knowledge_service.retrieve_knowledge", AsyncMock(return_value=[]))
+    reply, actual = await response_service.build_response("shop", detect(message), item, message)
+    assert actual == status
+    assert expected in reply
+
+
+@pytest.mark.asyncio
+async def test_alternative_design_query_excludes_current_item(monkeypatch):
+    monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(response_service, "automation_settings", AsyncMock(return_value={}))
+    search = AsyncMock(return_value=[{"name": "Straight Jeans", "price": 1200}])
+    monkeypatch.setattr(response_service, "search_products", search)
+    message = "വേറെ ഡിസൈൻ ഉണ്ടോ?"
+    reply, status = await response_service.build_response(
+        "shop", detect(message), {"_id": "1", "name": "Baggy Jeans", "category": "jeans"}, message
+    )
+    assert status == "automated"
+    assert "Straight Jeans" in reply
+    assert "Baggy Jeans" not in reply
+    assert search.await_args.kwargs["exclude_product_id"] == "1"
+    assert search.await_args.args[2] == {"CATEGORY": "jeans"}
