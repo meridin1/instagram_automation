@@ -360,6 +360,10 @@ async def build_response(
             context["last_products"] = [target_id] + [x for x in context.get("last_products", []) if x != target_id][:4]
         if requested_detail:
             value = target.get(requested_detail)
+            if value is None:
+                attributes = target.get("attributes") or {}
+                if isinstance(attributes, dict):
+                    value = attributes.get(requested_detail)
             if isinstance(value, str) and value.strip():
                 return f"Listed {requested_detail} for {name}: {value.strip()}.", "automated"
             if requested_detail == "lining" and isinstance(value, bool):
