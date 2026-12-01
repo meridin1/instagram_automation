@@ -134,6 +134,15 @@ def _extract_entities(text: str, product: dict | None = None) -> dict:
     found_colors = [c for c in colors if re.search(rf"\b{re.escape(c)}\b", lower)]
     if found_colors:
         entities["COLOR"] = found_colors[0]
+    malayalam_colors = {
+        "കറുപ്പ്": "black", "കറുത്ത": "black", "വെള്ള": "white", "വെളുത്ത": "white",
+        "ചുവപ്പ്": "red", "ചുവന്ന": "red", "നീല": "blue", "പച്ച": "green",
+        "പിങ്ക്": "pink", "മഞ്ഞ": "yellow", "തവിട്ട്": "brown", "ബീജ്": "beige",
+    }
+    for word, color in malayalam_colors.items():
+        if word in lower:
+            entities["COLOR"] = color
+            break
     category_match = _CATEGORY.search(lower)
     if category_match:
         category = category_match.group(0)
@@ -235,6 +244,11 @@ def _rule_intent(text: str) -> str:
     if clothing_category and (manglish_sell_verb or re.search(r"\bdo you (?:provide|carry|stock)\b", t)):
         return "product_availability"
 
+    # Malayalam product discovery requests should not fall through to the ML
+    # fallback (which can misclassify unseen Malayalam text as a greeting).
+    if clothing_category and re.search(r"കാണിക്ക|കാട്ട|കാണിക്കാമോ|നിറത്തിലുള്ള|കളറിലുള്ള", t):
+        return "product_search"
+
     if re.fullmatch(r"(?:hi|hello|hey|hai|hii|halo|hlo|good morning|good evening|good afternoon|namaskaram|salam)[!.\s😊🙂]*", t):
         return "greeting"
     if any(x in t for x in ["thank you", "thanks", "thankyou", "nanni", "thx"]):
@@ -255,7 +269,7 @@ def _rule_intent(text: str) -> str:
         return "payment_query"
     if any(x in t for x in ["compare", "difference between", "which is better", "compare these"]):
         return "product_comparison"
-    if any(x in t for x in ["what material", "which fabric", "what fabric", "fabric type", "cotton or", "is this cotton", "details of this", "product details", "lining undo", "lining undoo", "has lining", "have lining", "is it lined", "with lining", "ഫാബ്രിക്", "മെറ്റീരിയൽ", "ലൈനിംഗ്", "തുണി ഏതാണ്"]):
+    if any(x in t for x in ["what material", "which fabric", "fabric type", "cotton or", "is this cotton", "details of this", "product details", "lining undo", "lining undoo", "has lining", "have lining", "is it lined", "with lining", "ഫാബ്രിക്", "മെറ്റീരിയൽ", "ലൈനിംഗ്", "തുണി ഏതാണ്"]):
         return "product_details"
     if any(x in t for x in ["working hours", "business hours", "opening hours", "opening time", "closing time", "what time do you open", "what time do you close", "when do you open", "when do you close", "when are you open", "when are you closed", "are you open today", "shop timing", "store timing", "shop time", "shop timings", "store hours", "open time", "close time", "കട എപ്പോഴാണ് തുറക്കുന്നത്", "കട എപ്പോഴാ തുറക്കുന്നത്", "കട എപ്പോഴാണ് അടയ്ക്കുന്നത്", "shop eppo thurakkum"]):
         return "business_hours_query"
@@ -341,3 +355,4 @@ def detect(text: str, product: dict | None = None) -> IntentResult:
             return IntentResult("product_search", 0.60, "context", entities, entities.get("PRICE"))
 
     return IntentResult("unknown", 0.0, "unknown", entities, entities.get("PRICE"))
+

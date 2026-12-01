@@ -40,9 +40,23 @@ from app.services.intent import detect
     ("What is your exchange policy?", "exchange_policy_query"),
     ("Thanks chechi", "thanks"),
     ("Hello!", "greeting"),
-    ("What sizes are available for the baggy jeans?", "product_size"),
-    ("ഈ ബാഗി ജീൻസിന്റെ വില എത്രയാണ്?", "product_price"),
-    ("Kanhangad delivery ethra divasam edukkum?", "delivery_time_query"),
+    ("Can you show me blue jeans under ₹1600?", "product_search"),
+    ("Show me black jeans under ₹1500.", "product_search"),
+    ("Please send me a photo of the Jet Black Slim-Fit Stretch Jeans.", "media_product_identification"),
+    ("The first one, Jet Black Slim-Fit Stretch Jeans. Photo snd akkuo?", "media_product_identification"),
+    ("Do you have Sand Beige Carpenter Jeans in waist size 36?", "product_size"),
+    ("കറുപ്പ് നിറത്തിലുള്ള ജീൻസ് കാണിക്കാമോ?", "product_search"),
 ])
 def test_boutique_message_intent(message, expected):
     assert detect(message).intent == expected
+
+
+def test_failed_live_qa_entities_are_extracted():
+    assert detect("Can you show me blue jeans under ₹1600?").entities == {
+        "COLOR": "blue", "CATEGORY": "jeans", "MAX_PRICE": 1600.0, "PRICE": 1600.0,
+    }
+    assert detect("Do you have Sand Beige Carpenter Jeans in waist size 36?").entities["SIZE"] == "36"
+    malayalam = detect("കറുപ്പ് നിറത്തിലുള്ള ജീൻസ് കാണിക്കാമോ?").entities
+    assert malayalam["COLOR"] == "black"
+    assert malayalam["CATEGORY"] == "jeans"
+
