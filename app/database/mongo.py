@@ -80,3 +80,10 @@ async def ensure_indexes():
     await database.knowledge_documents.create_index([("client_id", 1), ("active", 1), ("updated_at", -1)])
     await database.ai_evaluation_events.create_index([("client_id", 1), ("created_at", -1)])
 
+    await database.instagram_oauth_states.create_index(
+        "state_hash", unique=True, name="instagram_oauth_state_unique"
+    )
+    await database.instagram_oauth_states.create_index(
+        "expires_at", expireAfterSeconds=0, name="instagram_oauth_state_ttl"
+    )
+
