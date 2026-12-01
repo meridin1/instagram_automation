@@ -40,6 +40,9 @@ from app.services.intent import detect
     ("What is your exchange policy?", "exchange_policy_query"),
     ("Thanks chechi", "thanks"),
     ("Hello!", "greeting"),
+    ("What sizes are available for the baggy jeans?", "product_size"),
+    ("ഈ ബാഗി ജീൻസിന്റെ വില എത്രയാണ്?", "product_price"),
+    ("Kanhangad delivery ethra divasam edukkum?", "delivery_time_query"),
 ])
 def test_boutique_message_intent(message, expected):
     assert detect(message).intent == expected
