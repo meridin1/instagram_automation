@@ -79,5 +79,15 @@ async def public_client_meta_config(client_id: str) -> dict:
         "graph_base_url": c["graph_base_url"],
         "graph_version": c["graph_version"],
         "webhook_url": c["webhook_url"],
+        "instagram_login_enabled": bool(
+            settings.instagram_app_id.strip()
+            and settings.instagram_app_secret.strip()
+            and settings.instagram_webhook_verify_token.strip()
+        ),
+        "instagram_oauth_callback_url": (
+            settings.instagram_oauth_redirect_uri.strip()
+            or settings.public_base_url.rstrip("/") + "/api/instagram/oauth/callback"
+        ),
+        "instagram_shared_webhook_url": settings.public_base_url.rstrip("/") + "/webhooks/instagram",
         "updated_at": doc.get("updated_at"),
     }

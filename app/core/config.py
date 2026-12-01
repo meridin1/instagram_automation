@@ -9,6 +9,15 @@ class Settings(BaseSettings):
     mongodb_db: str = "meridin_instagram"
     public_base_url: str = "https://instagram-automation-kx8n.onrender.com"
 
+    # Shared Instagram Business Login app used for merchant self-onboarding.
+    instagram_app_id: str = ""
+    instagram_app_secret: str = ""
+    instagram_login_embed_url: str = ""
+    instagram_oauth_redirect_uri: str = ""
+    instagram_webhook_verify_token: str = ""
+    instagram_oauth_dashboard_url: str = "https://ig-app.meridin.in/dashboard/"
+    instagram_graph_version: str = "v24.0"
+
     jwt_secret: str = "change-me-in-production"
     token_encryption_key: str = ""
     jwt_algorithm: str = "HS256"

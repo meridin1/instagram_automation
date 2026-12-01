@@ -1,17 +1,28 @@
 
+import hashlib
 import json
 import logging
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import HTMLResponse
 
+from app.core.config import settings
 from app.core.security import get_client_id
 from app.database.mongo import db
 from app.models.schemas import InstagramAccountCreate, ProductMappingCreate
 from app.services.instagram_service import InstagramService
-from app.services.secret_service import encrypt_secret, account_access_token
+from app.services.secret_service import encrypt_secret
+from app.services.instagram_oauth_service import (
+    build_authorization_url,
+    current_instagram_token,
+    dashboard_origin,
+    exchange_authorization_code,
+    oauth_is_configured,
+)
 from app.services.client_meta_config_service import get_client_meta_config
 from app.services.conversation_service import process_inbound
 
@@ -254,7 +265,7 @@ async def subscribe_account(
         raise HTTPException(404, "Active Instagram account not found")
 
     config = await get_client_meta_config(client_id)
-    access_token = account_access_token(account)
+    access_token = await current_instagram_token(account)
 
     logger.info(
         "Starting Instagram webhook subscription: client_id=%s account_id=%s",
@@ -316,7 +327,7 @@ async def inspect_account_subscription(
     config = await get_client_meta_config(client_id)
 
     result = await InstagramService().get_subscribed_apps(
-        account_access_token(account),
+        await current_instagram_token(account),
         config,
     )
 
@@ -534,6 +545,10 @@ async def receive_webhook(client_id: str, request: Request):
         len(events),
     )
 
+    return await _process_webhook_events(client_id, events)
+
+
+async def _process_webhook_events(client_id: str, events: list[dict]) -> dict:
     processed = 0
     skipped = 0
     errors = 0
@@ -671,23 +686,215 @@ async def receive_webhook(client_id: str, request: Request):
     }
 
 
-@router.get("/webhooks/instagram")
-async def old_webhook_url_notice():
-    raise HTTPException(
-        400,
-        "Use the customer-specific webhook URL shown in "
-        "Client Portal → Instagram integration settings.",
+
+
+
+
+@router.post("/api/instagram/oauth/start")
+async def start_instagram_oauth(client_id: str = Depends(get_client_id)):
+    """Create a one-use OAuth state and return Meta's hosted Instagram login URL."""
+    if not oauth_is_configured():
+        raise HTTPException(503, "Instagram Business Login is not configured on this server.")
+    state = secrets.token_urlsafe(32)
+    now = _utc_now()
+    try:
+        authorization_url = build_authorization_url(state)
+    except (RuntimeError, ValueError) as exc:
+        logger.exception("Instagram Business Login configuration is invalid")
+        raise HTTPException(503, "Instagram Business Login configuration is invalid.") from exc
+    await db().instagram_oauth_states.insert_one({
+        "state_hash": hashlib.sha256(state.encode("utf-8")).hexdigest(),
+        "client_id": client_id,
+        "created_at": now,
+        "expires_at": now + timedelta(minutes=10),
+    })
+    return {"authorization_url": authorization_url}
+
+
+def _instagram_oauth_popup(status: str) -> HTMLResponse:
+    """Close the login popup and notify only the configured dashboard origin."""
+    try:
+        origin = dashboard_origin()
+    except RuntimeError:
+        logger.exception("Instagram OAuth dashboard origin is invalid")
+        return HTMLResponse(
+            "<!doctype html><title>Instagram connection</title><p>Connection finished. You may close this tab.</p>",
+            headers={"Cache-Control": "no-store"},
+        )
+    payload = json.dumps(
+        {"type": "meridin-instagram-oauth", "status": status},
+        separators=(",", ":"),
+    ).replace("<", "\\u003c")
+    document = (
+        "<!doctype html><html><head><meta charset=\"utf-8\">"
+        "<meta name=\"referrer\" content=\"no-referrer\">"
+        "<title>Instagram connection</title></head><body>"
+        "<p>Instagram connection finished. You may close this window.</p>"
+        "<script>if(window.opener){window.opener.postMessage("
+        + payload
+        + ","
+        + json.dumps(origin)
+        + ");window.close();}</script></body></html>"
     )
+    return HTMLResponse(document, headers={"Cache-Control": "no-store"})
+
+
+@router.get("/api/instagram/oauth/callback")
+async def instagram_oauth_callback(request: Request):
+    """Validate state, exchange the code server-side, and store the account token."""
+    state = request.query_params.get("state", "")
+    code = request.query_params.get("code", "")
+    oauth_error = request.query_params.get("error")
+    if not state:
+        return _instagram_oauth_popup("invalid_state")
+
+    state_hash = hashlib.sha256(state.encode("utf-8")).hexdigest()
+    oauth_state = await db().instagram_oauth_states.find_one_and_delete({
+        "state_hash": state_hash,
+        "expires_at": {"$gt": _utc_now()},
+    })
+    if not oauth_state:
+        return _instagram_oauth_popup("invalid_state")
+    if oauth_error or not code:
+        return _instagram_oauth_popup("cancelled")
+
+    client_id = str(oauth_state["client_id"])
+    try:
+        connected = await exchange_authorization_code(code)
+        user_id = connected["instagram_user_id"]
+        username = connected["username"]
+        existing_owner = await db().instagram_accounts.find_one({
+            "instagram_user_id": user_id,
+            "active": True,
+        })
+        if existing_owner and existing_owner.get("client_id") != client_id:
+            return _instagram_oauth_popup("already_connected")
+
+        now = _utc_now()
+        account_filter = {"client_id": client_id, "instagram_user_id": user_id}
+        await db().instagram_accounts.update_one(
+            account_filter,
+            {
+                "$set": {
+                    "client_id": client_id,
+                    "instagram_user_id": user_id,
+                    "username": username,
+                    "account_type": connected.get("account_type"),
+                    "connection_method": "instagram_business_login",
+                    "access_token_encrypted": encrypt_secret(connected["access_token"]),
+                    "token_expires_at": connected["token_expires_at"],
+                    "active": True,
+                    "updated_at": now,
+                    "webhook_subscribed": False,
+                },
+                "$setOnInsert": {"created_at": now},
+            },
+            upsert=True,
+        )
+        account = await db().instagram_accounts.find_one(account_filter)
+        try:
+            subscription = await InstagramService().subscribe_messages(
+                user_id,
+                connected["access_token"],
+                await get_client_meta_config(client_id),
+            )
+            await db().instagram_accounts.update_one(
+                {"_id": account["_id"], "client_id": client_id},
+                {"$set": {
+                    "webhook_subscribed": True,
+                    "webhook_subscribed_at": _utc_now(),
+                    "webhook_subscription_error": None,
+                }},
+            )
+            logger.info(
+                "Instagram Business Login connected and subscribed: client_id=%s account_id=%s",
+                client_id,
+                user_id,
+            )
+            return _instagram_oauth_popup("connected")
+        except Exception:
+            # Keep the encrypted account connection. The dashboard exposes the
+            # existing Enable Messaging action so the owner can retry subscription.
+            logger.exception(
+                "Instagram account connected but messaging subscription failed: client_id=%s account_id=%s",
+                client_id,
+                user_id,
+            )
+            await db().instagram_accounts.update_one(
+                {"_id": account["_id"], "client_id": client_id},
+                {"$set": {
+                    "webhook_subscribed": False,
+                    "webhook_subscription_error": "Please retry Enable messaging from the dashboard.",
+                }},
+            )
+            return _instagram_oauth_popup("subscription_pending")
+    except Exception:
+        logger.exception("Instagram Business Login callback failed: client_id=%s", client_id)
+        return _instagram_oauth_popup("failed")
+
+
+@router.get("/webhooks/instagram")
+async def verify_shared_instagram_webhook(request: Request):
+    """Verify the single shared callback used by Instagram Business Login."""
+    mode = request.query_params.get("hub.mode")
+    token = request.query_params.get("hub.verify_token")
+    challenge = request.query_params.get("hub.challenge")
+    expected = settings.instagram_webhook_verify_token.strip()
+    if not expected:
+        raise HTTPException(503, "Instagram webhook verification is not configured.")
+    if mode != "subscribe" or challenge is None or not hmac_compare_tokens(token, expected):
+        raise HTTPException(403, "Instagram webhook verification failed.")
+    return int(challenge)
 
 
 @router.post("/webhooks/instagram")
-async def old_webhook_post_notice():
-    logger.warning(
-        "Instagram webhook called without client ID; "
-        "configure the customer-specific callback URL"
-    )
-    raise HTTPException(
-        400,
-        "Use the customer-specific webhook URL shown in "
-        "Client Portal → Instagram integration settings.",
-    )
+async def receive_shared_instagram_webhook(request: Request):
+    """Verify the platform app signature and route events to the owning workspace."""
+    logger.info("INSTAGRAM SHARED WEBHOOK RECEIVED")
+    raw_body = await request.body()
+    signature = request.headers.get("X-Hub-Signature-256")
+    if not settings.instagram_app_secret.strip():
+        raise HTTPException(503, "Instagram webhook app secret is not configured.")
+    if not InstagramService.verify_signature(
+        raw_body,
+        signature,
+        settings.instagram_app_secret,
+    ):
+        logger.warning("Instagram shared webhook signature rejected")
+        raise HTTPException(403, "Invalid Instagram webhook signature")
+
+    try:
+        payload = json.loads(raw_body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise HTTPException(400, "Invalid Instagram webhook JSON.") from exc
+    if not isinstance(payload, dict) or payload.get("object") != "instagram":
+        raise HTTPException(400, "Unsupported Instagram webhook payload.")
+
+    groups: dict[str, list[dict]] = {}
+    unmapped = 0
+    for entry in payload.get("entry", []) or []:
+        if not isinstance(entry, dict):
+            unmapped += 1
+            continue
+        instagram_user_id = str(entry.get("id") or "").strip()
+        if not instagram_user_id:
+            unmapped += 1
+            continue
+        account = await db().instagram_accounts.find_one({
+            "instagram_user_id": instagram_user_id,
+            "active": True,
+        })
+        if not account:
+            unmapped += 1
+            continue
+        groups.setdefault(str(account["client_id"]), []).append(entry)
+
+    totals = {"received": 0, "processed": 0, "skipped": unmapped, "errors": 0}
+    for client_id, entries in groups.items():
+        events = _extract_message_events({"object": "instagram", "entry": entries})
+        result = await _process_webhook_events(client_id, events)
+        for key in totals:
+            totals[key] += int(result.get(key, 0))
+    return {"ok": True, **totals}
+
+

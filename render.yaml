@@ -24,3 +24,17 @@ services:
         sync: false
       - key: CORS_ORIGINS
         sync: false
+      - key: INSTAGRAM_APP_ID
+        sync: false
+      - key: INSTAGRAM_APP_SECRET
+        sync: false
+      - key: INSTAGRAM_LOGIN_EMBED_URL
+        sync: false
+      - key: INSTAGRAM_OAUTH_REDIRECT_URI
+        sync: false
+      - key: INSTAGRAM_WEBHOOK_VERIFY_TOKEN
+        sync: false
+      - key: INSTAGRAM_OAUTH_DASHBOARD_URL
+        value: https://ig-app.meridin.in/dashboard/
+      - key: INSTAGRAM_GRAPH_VERSION
+        value: v24.0

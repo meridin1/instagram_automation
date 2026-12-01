@@ -11,7 +11,7 @@ from app.services.product_service import get_product
 from app.services.ai_orchestrator import understand
 from app.services.response_service import build_response
 from app.services.instagram_service import InstagramService
-from app.services.secret_service import account_access_token
+from app.services.instagram_oauth_service import current_instagram_token
 from app.services.client_meta_config_service import get_client_meta_config
 from app.services.usage_service import record_message, reserve_message_rate, data_limit_reached
 
@@ -113,7 +113,7 @@ async def _process_inbound_unlocked(
                         try:
                             retry_result = await InstagramService().send_text(
                                 retry_account["instagram_user_id"],
-                                account_access_token(retry_account),
+                                await current_instagram_token(retry_account),
                                 retry_convo["sender_id"],
                                 previous_reply["text"],
                                 await get_client_meta_config(client_id),
@@ -350,7 +350,7 @@ async def _process_inbound_unlocked(
         try:
             meta = await instagram_service.send_text(
                 account["instagram_user_id"],
-                account_access_token(account),
+                await current_instagram_token(account),
                 sender_id,
                 reply,
                 meta_config,
@@ -412,7 +412,7 @@ async def _process_inbound_unlocked(
                 try:
                     image_result = await instagram_service.send_image(
                         account["instagram_user_id"],
-                        account_access_token(account),
+                        await current_instagram_token(account),
                         sender_id,
                         outgoing_product["image_url"],
                         meta_config,
