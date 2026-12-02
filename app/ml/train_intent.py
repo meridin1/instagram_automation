@@ -9,11 +9,11 @@ import joblib
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
-from sklearn.model_selection import train_test_split
 from sklearn.metrics import classification_report, accuracy_score
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_PATH = BASE_DIR / "data" / "intents.csv"
+EVAL_PATH = BASE_DIR / "data" / "intent_eval.csv"
 MODEL_DIR = BASE_DIR / "models"
 MODEL_PATH = MODEL_DIR / "intent_classifier.joblib"
 
@@ -31,10 +31,26 @@ def load_data():
     return texts, labels
 
 
+def load_eval_data():
+    texts, labels = [], []
+    with EVAL_PATH.open("r", encoding="utf-8", newline="") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            text = row["text"].strip()
+            label = row["intent"].strip()
+            if text and label:
+                texts.append(text)
+                labels.append(label)
+    return texts, labels
+
+
 def main():
     texts, labels = load_data()
     if len(texts) < 50:
         raise RuntimeError("Not enough training examples. Add more examples to app/ml/data/intents.csv")
+    eval_texts, eval_labels = load_eval_data()
+    if not eval_texts:
+        raise RuntimeError("No fixed evaluation examples found in app/ml/data/intent_eval.csv")
 
     pipeline = Pipeline([
         ("tfidf", TfidfVectorizer(
@@ -50,28 +66,21 @@ def main():
         )),
     ])
 
-    # The dataset is intentionally small for Phase 2 development. A holdout split
-    # is used only as a development signal; real production quality requires real
-    # customer examples and a separate evaluation set.
-    x_train, x_test, y_train, y_test = train_test_split(
-        texts,
-        labels,
-        test_size=0.20,
-        random_state=42,
-        stratify=labels,
-    )
+    # Keep evaluation examples in a separate file so adding training cases cannot
+    # leak those same examples into the score or reshuffle the holdout each run.
+    pipeline.fit(texts, labels)
+    predictions = pipeline.predict(eval_texts)
 
-    pipeline.fit(x_train, y_train)
-    predictions = pipeline.predict(x_test)
-
-    print(f"Examples: {len(texts)}")
-    print(f"Accuracy on development holdout: {accuracy_score(y_test, predictions):.3f}")
-    print(classification_report(y_test, predictions, zero_division=0))
+    print(f"Training examples: {len(texts)}")
+    print(f"Fixed evaluation examples: {len(eval_texts)}")
+    print(f"Accuracy on fixed evaluation set: {accuracy_score(eval_labels, predictions):.3f}")
+    print(classification_report(eval_labels, predictions, zero_division=0))
 
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
-    joblib.dump(pipeline, MODEL_PATH)
+    joblib.dump(pipeline, MODEL_PATH, compress=3)
     print(f"Saved model: {MODEL_PATH}")
 
 
 if __name__ == "__main__":
     main()
+

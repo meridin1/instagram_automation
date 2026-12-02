@@ -1,0 +1,77 @@
+text,intent
+hii,greeting
+can you help me,greeting
+thanks,thanks
+thx,thanks
+appreciate it,thanks
+can i talk to someone,human_handoff
+call me,human_handoff
+do you have another design,product_alternatives
+do you have other models,product_alternatives
+share the link,product_link
+where is your shop,location_query
+send me your location,location_query
+where is the shop,location_query
+location please,location_query
+do you provide shipping,delivery_query
+do you have this,product_availability
+can i get this,product_availability
+do you have stock,product_availability
+what colors are available,product_color
+which colours do you have,product_color
+what colour options are there,product_color
+what payment methods do you accept,unknown
+good evening,greeting
+hello 😊,greeting
+hey seller,greeting
+okay thank you,thanks
+I want to chat with the owner,human_handoff
+let me talk to the seller,human_handoff
+do you have something similar,product_alternatives
+anything else like this,product_alternatives
+can you show other options,product_alternatives
+I need the product URL,product_link
+send the page link please,product_link
+what is your store location,location_query
+do you deliver to my area,delivery_query
+how long does delivery take,delivery_query
+what are your shipping options,delivery_query
+do you ship across kerala,delivery_query
+what is the selling price,product_price
+can you tell me the cost,product_price
+please tell me the price,product_price
+how much should I pay,product_price
+is this still in stock,product_availability
+can I buy this now,product_availability
+what colours can I choose,product_color
+I am looking for something special,unknown
+can you suggest an outfit,unknown
+help me find something nice,unknown
+which dress would suit me,unknown
+ee dress inte price ethra?,product_price
+large size undo?,product_size
+entha colours ullath?,product_color
+link ayakkamo?,product_link
+link onnu ayakk,product_link
+seller aayittu samsarikanam,human_handoff
+black kurti suggest cheyyamo?,product_search
+okay bye,goodbye
+what do you know about this item,product_inquiry
+is this pure cotton,product_details
+how many days for delivery,delivery_time_query
+what is the delivery time to kerala,delivery_time_query
+where is my order,order_status
+i want to cancel this,cancel_order
+I am unhappy with this order,complaint
+is there a sale now,discount_inquiry
+how can i pay,payment_query
+parcel not delivered,delivery_issue
+can i return this item,return_policy_query
+what is your exchange policy,exchange_policy_query
+which design should i choose,product_comparison
+identify this dress from the picture,media_product_identification
+What shades does this saree come in,product_color
+Is the salwar lined inside,product_details
+ഇതുപോലെ മറ്റു ഡിസൈനുകൾ ഉണ്ടോ,product_alternatives
+When does the boutique open on Sunday,business_hours_query
+Aa lehenga vila ethraya,product_price
