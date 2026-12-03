@@ -371,6 +371,8 @@ async def _process_inbound_unlocked(
             }},
         )
         result["meta"] = meta
+        if status == "human":
+            return result
 
         # Send the matched product photo after its text reply. Prefer a text-matched
         # product; for image-only DMs, send a photo only for a confident visual match.

@@ -1,6 +1,7 @@
 import re
 
 from app.database.mongo import db
+from app.services.customer_language import customer_language, handoff_notice
 from app.services.intent import IntentResult, is_product_photo_request
 from app.services.semantic_search_service import search_products
 from app.core.config import settings as app_settings
@@ -138,6 +139,7 @@ async def build_response(
 
     settings = await business_settings(client_id)
     automation = await automation_settings(client_id)
+    language = customer_language(original_text, automation.get("language", "English"))
     question = original_text.casefold()
     requested_detail = None
     if intent.intent == "product_details":
@@ -164,7 +166,7 @@ async def build_response(
                 if automation_cfg.get("llm_enabled", False):
                     from app.services.response_generation_service import generate_grounded_reply
                     generated = await generate_grounded_reply(client_id, original_text, facts,
-                        tone=automation_cfg.get("tone", "Friendly"), language=automation_cfg.get("language", "English"))
+                        tone=automation_cfg.get("tone", "Friendly"), language=language)
                 # If generation is disabled/unavailable, use the saved source text directly.
                 answer = generated or docs[0]["content"]
                 if answer and len(answer) <= 1500:
@@ -189,7 +191,7 @@ async def build_response(
     if intent.intent == "goodbye":
         return "Thank you for messaging us 😊 Have a lovely day!", "automated"
     if intent.intent == "human_handoff":
-        return "Sure 😊 I'll connect you with our team.", "human"
+        return handoff_notice(language, "I’ll connect you with the shop team. They’ll reply here.")
     if intent.intent == "location_query":
         return location or "The shop location hasn’t been added yet. You can ask our team to confirm it.", "automated"
     if intent.intent == "delivery_query":
@@ -212,7 +214,7 @@ async def build_response(
         policy = str(settings.get(policy_key, "") or "").strip()
         if policy and intent.intent in {"return_policy_query", "exchange_policy_query"}:
             return policy, "automated"
-        return "I'll connect you with our team so they can help with the return/exchange request and confirm the applicable policy. 😊", "human"
+        return handoff_notice(language, "I'll connect you with our team so they can help with the return/exchange request and confirm the applicable policy. 😊")
     if intent.intent in {"purchase_interest", "order_request", "cancel_order", "order_status", "complaint", "delivery_issue"}:
         if intent.intent in {"purchase_interest", "order_request"}:
             message = "Great 😊 I'll connect you with our team so they can help you complete the purchase."
@@ -224,14 +226,14 @@ async def build_response(
             message = "I'm sorry about the delivery issue. I'll connect you with our team to check this. 😊"
         else:
             message = "I'm sorry about this experience. I'll connect you with our team so they can help. 😊"
-        return message, "human"
+        return handoff_notice(language, message)
     if intent.intent == "payment_query":
         methods = settings.get("payment_methods", "") or settings.get("payment_info", "")
         if methods:
             return f"Our listed payment options are: {methods}", "automated"
-        return "I'll connect you with our team to confirm the available payment methods. 😊", "human"
+        return handoff_notice(language, "I'll connect you with our team to confirm the available payment methods. 😊")
     if intent.intent == "discount_inquiry":
-        return "I'll connect you with our team to confirm any current offers or discounts. 😊", "human"
+        return handoff_notice(language, "I'll connect you with our team to confirm any current offers or discounts. 😊")
 
     if not requested_detail and intent.intent in {"product_inquiry", "product_details", "media_product_identification", "product_comparison"}:
         image_request = is_product_photo_request(original_text)
@@ -411,5 +413,5 @@ async def build_response(
             return (_product_list(results, "Here are some other designs:"), "automated") if results else ("I couldn't find another matching design in the catalogue.", "automated")
 
     if automation.get("human_handoff_on_unknown", True):
-        return "I'm not fully sure about that. I'll connect you with our team so you get the correct answer.", "human"
+        return handoff_notice(language, "I'm not fully sure about that. I'll connect you with our team so you get the correct answer.")
     return "I'm not fully sure about that. Please send the product name or post.", "automated"

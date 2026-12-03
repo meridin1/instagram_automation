@@ -4,7 +4,7 @@ from app.core.security import get_client_id
 from app.database.mongo import db
 from app.models.schemas import HumanMessage, TestInbound
 from app.services.conversation_service import list_conversations, process_inbound
-from app.services.secret_service import account_access_token
+from app.services.instagram_oauth_service import current_instagram_token
 from app.services.client_meta_config_service import get_client_meta_config
 from app.services.usage_service import record_message
 
@@ -103,7 +103,7 @@ async def human_reply(conversation_id: str, payload: HumanMessage, client_id: st
     try:
         result = await InstagramService().send_text(
             account["instagram_user_id"],
-            account_access_token(account),
+            await current_instagram_token(account),
             convo["sender_id"],
             payload.text,
             await get_client_meta_config(client_id),

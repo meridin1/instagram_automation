@@ -40,3 +40,18 @@ async def test_alternative_design_query_excludes_current_item(monkeypatch):
     assert "Baggy Jeans" not in reply
     assert search.await_args.kwargs["exclude_product_id"] == "1"
     assert search.await_args.args[2] == {"CATEGORY": "jeans"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("message", "expected"), [
+    ("Chechi, shop ownerod nerittu samsarikan pattuo?", "shop teaminu kaimari"),
+    ("കടക്കാരനോട് നേരിട്ട് സംസാരിക്കാൻ പറ്റുമോ?", "കടയിലെ ടീമിന് കൈമാറി"),
+    ("ഈ ഷർട്ട് വാങ്ങണം", "കടയിലെ ടീമിന് കൈമാറി"),
+    ("Can I speak to a real person?", "They’ll reply here"),
+])
+async def test_customer_receives_a_notice_when_the_bot_hands_off(monkeypatch, message, expected):
+    monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(response_service, "automation_settings", AsyncMock(return_value={}))
+    reply, status = await response_service.build_response("shop", detect(message), None, message)
+    assert status == "human"
+    assert expected in reply

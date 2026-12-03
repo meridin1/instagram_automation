@@ -114,16 +114,19 @@ _CATEGORY_ALIASES = {
 }
 _AVAILABILITY = re.compile(
     r"\b(?:available|availble|avaliable|stock|undo|undoo|kittumo|vilkkunnundo|sell cheyyarundo)\b"
-    r"|ഉണ്ടോ|ലഭ്യമാണോ|കിട്ടുമോ"
+    r"|\b(?:indoo?|stokk)\b|ഉണ്ടോ|ലഭ്യമാണോ|കിട്ടുമോ|സ്റ്റോക്കിലാണോ"
 )
-_PRICE_QUERY = re.compile(r"\b(?:price|how much|rate|ethra(?:ya|yanu|aanu)?|cost)\b|₹|\brs\.|വില|എത്ര")
+_PRICE_QUERY = re.compile(r"\b(?:price|prce|how much|rate|vila|e(?:th|t)ra(?:ya|yanu|aanu)?|cost)\b|₹|\brs\.|വില|റേറ്റ്|എത്ര")
 _SIZE = re.compile(r"\b(5xl|4xl|3xl|2xl|xxxl|xxl|xl|xs|s|m|l)\b")
 _EXPLICIT_SIZE = re.compile(r"\b(?:size|waist)\s*[:=-]?\s*(\d{2})(?!\w|[.,]\d)")
 _HUMAN_REQUEST = re.compile(
     r"\b(?:talk|speak|chat|connect|put me in touch)\b[^.!?]{0,32}"
     r"\b(?:human|agent|seller|person|someone|staff|team|shop owner)\b"
     r"|\b(?:connect me|chechiye connect|chettane connect)\b"
-    r"|(?:ഒരാളോട്|സ്റ്റാഫിനോട്|കടയുടമയോട്)\s+സംസാരിക്ക"
+    r"|\b(?:owner|staff|seller|chechi|chettan)(?:in|y)?(?:odu?|ott|ode)\b"
+    r"[^.!?]{0,32}\b(?:samsari\w*|sam[s]?aar\w*|minda\w*|talk|speak|chat)\b"
+    r"|(?:ഒരാളോട്|സ്റ്റാഫിനോട്|കടയുടമയോട്|കടക്കാരനോട്|ചേച്ചിയോട്|ചേട്ടനോട്)"
+    r"[^.!?]{0,24}(?:സംസാരിക്ക|മിണ്ടാൻ)"
 )
 
 
@@ -204,20 +207,23 @@ def is_product_photo_request(text: str) -> bool:
         "dress nte image", "kurti nte image", "ithinte image", "ithinte photo",
     ]
     return any(phrase in text for phrase in image_request_phrases) or bool(
-        re.search(r"\b(?:photo|pic|image)\s+(?:send|snd)\s+a[yk][a-z]*\b", text)
+        re.search(
+            r"\b(?:photo|pic|image)\s+(?:send|snd|ay(?:ch|ach|kk|ak)\w*)\b"
+            r"|(?:ചിത്രം|ഫോട്ടോ|പടം)\s+(?:ഒന്ന്\s+)?അയ(?:ക്ക|ച്ചു)", text
+        )
     )
 
 
 def _rule_intent(text: str) -> str:
     t = normalize(text)
+    if _HUMAN_REQUEST.search(t) or re.fullmatch(r"(?:human|agent|seller|person|real person)[.!?\s]*", t):
+        return "human_handoff"
     if is_product_photo_request(t):
         return "media_product_identification"
     # Follow-up pagination is treated as a catalogue continuation request.
     if any(x in t for x in ["show more", "more products", "more designs", "see more", "next page", "vere items", "kurach koodi", "more options"]):
         return "product_search"
     # Human request and high-priority safety/support intents first.
-    if _HUMAN_REQUEST.search(t) or re.fullmatch(r"(?:human|agent|seller|person|real person)[.!?\s]*", t):
-        return "human_handoff"
     if any(x in t for x in ["wrong item", "wrong product", "damaged", "defective", "not what i ordered", "bad quality", "complaint", "refund not received"]):
         return "complaint"
     if any(x in t for x in ["delivery late", "order is late", "my order is late", "order late", "not received", "not delivered", "parcel missing", "courier issue", "delivery problem", "delivery delay", "hasn't arrived", "has not arrived", "package is late"]):
@@ -263,9 +269,11 @@ def _rule_intent(text: str) -> str:
         return "location_query"
     if any(x in t for x in ["how many days", "delivery time", "when will it arrive", "when will i receive", "how long for delivery", "ethra days", "എത്ര ദിവസം", "ethra divasam", "etra divasam", "how many working days", "how long does shipping take"]):
         return "delivery_time_query"
+    if re.search(r"എത്തിക്കുമോ|\bvare\s+(?:e(?:th|t){1,2}i\w*|ayakk\w*)\b", t):
+        return "delivery_query"
     if any(x in t for x in ["delivery", "deliver", "shipping", "courier", "delivery undo", "delivery ethra", "ഡെലിവറി", "ഷിപ്പിംഗ്", "ship to"]):
         return "delivery_query"
-    if any(x in t for x in ["other design", "other designs", "vere design", "vere model", "vere item", "matte design", "similar products", "another option", "vere colour design", "വേറെ ഡിസൈൻ", "മറ്റൊരു ഡിസൈൻ", "വേറെ മോഡൽ"]):
+    if any(x in t for x in ["other design", "other designs", "vere design", "vere model", "vere item", "matte design", "വേറേ ഡിസൈൻ", "similar products", "another option", "vere colour design", "വേറെ ഡിസൈൻ", "മറ്റൊരു ഡിസൈൻ", "വേറെ മോഡൽ"]):
         return "product_alternatives"
     if any(x in t for x in ["link", "url", "send link", "link ayakk", "link onnu", "ലിങ്ക് അയക്കാമോ", "ലിങ്ക് തരാമോ"]):
         return "product_link"
@@ -273,13 +281,13 @@ def _rule_intent(text: str) -> str:
         return "product_search"
     if any(x in t for x in ["interested in buying", "i am interested", "i want this", "i will take it", "yes i want", "venam", "vangan thalparyam", "vaangan thalparyam", "buy cheyyan", "edutholam"]):
         return "purchase_interest"
-    if any(x in t for x in ["place an order", "place order", "i want to order", "i want to buy", "want to buy", "buy this", "order this", "how do i order", "how to order", "order cheyyanam", "vaangan", "edukkan", "book cheyy"]):
+    if any(x in t for x in ["place an order", "place order", "i want to order", "i want to buy", "want to buy", "buy this", "order this", "how do i order", "how to order", "order cheyyanam", "ഓർഡർ ചെയ്യണം", "വാങ്ങണം", "vaangan", "edukkan", "book cheyy"]):
         return "order_request"
-    if re.search(r"\b(?:which|what|ethokke) colou?rs?\b|\bcolou?r vere undo\b|\bavailable colou?rs\b", t):
+    if re.search(r"\b(?:which|what|ethokke|enthokke|ethra) colou?rs?\b|\bcolou?r vere undo\b|\bavailable colou?rs\b", t):
         return "product_color"
-    if re.search(r"\b(?:what|which|ethokke|enthokke)\s+sizes?\b|ഏതൊക്കെ സൈസ്|സൈസ് ഏതൊക്കെ", t):
+    if re.search(r"\b(?:what|which|ethokke|enthokke)\s+sizes?\b|ഏതൊക്കെ സൈസ്|സൈസ് ഏതൊക്കെ|അളവുകൾ എന്തൊക്കെ|\bsizes?\s+options\b", t):
         return "product_size"
-    if re.search(r"ഏതൊക്കെ (?:നിറം|കളർ)|(?:നിറം|കളർ) ഏതൊക്കെ", t):
+    if re.search(r"ഏതൊക്കെ (?:നിറം|കളർ)|(?:നിറം|കളർ) ഏതൊക്കെ|(?:വേറെ|വേറേ) (?:നിറം|നിറങ്ങൾ|കളർ)", t):
         return "product_color"
     if _AVAILABILITY.search(t):
         return "product_availability"
