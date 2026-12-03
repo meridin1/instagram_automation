@@ -46,3 +46,17 @@ from app.services.intent import detect
 ])
 def test_boutique_message_intent(message, expected):
     assert detect(message).intent == expected
+
+
+def _boutique_regression_cases():
+    import csv
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "ml" / "data" / "boutique_routing_eval.csv"
+    with path.open(encoding="utf-8", newline="") as sample:
+        return [(row["text"], row["intent"]) for row in csv.DictReader(sample)]
+
+
+@pytest.mark.parametrize(("message", "expected"), _boutique_regression_cases())
+def test_malayalam_and_manglish_regressions(message, expected):
+    assert detect(message).intent == expected

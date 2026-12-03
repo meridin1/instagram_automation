@@ -1,0 +1,27 @@
+text,intent
+"Chechi, shop ownerod nerittu samsarikan pattuo?",human_handoff
+staffinod onnu mindan pattumo?,human_handoff
+കടക്കാരനോട് നേരിട്ട് സംസാരിക്കാൻ പറ്റുമോ?,human_handoff
+ഒരു സ്റ്റാഫിനോട് സംസാരിക്കാമോ?,human_handoff
+Ith nte prce etraya?,product_price
+Ee shirtinu vila entha?,product_price
+ഈ ഷർട്ടിന്റെ റേറ്റ് എന്താ?,product_price
+ഈ പാന്റിന് എത്ര രൂപ വരും?,product_price
+Ningade adile jeans stokk indo?,product_availability
+Kasargod shopil ee kurti indoo?,product_availability
+ഈ ഷർട്ട് സ്റ്റോക്കിലാണോ?,product_availability
+സാരി കിട്ടുമോ?,product_availability
+Size options enthokkeya?,product_size
+ഈ ഷർട്ടിന്റെ അളവുകൾ എന്തൊക്കെയാണ്?,product_size
+Ethra colours undu?,product_color
+ഇതിന്റെ വേറെ നിറങ്ങൾ ഉണ്ടോ?,product_color
+Matte design kanikkuo?,product_alternatives
+വേറേ ഡിസൈൻ കാണിക്കാമോ?,product_alternatives
+Jeanste pic aych tharo?,media_product_identification
+ചിത്രം ഒന്ന് അയച്ചു തരാമോ?,media_product_identification
+Payyannur vare eththikumo?,delivery_query
+കുമ്പളയിലേക്ക് എത്തിക്കുമോ?,delivery_query
+Can you show me this in more colours?,product_color
+"Hi, what sizes are available?",product_size
+Do you still have this in stock?,product_availability
+"Thanks, that helps!",thanks
