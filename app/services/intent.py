@@ -260,7 +260,7 @@ def _rule_intent(text: str) -> str:
         return "return_request"
     if any(x in t for x in ["exchange", "replace", "change cheyy"]):
         return "exchange_request"
-    if any(x in t for x in ["discount", "offer", "less price", "bulk price", "wholesale rate", "bargain"]):
+    if any(x in t for x in ["discount", "less price", "bulk price", "wholesale rate", "bargain"]):
         return "discount_inquiry"
     if any(x in t for x in ["payment", "pay online", "cash on delivery", "cod", "upi", "payment method", "how can i pay"]):
         return "payment_query"
@@ -278,6 +278,8 @@ def _rule_intent(text: str) -> str:
         return "delivery_query"
     if any(x in t for x in ["delivery", "deliver", "shipping", "courier", "delivery undo", "delivery ethra", "ഡെലിവറി", "ഷിപ്പിംഗ്", "ship to"]):
         return "delivery_query"
+    if re.search(r"(?:offers?|offering)", t):
+        return "discount_inquiry"
     if any(x in t for x in ["other design", "other designs", "vere design", "vere model", "vere item", "matte design", "വേറേ ഡിസൈൻ", "similar products", "another option", "vere colour design", "വേറെ ഡിസൈൻ", "മറ്റൊരു ഡിസൈൻ", "വേറെ മോഡൽ"]):
         return "product_alternatives"
     if any(x in t for x in ["link", "url", "send link", "link ayakk", "link onnu", "ലിങ്ക് അയക്കാമോ", "ലിങ്ക് തരാമോ"]):

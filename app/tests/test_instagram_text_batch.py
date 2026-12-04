@@ -34,3 +34,69 @@ def test_text_burst_uses_instagram_message_order():
 @pytest.mark.parametrize("field", [{"attachment_type": "image"}, {"is_echo": True}])
 def test_attachments_and_outbound_echoes_bypass_batching(field):
     assert not eligible({"message_id": "m1", "text": "Hi", **field})
+
+
+@pytest.mark.asyncio
+async def test_webhook_routes_ordered_text_burst_to_catalogue_once(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from app.api.routes import instagram
+    from app.services import conversation_service, response_service
+    from app.services.intent_router import route_intent
+
+    shared = {"sender_id": "customer", "recipient_id": "shop"}
+    events = [
+        {**shared, "message_id": "b", "text": "T-shirt", "timestamp": 102},
+        {**shared, "message_id": "a", "text": "I need", "timestamp": 101},
+    ]
+    fragments = []
+    saved_result = {}
+
+    async def queue(database, client_id, event):
+        fragments.append({"id": event["message_id"], "text": event["text"], "timestamp": event["timestamp"]})
+        return "batch"
+
+    async def seal(database, batch_id):
+        assert len(fragments) == 2
+        return {"items": fragments}
+
+    async def acquire(query, update, **kwargs):
+        return update["$set"]
+
+    async def save_result(query, update):
+        saved_result.update(update["$set"])
+
+    async def process(*, client_id, sender_id, text, **kwargs):
+        assert text == "I need T-shirt"
+        assert kwargs["external_message_id"] == "a"
+        intent = await route_intent(text, None, {}, False)
+        assert intent.intent == "product_search"
+        assert intent.entities["CATEGORY"] == "tshirt"
+        reply, status = await response_service.build_response(client_id, intent, None, text)
+        assert "Classic T-shirt" in reply
+        return {"status": status, "reply": reply}
+
+    database = SimpleNamespace(
+        webhook_events=SimpleNamespace(find_one=AsyncMock(return_value=None), update_one=AsyncMock()),
+        instagram_accounts=SimpleNamespace(find_one=AsyncMock(return_value={"_id": "account"})),
+        conversation_locks=SimpleNamespace(find_one_and_update=acquire, delete_one=AsyncMock()),
+        instagram_text_batches=SimpleNamespace(find_one=AsyncMock(side_effect=lambda *_: saved_result),
+                                                update_one=save_result),
+    )
+    monkeypatch.setattr(instagram, "db", lambda: database)
+    monkeypatch.setattr(conversation_service, "db", lambda: database)
+    monkeypatch.setattr(instagram, "queue_text", queue)
+    monkeypatch.setattr(instagram, "seal_batch", seal)
+    handler = AsyncMock(side_effect=process)
+    monkeypatch.setattr(conversation_service, "_process_inbound_unlocked", handler)
+    monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(response_service, "automation_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(response_service, "search_products", AsyncMock(
+        return_value=[{"name": "Classic T-shirt", "price": 799}],
+    ))
+
+    result = await instagram._process_webhook_events("client", events)
+
+    assert result["processed"] == 2
+    handler.assert_awaited_once()

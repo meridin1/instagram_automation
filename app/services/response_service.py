@@ -141,9 +141,14 @@ async def build_response(
     automation = await automation_settings(client_id)
     language = customer_language(original_text, automation.get("language", "English"))
     question = original_text.casefold()
+    wants_outfit_advice = bool(re.search(r"\b(?:suggest|recommend)\b[^?.!]*\boutfits?\b", question))
+    needs_outfit_preference = wants_outfit_advice and not any(
+        intent.entities.get(key) for key in ("CATEGORY", "PRODUCT")
+    )
+    outfit_question = "What type of outfit would you prefer, for example a dress or a shirt and trousers?"
 
     async def catalogue_reply(items: list[dict]) -> str:
-        fallback = _product_list(items)
+        fallback = outfit_question if needs_outfit_preference else _product_list(items)
         if not automation.get("llm_enabled", False):
             return fallback
         facts = [
@@ -176,6 +181,15 @@ async def build_response(
     delivery = settings.get("delivery_info", "")
     business_hours = str(settings.get("business_hours", "") or "").strip()
 
+    if has_image and visual_candidates and intent.intent == "unknown":
+        return _product_list(visual_candidates[:3], "I found these visually similar catalogue designs:") + "\nWhich one do you mean? 😊", "automated"
+
+    # Tier 3: ask a concise clarification instead of executing a low-confidence guess.
+    if intent.clarification_required and not (has_image and visual_filtered_candidates):
+        if intent.needs_context or intent.entities.get("PRODUCT") or intent.entities.get("CATEGORY"):
+            return "Sure 😊 Could you share the product name or a picture/post link so I can check the correct item?", "automated"
+        return "I want to make sure I understand you correctly 😊 Could you explain a little more?", "automated"
+
     # Tenant-scoped RAG: retrieve merchant FAQs/policies separately from structured catalogue facts.
     knowledge_intents = {"delivery_query", "delivery_time_query", "return_policy_query", "exchange_policy_query",
                          "payment_query", "location_query", "business_hours_query", "unknown", "product_details"}
@@ -199,15 +213,6 @@ async def build_response(
         except Exception:
             # RAG is an enhancement; the existing deterministic response path remains available.
             pass
-
-    if has_image and visual_candidates and intent.intent == "unknown":
-        return _product_list(visual_candidates[:3], "I found these visually similar catalogue designs:") + "\nWhich one do you mean? 😊", "automated"
-
-    # Tier 3: ask a concise clarification instead of executing a low-confidence guess.
-    if intent.clarification_required and not (has_image and visual_filtered_candidates):
-        if intent.needs_context or intent.entities.get("PRODUCT") or intent.entities.get("CATEGORY"):
-            return "Sure 😊 Could you share the product name or a picture/post link so I can check the correct item?", "automated"
-        return "I want to make sure I understand you correctly 😊 Could you explain a little more?", "automated"
 
     if intent.intent == "store_intro":
         return "I’m the shop’s assistant. I can help you find products and check prices, sizes, colours, and availability. What are you looking for?", "automated"
@@ -280,6 +285,8 @@ async def build_response(
         return "Could you share the product name or post link so I can find the right item? 😊", "automated"
 
     if intent.intent == "product_search":
+        if needs_outfit_preference and not (automation.get("llm_enabled") or has_image):
+            return outfit_question, "automated"
         # Broad "what do you sell?" questions should list the shop's active catalogue,
         # not try to keyword-match generic words against the currently selected product.
         broad_catalogue_query = any(phrase in (original_text or "").casefold() for phrase in [
@@ -334,6 +341,8 @@ async def build_response(
                 context["last_search_offset"] = len(alternatives)
                 return (f"I couldn't find an exact match under ₹{price_ceiling:.0f}. These options are above that budget, so you can decide whether to consider them:\n" + _product_list(alternatives)), "automated"
 
+        if needs_outfit_preference:
+            return outfit_question, "automated"
         return "I couldn't find a matching item in the catalogue. Would you like to try another product, colour or size? 😊", "automated"
 
     if requested_detail or intent.intent in {"product_price", "product_availability", "product_size", "product_color", "product_link", "product_alternatives"}:
