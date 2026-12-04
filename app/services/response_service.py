@@ -141,6 +141,22 @@ async def build_response(
     automation = await automation_settings(client_id)
     language = customer_language(original_text, automation.get("language", "English"))
     question = original_text.casefold()
+
+    async def catalogue_reply(items: list[dict]) -> str:
+        fallback = _product_list(items)
+        if not automation.get("llm_enabled", False):
+            return fallback
+        facts = [
+            {"name": item.get("name", ""), "listed_price": _display_price(item)}
+            for item in items[:3]
+        ]
+        from app.services.response_generation_service import generate_grounded_reply
+        generated = await generate_grounded_reply(
+            client_id, original_text, facts,
+            tone=automation.get("tone", "Friendly"), language=language,
+        )
+        return generated or fallback
+
     requested_detail = None
     if intent.intent == "product_details":
         if re.search(r"\blin(?:ing|ed)\b|ലൈനിംഗ്", question):
@@ -184,6 +200,8 @@ async def build_response(
             return "Sure 😊 Could you share the product name or a picture/post link so I can check the correct item?", "automated"
         return "I want to make sure I understand you correctly 😊 Could you explain a little more?", "automated"
 
+    if intent.intent == "store_intro":
+        return "I’m the shop’s assistant. I can help you find products and check prices, sizes, colours, and availability. What are you looking for?", "automated"
     if intent.intent == "greeting":
         return "Hi 😊 How can I help you today?", "automated"
     if intent.intent == "thanks":
@@ -290,7 +308,7 @@ async def build_response(
                 context["last_products"] = result_ids[:5] + [x for x in context.get("last_products", []) if x not in result_ids][:max(0, 5-len(result_ids))]
                 if len(results) == 1:
                     context["product_id"] = result_ids[0]
-            return _product_list(results), "automated"
+            return await catalogue_reply(results), "automated"
         if is_more:
             context["last_search_offset"] = 0
             return "That's all the matching products I found for those filters 😊 Would you like to change the colour, size or budget?", "automated"

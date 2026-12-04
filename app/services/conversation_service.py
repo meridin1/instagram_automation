@@ -267,6 +267,12 @@ async def _process_inbound_unlocked(
     if context_product_id and (not product or str(product.get("_id")) != str(context_product_id)):
         product = await get_product(client_id, context_product_id)
     response_latency_ms = int((time.monotonic() - response_started) * 1000)
+    logger.info(
+        "Instagram reply prepared: client_id=%s conversation_id=%s event_id=%s "
+        "intent=%s source=%s outcome=%s inference_ms=%s response_ms=%s",
+        client_id, convo["_id"], external_message_id, intent.intent, intent.source,
+        status, inference_latency_ms, response_latency_ms,
+    )
     try:
         await database.ai_evaluation_events.insert_one({
             "client_id": client_id, "conversation_id": convo["_id"], "event": "message_processed",
@@ -369,6 +375,10 @@ async def _process_inbound_unlocked(
                 "delivery_error": None,
                 "delivery_updated_at": now(),
             }},
+        )
+        logger.info(
+            "Instagram reply sent: client_id=%s conversation_id=%s event_id=%s outcome=%s",
+            client_id, convo["_id"], external_message_id, status,
         )
         result["meta"] = meta
         if status == "human":
