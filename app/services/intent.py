@@ -304,6 +304,8 @@ def _rule_intent(text: str) -> str:
         r"\b(?:under|below|within|up to)\s*(?:₹|rs\.?|inr)?\s*\d", t
     ):
         return "product_search"
+    if clothing_category and re.search(r"\b(?:under|below|within|less than)\s*(?:₹|rs\.?|inr)?\s*\d", t):
+        return "product_search"
     if _PRICE_QUERY.search(t):
         return "product_price"
     if any(x in t for x in ["colour", "color", "which colour", "which color", "available colours", "available colors"]):
