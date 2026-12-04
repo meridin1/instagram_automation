@@ -1,5 +1,5 @@
 """Three-tier cascade: local interpretation -> targeted LLM enrichment -> safe fallback."""
-from app.services.intent import IntentResult
+from app.services.intent import IntentResult, normalize
 from app.services.tier1_classifier import classify_tier1
 from app.services.tier2_llm_classifier import classify_tier2
 from app.services.confidence_policy import tier1_is_accepted, tier2_is_accepted
@@ -12,11 +12,14 @@ async def route_intent(text: str, product: dict | None, context: dict | None, ll
     if text.startswith("[instagram_attachment:"):
         return IntentResult(intent="unknown", confidence=1.0, source="rules", entities={})
 
+    if normalize(text).strip(" .!?…") in {"i need", "i want", "i am looking for", "looking for"}:
+        return IntentResult(intent="unknown", confidence=0.0, source="rules",
+                            entities={}, clarification_required=True)
+
     local = classify_tier1(text, product)
     # A statistical guess must not greet a buyer whose words were not a greeting.
     if local.source == "ml" and local.intent == "greeting":
-        local = IntentResult(intent="unknown", confidence=0.0, source="unknown",
-                             entities=local.entities, clarification_required=True)
+        local.intent = "unknown"
     local_valid = validate_prediction(local.intent, local.entities)
     if local_valid:
         local.intent, local.entities = local_valid
@@ -27,19 +30,23 @@ async def route_intent(text: str, product: dict | None, context: dict | None, ll
     feature_gaps = find_explicit_feature_gaps(text, local.entities) if accepted_local else []
     if accepted_local and not feature_gaps:
         return local
+    fallback = local
+    if not accepted_local:
+        fallback = IntentResult(intent="unknown", confidence=local.confidence, source=local.source,
+                                entities=local.entities, clarification_required=True)
     if not llm_enabled:
-        return local
+        return fallback
 
     # Unknown/low-confidence intent: one full Tier 2 interpretation call.
     # Resolved intent + explicit feature gap: the same structured call is used as a feature extractor,
     # but the Tier 1 primary intent is retained and only grounded, missing/partial features are merged.
     result = await classify_tier2(text, context, client_id=client_id)
     if not result:
-        return local
+        return fallback
 
     validated = validate_prediction(result.get("intent", "unknown"), result.get("entities", {}))
     if not validated:
-        return local if accepted_local else IntentResult(intent="unknown", confidence=0.0, source="tier2_invalid", entities={})
+        return fallback
     tier2_intent, tier2_entities = validated
 
     if accepted_local:

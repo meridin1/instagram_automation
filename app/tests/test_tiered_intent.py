@@ -102,3 +102,50 @@ async def test_unresolved_intent_uses_tier2_full_interpretation(monkeypatch):
     assert result.intent == "product_availability"
     assert result.source == "tier2_llm"
 
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("llm_enabled", [False, True])
+async def test_low_confidence_handoff_requests_clarification(monkeypatch, llm_enabled):
+    from unittest.mock import AsyncMock
+
+    classifier = AsyncMock(return_value=None)
+    monkeypatch.setattr(intent_router, "classify_tier2", classifier)
+    monkeypatch.setattr(intent_router, "classify_tier1", lambda *_: IntentResult(
+        "human_handoff", 0.08, "ml", {},
+    ))
+
+    result = await intent_router.route_intent("I need something", None, {}, llm_enabled)
+
+    assert result.intent == "unknown"
+    assert result.clarification_required
+    assert classifier.await_count == int(llm_enabled)
+
+
+@pytest.mark.asyncio
+async def test_incomplete_dm_does_not_trigger_a_human_handoff(monkeypatch):
+    from unittest.mock import AsyncMock
+    from app.services import response_service
+
+    monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(response_service, "automation_settings", AsyncMock(
+        return_value={"human_handoff_on_unknown": True},
+    ))
+    classifier = AsyncMock()
+    monkeypatch.setattr(intent_router, "classify_tier2", classifier)
+
+    text = "I need"
+    result = await intent_router.route_intent(text, None, {}, True)
+    reply, status = await response_service.build_response("shop", result, None, text)
+    assert status == "automated"
+    assert "Could you explain" in reply
+    classifier.assert_not_awaited()
+
+    explicit = await intent_router.route_intent("Could I speak to a real person?", None, {}, False)
+    assert explicit.intent == "human_handoff"
+    _, status = await response_service.build_response("shop", explicit, None, "Could I speak to a real person?")
+    assert status == "human"
+
+
+def test_shipping_offer_is_a_delivery_question():
+    assert detect("What shipping do you offer?").intent == "delivery_query"
+    assert detect("Do you have any offers?").intent == "discount_inquiry"

@@ -55,3 +55,18 @@ async def test_customer_receives_a_notice_when_the_bot_hands_off(monkeypatch, me
     reply, status = await response_service.build_response("shop", detect(message), None, message)
     assert status == "human"
     assert expected in reply
+
+
+@pytest.mark.asyncio
+async def test_open_ended_outfit_request_asks_for_a_preference_without_llm(monkeypatch):
+    monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(response_service, "automation_settings", AsyncMock(return_value={}))
+    search = AsyncMock()
+    monkeypatch.setattr(response_service, "search_products", search)
+    message = "Could you recommend a simple outfit for an evening event?"
+
+    reply, status = await response_service.build_response("shop", detect(message), None, message)
+
+    assert status == "automated"
+    assert "What type of outfit would you prefer" in reply
+    search.assert_not_awaited()
