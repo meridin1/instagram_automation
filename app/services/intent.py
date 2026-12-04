@@ -242,8 +242,6 @@ def _rule_intent(text: str) -> str:
     # stem occur together, classify it as a product availability question
     # before the ML model can mistake an unfamiliar spelling for a greeting.
     clothing_category = _CATEGORY.search(t)
-    if clothing_category and re.match(r"^(?:i (?:need|want|am looking for)|looking for)\s+", short_query):
-        return "product_search"
     manglish_sell_verb = re.search(r"\bvilk\w*\b|\bsell\s+cheyy\w*\b", t)
     if clothing_category and (manglish_sell_verb or re.search(r"\bdo you (?:provide|carry|stock)\b", t)):
         return "product_availability"
@@ -290,6 +288,8 @@ def _rule_intent(text: str) -> str:
         return "purchase_interest"
     if any(x in t for x in ["place an order", "place order", "i want to order", "i want to buy", "want to buy", "buy this", "order this", "how do i order", "how to order", "order cheyyanam", "ഓർഡർ ചെയ്യണം", "വാങ്ങണം", "vaangan", "edukkan", "book cheyy"]):
         return "order_request"
+    if clothing_category and re.match(r"^(?:i (?:need|want|am looking for)|looking for)\s+", short_query):
+        return "product_search"
     if re.search(r"\b(?:which|what|ethokke|enthokke|ethra) colou?rs?\b|\bcolou?r vere undo\b|\bavailable colou?rs\b", t):
         return "product_color"
     if re.search(r"\b(?:what|which|ethokke|enthokke)\s+sizes?\b|ഏതൊക്കെ സൈസ്|സൈസ് ഏതൊക്കെ|അളവുകൾ എന്തൊക്കെ|\bsizes?\s+options\b", t):
