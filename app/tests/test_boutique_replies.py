@@ -70,3 +70,17 @@ async def test_open_ended_outfit_request_asks_for_a_preference_without_llm(monke
     assert status == "automated"
     assert "What type of outfit would you prefer" in reply
     search.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_new_colour_replaces_stale_conversation_product(monkeypatch):
+    monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(response_service, "automation_settings", AsyncMock(return_value={}))
+    target = {"name": "Black jeans", "colors": ["Black"], "sizes": ["32"], "stock": True, "quantity": 1}
+    monkeypatch.setattr(response_service, "search_products", AsyncMock(return_value=[target]))
+    text = "Do you have black jeans in waist size 32?"
+    reply, status = await response_service.build_response(
+        "shop", detect(text), {"name": "Blue jeans", "colors": ["Blue"]}, text,
+    )
+    assert status == "automated"
+    assert "32 is available for Black jeans" in reply

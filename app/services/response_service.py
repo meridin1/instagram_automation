@@ -3,7 +3,7 @@ import re
 from app.database.mongo import db
 from app.services.customer_language import customer_language, handoff_notice
 from app.services.intent import IntentResult, is_product_photo_request
-from app.services.semantic_search_service import search_products
+from app.services.semantic_search_service import _passes_filters, search_products
 from app.core.config import settings as app_settings
 
 
@@ -365,10 +365,11 @@ async def build_response(
 
         # An explicitly named new category (e.g. "shirt undo?" after discussing jeans)
         # overrides the old conversation product. Never answer about the previous item.
-        requested_category = str(intent.entities.get("CATEGORY", "") or "").strip().lower()
-        current_product_category_text = " ".join(str((product or {}).get(k, "") or "") for k in ("name", "category", "subcategory", "product_type", "department")).lower()
-        category_switch = bool(requested_category and requested_category not in current_product_category_text)
-        target = visual_target(visual_filtered_candidates) if has_image else (None if category_switch else product)
+        identity_filters = {key: intent.entities[key] for key in ("CATEGORY", "COLOR", "BRAND")
+                            if intent.entities.get(key)}
+        target = visual_target(visual_filtered_candidates) if has_image else product
+        if target and not has_image and not _passes_filters(target, identity_filters):
+            target = None
         if not target and has_image and visual_filtered_candidates:
             return _product_list(visual_filtered_candidates[:3], "These are the closest matching designs:") + "\nWhich one should I check? 😊", "automated"
         if not target:
@@ -415,6 +416,8 @@ async def build_response(
             if size:
                 listed = size.upper() in [str(x).upper() for x in target.get("sizes", [])]
                 return (f"Yes 😊 {size.upper()} is available for {name}." if available and listed else f"Sorry, {size.upper()} is not listed as available for {name}.", "automated")
+            if intent.intent == "product_size" and not target.get("sizes"):
+                return f"The catalogue doesn't list sizes for {name}.", "automated"
             if available:
                 details = []
                 if target.get("sizes"):

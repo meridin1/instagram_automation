@@ -69,6 +69,7 @@ def main():
     print(classification_report(y_test, predictions, zero_division=0))
 
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
+    pipeline.fit(texts, labels)
     joblib.dump(pipeline, MODEL_PATH)
     print(f"Saved model: {MODEL_PATH}")
 

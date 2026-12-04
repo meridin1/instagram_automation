@@ -100,3 +100,32 @@ async def test_webhook_routes_ordered_text_burst_to_catalogue_once(monkeypatch):
 
     assert result["processed"] == 2
     handler.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_text_webhook_persists_before_ack_and_defers_processing(monkeypatch):
+    from fastapi import BackgroundTasks
+    from unittest.mock import AsyncMock, Mock
+    from app.api.routes import instagram
+
+    database = Mock()
+    database.webhook_events.find_one = AsyncMock(return_value=None)
+    queue = AsyncMock()
+    process = AsyncMock()
+    monkeypatch.setattr(instagram, "db", lambda: database)
+    monkeypatch.setattr(instagram, "queue_text", queue)
+    monkeypatch.setattr(instagram, "_process_webhook_events", process)
+    events = [{"message_id": "a", "text": "I need", "sender_id": "buyer", "recipient_id": "shop"}]
+    background = BackgroundTasks()
+    result = await instagram._dispatch_events("client", events, background)
+    queue.assert_awaited_once_with(database, "client", events[0])
+    assert result["processed"] == 0
+    process.assert_not_awaited()
+    await background()
+    process.assert_awaited_once_with("client", events)
+
+
+def test_category_filter_ignores_styling_suggestions_in_description():
+    jeans = {"name": "Blue jeans", "description": "Pair these jeans with a T-shirt"}
+    assert not _passes_filters(jeans, {"CATEGORY": "tshirt"})
+    assert detect("Can you show black jeans under ₹1500?").intent == "product_search"

@@ -1,3 +1,4 @@
+import asyncio
 
 import hashlib
 import json
@@ -7,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from bson import ObjectId
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
 from app.core.config import settings
@@ -456,7 +457,7 @@ def hmac_compare_tokens(received: str | None, expected: str) -> bool:
 
 
 @router.post("/webhooks/instagram/{client_id}")
-async def receive_webhook(client_id: str, request: Request):
+async def receive_webhook(client_id: str, request: Request, background_tasks: BackgroundTasks = None):
     """
     Receive Meta Instagram webhook events.
 
@@ -546,7 +547,46 @@ async def receive_webhook(client_id: str, request: Request):
         len(events),
     )
 
-    return await _process_webhook_events(client_id, events)
+    return await _dispatch_events(client_id, events, background_tasks)
+
+
+async def _dispatch_events(client_id, events, background_tasks):
+    if background_tasks is None or not events or not all(eligible(event) for event in events):
+        return await _process_webhook_events(client_id, events)
+
+    # Persist before acknowledging Meta. Waiting for the quiet window inside
+    # the HTTP request can prevent the next webhook from arriving in time.
+    for event in events:
+        done = await db().webhook_events.find_one(
+            {"client_id": client_id, "event_id": event["message_id"],
+             "status": {"$in": ["processed", "ignored"]}}, {"_id": 1},
+        )
+        if not done:
+            await queue_text(db(), client_id, event)
+    background_tasks.add_task(_process_webhook_events, client_id, events)
+    return {"ok": True, "received": len(events), "processed": 0, "errors": 0, "skipped": 0}
+
+
+async def recover_text_batches():
+    while True:
+        try:
+            pending = db().instagram_text_batches.find({
+                "result_status": {"$exists": False},
+                "hard_deadline": {"$lt": _utc_now() - timedelta(minutes=2)},
+            })
+            async for batch in pending:
+                events = [
+                    {"message_id": item["id"], "text": item["text"], "timestamp": item.get("timestamp"),
+                     "sender_id": batch["sender_id"], "recipient_id": batch["recipient_id"]}
+                    for item in batch["items"]
+                ]
+                try:
+                    await _process_webhook_events(batch["client_id"], events)
+                except Exception:
+                    logger.exception("Could not recover Instagram batch %s", batch["_id"])
+        except Exception:
+            logger.exception("Could not scan pending Instagram batches")
+        await asyncio.sleep(60)
 
 
 async def _process_webhook_events(client_id: str, events: list[dict]) -> dict:
@@ -636,6 +676,10 @@ async def _process_webhook_events(client_id: str, events: list[dict]) -> dict:
                 "active": True,
             })
             if not account:
+                if message_id in batch_ids:
+                    await db().instagram_text_batches.update_one(
+                        {"_id": batch_ids[message_id]}, {"$set": {"result_status": "ignored"}},
+                    )
                 skipped += 1
                 await db().webhook_events.update_one(
                     event_filter,
@@ -873,7 +917,7 @@ async def verify_shared_instagram_webhook(request: Request):
 
 
 @router.post("/webhooks/instagram")
-async def receive_shared_instagram_webhook(request: Request):
+async def receive_shared_instagram_webhook(request: Request, background_tasks: BackgroundTasks = None):
     """Verify the platform app signature and route events to the owning workspace."""
     logger.info("INSTAGRAM SHARED WEBHOOK RECEIVED")
     raw_body = await request.body()
@@ -917,7 +961,7 @@ async def receive_shared_instagram_webhook(request: Request):
     totals = {"received": 0, "processed": 0, "skipped": unmapped, "errors": 0}
     for client_id, entries in groups.items():
         events = _extract_message_events({"object": "instagram", "entry": entries})
-        result = await _process_webhook_events(client_id, events)
+        result = await _dispatch_events(client_id, events, background_tasks)
         for key in totals:
             totals[key] += int(result.get(key, 0))
     return {"ok": True, **totals}

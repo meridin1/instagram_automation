@@ -1,4 +1,5 @@
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 import logging
 from fastapi import FastAPI
@@ -17,8 +18,14 @@ async def lifespan(app: FastAPI):
     await ensure_indexes()
     from app.services.admin_bootstrap import ensure_admin
     await ensure_admin()
-    yield
-    await close_db()
+    recovery = asyncio.create_task(instagram.recover_text_batches())
+    try:
+        yield
+    finally:
+        recovery.cancel()
+        with suppress(asyncio.CancelledError):
+            await recovery
+        await close_db()
 
 
 app = FastAPI(

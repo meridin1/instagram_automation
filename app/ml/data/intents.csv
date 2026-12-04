@@ -352,3 +352,83 @@ identify this dress from the picture,media_product_identification
 can you find this item from image,media_product_identification
 what is this kurti called,media_product_identification
 "I sent a photo, find this product",media_product_identification
+Do you carry black jeans?,product_availability
+black jeans vilkkunnundo?,product_availability
+black jeans stock undo?,product_availability
+Show me black jeans under 1500,product_search
+Looking for black jeans,product_search
+Vere black jeans kaanikkamo?,product_search
+Which sizes are listed for black jeans?,product_size
+black jeans waist size 32 undo?,product_size
+What fabric are the black jeans made of?,product_details
+black jeans vere colour undo?,product_color
+Do you carry cotton kurtis?,product_availability
+cotton kurtis vilkkunnundo?,product_availability
+cotton kurtis stock undo?,product_availability
+Show me cotton kurtis under 1500,product_search
+Looking for cotton kurtis,product_search
+Vere cotton kurtis kaanikkamo?,product_search
+Which sizes are listed for cotton kurtis?,product_size
+cotton kurtis waist size 32 undo?,product_size
+What fabric are the cotton kurtis made of?,product_details
+cotton kurtis vere colour undo?,product_color
+Do you carry striped shirts?,product_availability
+striped shirts vilkkunnundo?,product_availability
+striped shirts stock undo?,product_availability
+Show me striped shirts under 1500,product_search
+Looking for striped shirts,product_search
+Vere striped shirts kaanikkamo?,product_search
+Which sizes are listed for striped shirts?,product_size
+striped shirts waist size 32 undo?,product_size
+What fabric are the striped shirts made of?,product_details
+striped shirts vere colour undo?,product_color
+Do you carry plain T-shirts?,product_availability
+plain T-shirts vilkkunnundo?,product_availability
+plain T-shirts stock undo?,product_availability
+Show me plain T-shirts under 1500,product_search
+Looking for plain T-shirts,product_search
+Vere plain T-shirts kaanikkamo?,product_search
+Which sizes are listed for plain T-shirts?,product_size
+plain T-shirts waist size 32 undo?,product_size
+What fabric are the plain T-shirts made of?,product_details
+plain T-shirts vere colour undo?,product_color
+Do you carry grey baggy jeans?,product_availability
+grey baggy jeans vilkkunnundo?,product_availability
+grey baggy jeans stock undo?,product_availability
+Show me grey baggy jeans under 1500,product_search
+Looking for grey baggy jeans,product_search
+Vere grey baggy jeans kaanikkamo?,product_search
+Which sizes are listed for grey baggy jeans?,product_size
+grey baggy jeans waist size 32 undo?,product_size
+What fabric are the grey baggy jeans made of?,product_details
+grey baggy jeans vere colour undo?,product_color
+Do you carry blue trousers?,product_availability
+blue trousers vilkkunnundo?,product_availability
+blue trousers stock undo?,product_availability
+Show me blue trousers under 1500,product_search
+Looking for blue trousers,product_search
+Vere blue trousers kaanikkamo?,product_search
+Which sizes are listed for blue trousers?,product_size
+blue trousers waist size 32 undo?,product_size
+What fabric are the blue trousers made of?,product_details
+blue trousers vere colour undo?,product_color
+Do you carry green sarees?,product_availability
+green sarees vilkkunnundo?,product_availability
+green sarees stock undo?,product_availability
+Show me green sarees under 1500,product_search
+Looking for green sarees,product_search
+Vere green sarees kaanikkamo?,product_search
+Which sizes are listed for green sarees?,product_size
+green sarees waist size 32 undo?,product_size
+What fabric are the green sarees made of?,product_details
+green sarees vere colour undo?,product_color
+Do you carry linen dresses?,product_availability
+linen dresses vilkkunnundo?,product_availability
+linen dresses stock undo?,product_availability
+Show me linen dresses under 1500,product_search
+Looking for linen dresses,product_search
+Vere linen dresses kaanikkamo?,product_search
+Which sizes are listed for linen dresses?,product_size
+linen dresses waist size 32 undo?,product_size
+What fabric are the linen dresses made of?,product_details
+linen dresses vere colour undo?,product_color

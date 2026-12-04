@@ -60,7 +60,7 @@ def _passes_filters(product: dict, entities: dict) -> bool:
     if size and size not in [str(x).upper() for x in (product.get("sizes", []) or [])]:
         return False
     if category:
-        category_text = " ".join(str(product.get(key, "") or "") for key in ("category", "subcategory", "product_type", "department", "name", "description")).lower()
+        category_text = " ".join(str(product.get(key, "") or "") for key in ("category", "subcategory", "product_type", "department", "name")).lower()
         category = normalize(category)
         category_text = normalize(category_text)
         if category in {"pant", "pants", "trouser", "trousers"}:
