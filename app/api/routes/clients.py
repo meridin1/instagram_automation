@@ -3,6 +3,7 @@ from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException
 from app.database.mongo import db
 from app.models.schemas import ClientCreate, BusinessSettingsUpdate, AutomationSettingsUpdate
+from app.core.config import settings
 from app.core.security import get_client_id
 from app.services.client_meta_config_service import public_client_meta_config, save_client_meta_config
 from fastapi import Request
@@ -68,21 +69,29 @@ async def update_business_settings(payload: BusinessSettingsUpdate, client_id: s
     return {"ok": True}
 
 
+def _llm_available() -> bool:
+    return bool(settings.llm_enabled and settings.llm_api_key.strip())
+
+
 @router.get("/automation-settings")
 async def get_automation_settings(client_id: str = Depends(get_client_id)):
-    return await db().automation_settings.find_one({"client_id": client_id}, {"_id": 0}) or {}
+    saved = await db().automation_settings.find_one({"client_id": client_id}, {"_id": 0}) or {}
+    return {**saved, "llm_available": _llm_available()}
 
 
 @router.patch("/automation-settings")
 async def update_automation_settings(payload: AutomationSettingsUpdate, client_id: str = Depends(get_client_id)):
-    data = payload.model_dump()
+    data = payload.model_dump(exclude_unset=True)
+    if data.get("llm_enabled") and not _llm_available():
+        raise HTTPException(409, "LLM fallback is unavailable. Ask your Meridin administrator to enable the provider.")
+    if not data:
+        return {"ok": True}
+
     data["updated_at"] = datetime.now(timezone.utc)
-    await db().automation_settings.update_one({"client_id": client_id}, {"$set": data, "$setOnInsert": {"client_id": client_id}}, upsert=True)
-    await db().clients.update_one({"_id": ObjectId(client_id)}, {"$set": {
-        "automation_enabled": data["automation_enabled"],
-        "llm_enabled": data["llm_enabled"],
-        "language": data["language"],
-        "tone": data["tone"],
-        "updated_at": data["updated_at"],
-    }})
+    await db().automation_settings.update_one(
+        {"client_id": client_id}, {"$set": data, "$setOnInsert": {"client_id": client_id}}, upsert=True,
+    )
+    mirrored = {key: value for key, value in data.items()
+                if key in {"automation_enabled", "llm_enabled", "language", "tone", "updated_at"}}
+    await db().clients.update_one({"_id": ObjectId(client_id)}, {"$set": mirrored})
     return {"ok": True}
