@@ -1,6 +1,7 @@
 from collections import Counter
 import re
 from app.database.mongo import db
+from app.services.intent import normalize
 
 
 def _text(product: dict) -> str:
@@ -60,7 +61,15 @@ def _passes_filters(product: dict, entities: dict) -> bool:
         return False
     if category:
         category_text = " ".join(str(product.get(key, "") or "") for key in ("category", "subcategory", "product_type", "department", "name", "description")).lower()
-        if category not in category_text:
+        category = normalize(category)
+        category_text = normalize(category_text)
+        if category in {"pant", "pants", "trouser", "trousers"}:
+            if not re.search(r"\b(?:pants?|trousers?)\b", category_text):
+                return False
+        elif category in {"shirt", "tshirt"}:
+            if not re.search(rf"\b{category}s?\b", category_text):
+                return False
+        elif category not in category_text:
             return False
     if brand and brand not in str(product.get("brand", "")).lower():
         return False

@@ -25,6 +25,7 @@ from app.services.instagram_oauth_service import (
 )
 from app.services.client_meta_config_service import get_client_meta_config
 from app.services.conversation_service import process_inbound
+from app.services.instagram_text_batch import eligible, ordered_items, queue_text, seal_batch
 
 router = APIRouter(tags=["instagram"])
 logger = logging.getLogger(__name__)
@@ -553,6 +554,19 @@ async def _process_webhook_events(client_id: str, events: list[dict]) -> dict:
     skipped = 0
     errors = 0
 
+    # Enqueue all text in this payload before waiting for the first quiet window.
+    batch_ids = {}
+    for event in events:
+        if not eligible(event):
+            continue
+        event_id = event["message_id"]
+        already_done = await db().webhook_events.find_one(
+            {"client_id": client_id, "event_id": event_id, "status": {"$in": ["processed", "ignored"]}},
+            {"_id": 1},
+        )
+        if not already_done:
+            batch_ids[event_id] = await queue_text(db(), client_id, event)
+
     for event in events:
         message_id = event.get("message_id")
         if not message_id:
@@ -634,13 +648,24 @@ async def _process_webhook_events(client_id: str, events: list[dict]) -> dict:
                 {"$set": {"status": "processing", "started_at": _utc_now()},
                  "$inc": {"attempts": 1}},
             )
+            batch_id = batch_ids.get(message_id)
+            fragments = None
+            if batch_id is not None:
+                batch = await seal_batch(db(), batch_id)
+                fragments = ordered_items(batch)
+                logger.info(
+                    "Instagram text batch closed: client_id=%s batch_id=%s messages=%s",
+                    client_id, batch_id, len(fragments),
+                )
             result = await process_inbound(
                 client_id=client_id,
                 instagram_account_id=str(account["_id"]),
                 sender_id=event["sender_id"],
-                text=event["text"],
+                text=" ".join(item["text"] for item in fragments) if fragments else event["text"],
                 send_to_instagram=True,
-                external_message_id=message_id,
+                external_message_id=fragments[0]["id"] if fragments else message_id,
+                batch_id=batch_id,
+                fragments=fragments,
                 image_url=event.get("image_url"),
             )
             await db().webhook_events.update_one(
