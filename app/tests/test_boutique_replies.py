@@ -84,3 +84,28 @@ async def test_new_colour_replaces_stale_conversation_product(monkeypatch):
     )
     assert status == "automated"
     assert "32 is available for Black jeans" in reply
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("message", ["Do you have baggy jeans", "Ningal baggy jeans vilkkarundo"])
+async def test_baggy_jeans_availability_lists_only_in_stock_baggy_styles(monkeypatch, message):
+    from app.services.intent_router import route_intent
+    from app.services.semantic_search_service import _passes_filters
+
+    previous = {"name": "Wide-leg blue jeans", "stock": True, "quantity": 2, "price": 1499}
+    matching = {"name": "Washed grey baggy jeans", "stock": True, "quantity": 1, "price": 1299}
+    sold_out = {"name": "Black baggy jeans", "stock": True, "quantity": 0, "price": 1099}
+
+    async def search(client_id, query, entities, **kwargs):
+        return [item for item in (previous, matching, sold_out) if _passes_filters(item, entities)]
+
+    monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(response_service, "automation_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(response_service, "search_products", search)
+    intent = await route_intent(message, previous, {}, False)
+    reply, status = await response_service.build_response("shop", intent, previous, message)
+
+    assert status == "automated"
+    assert matching["name"] in reply
+    assert previous["name"] not in reply
+    assert sold_out["name"] not in reply

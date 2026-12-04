@@ -6,8 +6,9 @@ import time
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
-QUIET_SECONDS = 2
-MAX_WAIT_SECONDS = 5
+# Allow several short fragments typed by hand while bounding the reply delay.
+QUIET_SECONDS = 5
+MAX_WAIT_SECONDS = 15
 
 
 def eligible(event: dict) -> bool:

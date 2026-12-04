@@ -112,6 +112,15 @@ _CATEGORY_ALIASES = {
     "pants": "pant", "trousers": "trouser",
     "കുർത്തി": "kurti", "കുർത്തീസ്": "kurti", "ജീൻസ്": "jeans", "സാരി": "saree",
 }
+_CATALOGUE_AVAILABILITY = re.compile(
+    rf"(?:(?:do you (?:have|sell|carry|stock)\s+(?:any\s+)?(?:baggy\s+)?(?:{_CATEGORY.pattern}))"
+    rf"|(?:(?:ningal\s+)?(?:baggy\s+)?(?:{_CATEGORY.pattern})\s+vilk\w*))"
+)
+
+
+def is_catalogue_availability_query(text: str) -> bool:
+    return bool(_CATALOGUE_AVAILABILITY.fullmatch(normalize(text).strip(" .!?")))
+
 _AVAILABILITY = re.compile(
     r"\b(?:available|availble|avaliable|stock|undo|undoo|kittumo|vilkkunnundo|sell cheyyarundo)\b"
     r"|\b(?:indoo?|stokk)\b|ഉണ്ടോ|ലഭ്യമാണോ|കിട്ടുമോ|സ്റ്റോക്കിലാണോ"
@@ -141,6 +150,8 @@ def _extract_entities(text: str, product: dict | None = None) -> dict:
     if category_match:
         category = category_match.group(0)
         entities["CATEGORY"] = _CATEGORY_ALIASES.get(category, category)
+        if entities["CATEGORY"] == "jeans" and re.search(r"\bbaggy\b", lower):
+            entities["FIT"] = "baggy"
 
     size_match = _EXPLICIT_SIZE.search(lower) or _SIZE.search(lower)
     if size_match:
@@ -184,6 +195,8 @@ def _extract_entities(text: str, product: dict | None = None) -> dict:
             if not values:
                 continue
             mapped_key = str(key).upper()
+            if is_catalogue_availability_query(text) and mapped_key in {"PRODUCT", "BRAND"}:
+                continue
             if mapped_key in {"PRODUCT", "CATEGORY", "BRAND", "OCCASION"} and mapped_key not in entities:
                 entities[mapped_key] = values[0]
     except Exception:
@@ -219,7 +232,7 @@ def _rule_intent(text: str) -> str:
     short_query = t.strip(" .!?")
     if re.fullmatch(r"(?:tell me about yourself|who are you|what can you do|tell me about (?:your|the) (?:shop|store))", short_query):
         return "store_intro"
-    if _CATEGORY.fullmatch(short_query):
+    if _CATEGORY.fullmatch(short_query) or re.fullmatch(r"baggy\s+jeans", short_query):
         return "product_search"
     if _HUMAN_REQUEST.search(t) or re.fullmatch(r"(?:human|agent|seller|person|real person)[.!?\s]*", t):
         return "human_handoff"
@@ -243,6 +256,8 @@ def _rule_intent(text: str) -> str:
     # before the ML model can mistake an unfamiliar spelling for a greeting.
     clothing_category = _CATEGORY.search(t)
     manglish_sell_verb = re.search(r"\bvilk\w*\b|\bsell\s+cheyy\w*\b", t)
+    if is_catalogue_availability_query(t):
+        return "product_availability"
     if clothing_category and (manglish_sell_verb or re.search(r"\bdo you (?:provide|carry|stock)\b", t)):
         return "product_availability"
 

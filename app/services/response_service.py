@@ -2,7 +2,7 @@ import re
 
 from app.database.mongo import db
 from app.services.customer_language import customer_language, handoff_notice
-from app.services.intent import IntentResult, is_product_photo_request
+from app.services.intent import IntentResult, is_catalogue_availability_query, is_product_photo_request
 from app.services.semantic_search_service import _passes_filters, search_products
 from app.core.config import settings as app_settings
 
@@ -284,7 +284,11 @@ async def build_response(
             return _product_list(results, "Here are the closest catalogue matches:") + "\nPlease tell me which one you mean, and I'll check its details.", "automated"
         return "Could you share the product name or post link so I can find the right item? 😊", "automated"
 
-    if intent.intent == "product_search":
+    catalogue_availability = (
+        intent.intent == "product_availability" and not has_image
+        and is_catalogue_availability_query(original_text)
+    )
+    if intent.intent == "product_search" or catalogue_availability:
         if needs_outfit_preference and not (automation.get("llm_enabled") or has_image):
             return outfit_question, "automated"
         # Broad "what do you sell?" questions should list the shop's active catalogue,
@@ -311,7 +315,7 @@ async def build_response(
             offset = int(context.get("last_search_offset", 0))
         else:
             search_query = original_text
-            search_entities = intent.entities
+            search_entities = {**intent.entities, "IN_STOCK": True} if catalogue_availability else intent.entities
             offset = 0
         results = visual_filtered_candidates if has_image else await search_products(client_id, search_query, search_entities, limit=3, offset=offset)
         if results:
@@ -341,6 +345,8 @@ async def build_response(
                 context["last_search_offset"] = len(alternatives)
                 return (f"I couldn't find an exact match under ₹{price_ceiling:.0f}. These options are above that budget, so you can decide whether to consider them:\n" + _product_list(alternatives)), "automated"
 
+        if catalogue_availability:
+            return "I couldn’t find any in-stock matches in the catalogue. Would you like to try another style?", "automated"
         if needs_outfit_preference:
             return outfit_question, "automated"
         return "I couldn't find a matching item in the catalogue. Would you like to try another product, colour or size? 😊", "automated"
@@ -365,7 +371,7 @@ async def build_response(
 
         # An explicitly named new category (e.g. "shirt undo?" after discussing jeans)
         # overrides the old conversation product. Never answer about the previous item.
-        identity_filters = {key: intent.entities[key] for key in ("CATEGORY", "COLOR", "BRAND")
+        identity_filters = {key: intent.entities[key] for key in ("CATEGORY", "COLOR", "BRAND", "FIT")
                             if intent.entities.get(key)}
         target = visual_target(visual_filtered_candidates) if has_image else product
         if target and not has_image and not _passes_filters(target, identity_filters):
