@@ -48,6 +48,30 @@ async def reindex_client(client_id: str) -> int:
     return count
 
 
+def in_stock_for_size(product: dict, size: str = "", color: str = "") -> bool:
+    if not product.get("stock") or (product.get("quantity") or 0) <= 0:
+        return False
+    if not size:
+        return True
+
+    sized_variants = []
+    for variant in product.get("variants") or []:
+        if not isinstance(variant, dict) or not isinstance(variant.get("options"), dict):
+            continue
+        options = {str(key).strip().casefold(): str(value).strip().casefold()
+                   for key, value in variant["options"].items()}
+        variant_size = options.get("size") or options.get("waist") or options.get("waist size")
+        if variant_size:
+            sized_variants.append((variant_size, options.get("color") or options.get("colour"), variant))
+    if sized_variants:
+        return any(
+            listed_size == size.casefold() and (not color or not listed_color or listed_color == color.casefold())
+            and (variant.get("quantity") or 0) > 0
+            for listed_size, listed_color, variant in sized_variants
+        )
+    return size.upper() in {str(value).upper() for value in product.get("sizes") or []}
+
+
 def _passes_filters(product: dict, entities: dict) -> bool:
     color = str(entities.get("COLOR", "")).strip().lower()
     size = str(entities.get("SIZE", "")).strip().upper()
@@ -55,7 +79,7 @@ def _passes_filters(product: dict, entities: dict) -> bool:
     brand = str(entities.get("BRAND", "")).strip().lower()
     max_price = entities.get("MAX_PRICE", entities.get("PRICE"))
     min_price = entities.get("MIN_PRICE")
-    if entities.get("IN_STOCK") and not (product.get("stock") and (product.get("quantity") or 0) > 0):
+    if entities.get("IN_STOCK") and not in_stock_for_size(product, size, color):
         return False
     fit = str(entities.get("FIT", "")).strip().lower()
     if fit:
@@ -68,7 +92,7 @@ def _passes_filters(product: dict, entities: dict) -> bool:
             return False
     if color and color not in [str(x).lower() for x in (product.get("colors", []) or [])]:
         return False
-    if size and size not in [str(x).upper() for x in (product.get("sizes", []) or [])]:
+    if size and not entities.get("IN_STOCK") and size not in [str(x).upper() for x in (product.get("sizes", []) or [])]:
         return False
     if category:
         category_text = " ".join(str(product.get(key, "") or "") for key in ("category", "subcategory", "product_type", "department", "name")).lower()

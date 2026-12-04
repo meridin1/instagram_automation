@@ -11,7 +11,7 @@ from app.services.intent import detect
     ("message", "clarification"),
     [
         ("Do you have any cotton kurtis in stock?", "product name"),
-        ("Black jeans size 32 undo?", "product name"),
+        ("Black jeans size 32 undo?", "size 32"),
         ("What material is this?", "product name"),
         ("Show me blue shirts", "another product"),
     ],

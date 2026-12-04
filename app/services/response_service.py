@@ -3,7 +3,7 @@ import re
 from app.database.mongo import db
 from app.services.customer_language import customer_language, handoff_notice
 from app.services.intent import IntentResult, is_catalogue_availability_query, is_product_photo_request
-from app.services.semantic_search_service import _passes_filters, search_products
+from app.services.semantic_search_service import _passes_filters, in_stock_for_size, search_products
 from app.core.config import settings as app_settings
 
 
@@ -186,9 +186,11 @@ async def build_response(
 
     # Tier 3: ask a concise clarification instead of executing a low-confidence guess.
     if intent.clarification_required and not (has_image and visual_filtered_candidates):
-        if intent.needs_context or intent.entities.get("PRODUCT") or intent.entities.get("CATEGORY"):
-            return "Sure 😊 Could you share the product name or a picture/post link so I can check the correct item?", "automated"
-        return "I want to make sure I understand you correctly 😊 Could you explain a little more?", "automated"
+        if intent.entities.get("CATEGORY"):
+            return "Are you looking for available styles, a particular size, or the price of a specific item?", "automated"
+        if intent.needs_context or intent.entities.get("PRODUCT"):
+            return "Which item should I check? You can send its name, a photo, or the post link.", "automated"
+        return "Could you explain what you’re looking for? I can help with styles, sizes, prices, or delivery.", "automated"
 
     # Tenant-scoped RAG: retrieve merchant FAQs/policies separately from structured catalogue facts.
     knowledge_intents = {"delivery_query", "delivery_time_query", "return_policy_query", "exchange_policy_query",
@@ -288,6 +290,21 @@ async def build_response(
         intent.intent == "product_availability" and not has_image
         and is_catalogue_availability_query(original_text)
     )
+    size = str(intent.entities.get("SIZE") or "").upper()
+    if size and not has_image and intent.intent in {"product_size", "product_availability", "product_search"}:
+        search_entities = dict(intent.entities)
+        has_product_reference = any(search_entities.get(key) for key in ("CATEGORY", "PRODUCT", "COLOR", "FIT", "BRAND"))
+        if not has_product_reference and context.get("last_intent") in {"product_search", "product_availability"}:
+            search_entities = {**(context.get("last_search_entities") or {}), **search_entities}
+        if any(search_entities.get(key) for key in ("CATEGORY", "COLOR", "FIT", "BRAND")) and not search_entities.get("PRODUCT"):
+            matches = await search_products(client_id, original_text, {**search_entities, "IN_STOCK": True}, limit=3)
+            if matches:
+                context["reply_product_ids"] = [str(item["_id"]) for item in matches if item.get("_id")]
+                if len(matches) == 1 and matches[0].get("_id"):
+                    context["product_id"] = str(matches[0]["_id"])
+                return _product_list(matches, f"Available in size {size}:"), "automated"
+            return f"I couldn’t find an in-stock match in size {size}. Would you like me to check another size?", "automated"
+
     if intent.intent == "product_search" or catalogue_availability:
         if needs_outfit_preference and not (automation.get("llm_enabled") or has_image):
             return outfit_question, "automated"
@@ -420,8 +437,8 @@ async def build_response(
             available = bool(target.get("stock")) and int(target.get("quantity", 0)) > 0
             size = intent.entities.get("SIZE")
             if size:
-                listed = size.upper() in [str(x).upper() for x in target.get("sizes", [])]
-                return (f"Yes 😊 {size.upper()} is available for {name}." if available and listed else f"Sorry, {size.upper()} is not listed as available for {name}.", "automated")
+                listed = in_stock_for_size(target, str(size), str(intent.entities.get("COLOR") or ""))
+                return (f"Yes 😊 {size.upper()} is available for {name}." if listed else f"Sorry, {size.upper()} is not listed as available for {name}.", "automated")
             if intent.intent == "product_size" and not target.get("sizes"):
                 return f"The catalogue doesn't list sizes for {name}.", "automated"
             if available:
