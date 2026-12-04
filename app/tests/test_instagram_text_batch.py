@@ -37,7 +37,12 @@ def test_attachments_and_outbound_echoes_bypass_batching(field):
 
 
 @pytest.mark.asyncio
-async def test_webhook_routes_ordered_text_burst_to_catalogue_once(monkeypatch):
+@pytest.mark.parametrize(("parts", "category", "item"), [
+    (["I need", "T-shirt"], "tshirt", "Classic T-shirt"),
+    (["Do you have", "Baggy jeans"], "jeans", "Baggy jeans"),
+    (["I", "Need", "Black", "Shirt"], "shirt", "Black shirt"),
+])
+async def test_webhook_routes_ordered_text_burst_to_catalogue_once(monkeypatch, parts, category, item):
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
 
@@ -47,8 +52,8 @@ async def test_webhook_routes_ordered_text_burst_to_catalogue_once(monkeypatch):
 
     shared = {"sender_id": "customer", "recipient_id": "shop"}
     events = [
-        {**shared, "message_id": "b", "text": "T-shirt", "timestamp": 102},
-        {**shared, "message_id": "a", "text": "I need", "timestamp": 101},
+        {**shared, "message_id": str(index), "text": text, "timestamp": 101 + index}
+        for index, text in reversed(list(enumerate(parts)))
     ]
     fragments = []
     saved_result = {}
@@ -58,7 +63,7 @@ async def test_webhook_routes_ordered_text_burst_to_catalogue_once(monkeypatch):
         return "batch"
 
     async def seal(database, batch_id):
-        assert len(fragments) == 2
+        assert len(fragments) == len(parts)
         return {"items": fragments}
 
     async def acquire(query, update, **kwargs):
@@ -68,13 +73,13 @@ async def test_webhook_routes_ordered_text_burst_to_catalogue_once(monkeypatch):
         saved_result.update(update["$set"])
 
     async def process(*, client_id, sender_id, text, **kwargs):
-        assert text == "I need T-shirt"
-        assert kwargs["external_message_id"] == "a"
+        assert text == " ".join(parts)
+        assert kwargs["external_message_id"] == "0"
         intent = await route_intent(text, None, {}, False)
-        assert intent.intent == "product_search"
-        assert intent.entities["CATEGORY"] == "tshirt"
+        assert intent.intent in {"product_search", "product_availability"}
+        assert intent.entities["CATEGORY"] == category
         reply, status = await response_service.build_response(client_id, intent, None, text)
-        assert "Classic T-shirt" in reply
+        assert item in reply
         return {"status": status, "reply": reply}
 
     database = SimpleNamespace(
@@ -93,12 +98,12 @@ async def test_webhook_routes_ordered_text_burst_to_catalogue_once(monkeypatch):
     monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value={}))
     monkeypatch.setattr(response_service, "automation_settings", AsyncMock(return_value={}))
     monkeypatch.setattr(response_service, "search_products", AsyncMock(
-        return_value=[{"name": "Classic T-shirt", "price": 799}],
+        return_value=[{"name": item, "price": 799}],
     ))
 
     result = await instagram._process_webhook_events("client", events)
 
-    assert result["processed"] == 2
+    assert result["processed"] == len(parts)
     handler.assert_awaited_once()
 
 

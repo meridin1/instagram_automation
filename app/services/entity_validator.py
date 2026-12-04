@@ -3,7 +3,7 @@ from app.services.intent import canonical_intent
 
 ALLOWED_ENTITY_KEYS = {
     "PRODUCT", "CATEGORY", "BRAND", "COLOR", "SIZE", "PRICE", "MIN_PRICE",
-    "MAX_PRICE", "PATTERN", "ORDER_ID", "LOCATION", "QUANTITY", "occasion",
+    "MAX_PRICE", "PATTERN", "FIT", "ORDER_ID", "LOCATION", "QUANTITY", "occasion",
 }
 
 

@@ -55,6 +55,17 @@ def _passes_filters(product: dict, entities: dict) -> bool:
     brand = str(entities.get("BRAND", "")).strip().lower()
     max_price = entities.get("MAX_PRICE", entities.get("PRICE"))
     min_price = entities.get("MIN_PRICE")
+    if entities.get("IN_STOCK") and not (product.get("stock") and (product.get("quantity") or 0) > 0):
+        return False
+    fit = str(entities.get("FIT", "")).strip().lower()
+    if fit:
+        attributes = product.get("attributes") or {}
+        attribute_fit = attributes.get("fit", "") if isinstance(attributes, dict) else ""
+        fit_text = " ".join(str(value or "") for value in (
+            product.get("name"), product.get("subcategory"), product.get("fit"), attribute_fit,
+        )).lower()
+        if not re.search(rf"\b{re.escape(fit)}\b", fit_text):
+            return False
     if color and color not in [str(x).lower() for x in (product.get("colors", []) or [])]:
         return False
     if size and size not in [str(x).upper() for x in (product.get("sizes", []) or [])]:
