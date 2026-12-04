@@ -184,6 +184,8 @@ async def build_response(
             return "Sure 😊 Could you share the product name or a picture/post link so I can check the correct item?", "automated"
         return "I want to make sure I understand you correctly 😊 Could you explain a little more?", "automated"
 
+    if intent.intent == "store_intro":
+        return "I’m the shop’s assistant. I can help you find products and check prices, sizes, colours, and availability. What are you looking for?", "automated"
     if intent.intent == "greeting":
         return "Hi 😊 How can I help you today?", "automated"
     if intent.intent == "thanks":
