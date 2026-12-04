@@ -17,52 +17,115 @@
   function initials(name){ return (name||'M').split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase(); }
   function logout(){localStorage.removeItem('meridin_token'); location.reload();}
 
-  function renderLogin(error=''){
-    $('#app').innerHTML=`<main class="login"><div class="login-box auth-layout">
-      <div class="auth-brand"><div class="auth-wordmark"><img src="/dashboard/assets/meridin-logo.png" alt=""><span>Meridin</span></div><div class="auth-intro"><h1>Instagram workspace</h1><p>Manage conversations, products and automated replies.</p></div></div>
-      <section class="auth-form" aria-labelledby="signInHeading">
-        <h2 id="signInHeading">Sign in</h2>
-        <form id="loginForm">
-          <div class="field"><label for="email">Work email</label><input class="input" id="email" type="email" required autocomplete="username" autocapitalize="none"></div>
-          <div class="field"><label for="password">Password</label><input class="input" id="password" type="password" required autocomplete="current-password"></div>
-          <div id="loginError" role="alert" class="error" ${error?'':'hidden'}>${esc(error)}</div>
-          <button class="btn primary" type="submit">Sign in</button>
-        </form>
-        <div class="switch"><button class="link" id="registerLink" type="button">Create a workspace</button></div>
+  function renderAuth({ heading, description, content, illustration = true }) {
+    $('#app').innerHTML = `<main class="workspace-auth"><div class="workspace-auth-card${illustration ? '' : ' workspace-auth-compact'}">
+      ${illustration ? `<div class="workspace-auth-cover">
+        <img src="/dashboard/assets/instagram-auth-cover.webp" alt="" fetchpriority="high" width="960" height="1200">
+        <div class="workspace-auth-caption">Turn DMs<br>into orders.</div>
+      </div>` : ''}
+      <section class="workspace-auth-panel" aria-labelledby="workspace-auth-heading">
+        <header class="workspace-auth-header">
+          <div class="workspace-auth-brand"><img src="/dashboard/assets/meridin-logo.png" alt="" width="32" height="32"><span>Meridin</span></div>
+          <p class="workspace-auth-product">Instagram Automation</p>
+          <h1 id="workspace-auth-heading" tabindex="-1">${esc(heading)}</h1>
+          <p>${esc(description)}</p>
+        </header>
+        ${content}
       </section>
     </div></main>`;
-    $('#loginForm').onsubmit=async (event)=>{
+  }
+
+  function renderLogin(error = '', fromAuthScreen = false) {
+    renderAuth({
+      heading: 'Welcome back',
+      description: 'Sign in to manage your Instagram workspace.',
+      content: `<form id="loginForm" class="workspace-auth-form">
+        <div class="workspace-auth-field"><label for="email">Email</label><input id="email" name="email" type="email" required autocomplete="username" autocapitalize="none"></div>
+        <div class="workspace-auth-field"><label for="password">Password</label><input id="password" name="password" type="password" required autocomplete="current-password"></div>
+        <div id="loginError" class="workspace-auth-error" role="alert" ${error ? '' : 'hidden'}>${esc(error)}</div>
+        <button class="workspace-auth-submit" type="submit">Sign in</button>
+      </form>
+      <p class="workspace-auth-switch">New to Meridin? <button id="registerLink" type="button">Create a workspace</button></p>`,
+    });
+    if (fromAuthScreen) $('#workspace-auth-heading').focus();
+    $('#loginForm').onsubmit = async event => {
       event.preventDefault();
-      const button=event.currentTarget.querySelector('button[type="submit"]'), alert=$('#loginError');
-      button.disabled=true;
-      button.textContent='Signing in…';
-      alert.hidden=true;
+      const button = event.currentTarget.querySelector('button[type="submit"]');
+      const alert = $('#loginError');
+      button.disabled = true;
+      button.textContent = 'Signing in…';
+      alert.hidden = true;
       try {
-        const data=await api('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({username:$('#email').value,password:$('#password').value})});
-        localStorage.setItem('meridin_token',data.access_token);
+        const data = await api('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ username: $('#email').value, password: $('#password').value }),
+        });
+        localStorage.setItem('meridin_token', data.access_token);
         await boot();
       } catch (error) {
-        alert.textContent=error.message;
-        alert.hidden=false;
+        alert.textContent = error.message;
+        alert.hidden = false;
       } finally {
-        button.disabled=false;
-        button.textContent='Sign in';
+        button.disabled = false;
+        button.textContent = 'Sign in';
       }
     };
-    $('#registerLink').onclick=renderRegister;
-  }
-  function renderRegister(error=''){
-    $('#app').innerHTML=`<div class="login"><div class="login-box"><div class="login-logo"><img src="/dashboard/assets/meridin-logo.png" alt="Meridin"></div><h1>Create workspace</h1><p>After approval, sign in and connect your professional Instagram account.</p>
-      <form id="regForm"><div class="field"><label>Brand name</label><input class="input" id="brand" required></div><div class="field"><label>Email</label><input class="input" id="email" type="email" required></div><div class="field"><label>Password</label><input class="input" id="password" type="password" minlength="8" required></div>${error?`<div class="error">${esc(error)}</div>`:''}<button class="btn primary" type="submit">Create workspace</button></form><div class="switch">Already have an account? <button class="link" id="back">Sign in</button></div>
-    </div></div>`;
-    $('#back').onclick=()=>renderLogin();
-    $('#regForm').onsubmit=async e=>{e.preventDefault();try{const d=await api('/api/auth/register',{method:'POST',body:JSON.stringify({brand_name:$('#brand').value,email:$('#email').value,password:$('#password').value})});if(d.status==='pending'){renderPending(d.message,$('#email').value);return;}if(d.access_token){localStorage.setItem('meridin_token',d.access_token);await boot();}else{renderPending(d.message||'Your application is pending approval.',$('#email').value)}}catch(err){renderRegister(err.message)}};
+    $('#registerLink').onclick = renderRegister;
   }
 
+  function renderRegister() {
+    renderAuth({
+      heading: 'Create your workspace',
+      description: 'Once approved, you can connect your professional Instagram account.',
+      content: `<form id="regForm" class="workspace-auth-form">
+        <div class="workspace-auth-field"><label for="brand">Brand name</label><input id="brand" name="brand_name" required autocomplete="organization"></div>
+        <div class="workspace-auth-field"><label for="email">Email</label><input id="email" name="email" type="email" required autocomplete="username" autocapitalize="none"></div>
+        <div class="workspace-auth-field"><label for="password">Password</label><input id="password" name="password" type="password" minlength="8" required autocomplete="new-password" aria-describedby="passwordHint"><small id="passwordHint">Use at least 8 characters.</small></div>
+        <div id="registerError" class="workspace-auth-error" role="alert" hidden></div>
+        <button class="workspace-auth-submit" type="submit">Create workspace</button>
+      </form>
+      <p class="workspace-auth-switch">Already have an account? <button id="back" type="button">Sign in</button></p>`,
+    });
+    $('#workspace-auth-heading').focus();
+    $('#back').onclick = () => renderLogin('', true);
+    $('#regForm').onsubmit = async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const button = form.querySelector('button[type="submit"]');
+      const alert = $('#registerError');
+      const fields = new FormData(form);
+      button.disabled = true;
+      button.textContent = 'Submitting…';
+      alert.hidden = true;
+      try {
+        const data = await api('/api/auth/register', { method: 'POST', body: JSON.stringify(Object.fromEntries(fields)) });
+        if (data.status !== 'pending' && data.access_token) {
+          localStorage.setItem('meridin_token', data.access_token);
+          await boot();
+        } else {
+          renderPending(data.message, fields.get('email'));
+        }
+      } catch (error) {
+        alert.textContent = error.message;
+        alert.hidden = false;
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Create workspace';
+      }
+    };
+  }
 
-  function renderPending(message, email=''){
-    $('#app').innerHTML=`<div class="login"><div class="login-box"><div class="login-logo"><img src="/dashboard/assets/meridin-logo.png" alt="Meridin"></div><div class="eyebrow">MERIDIN / APPLICATION STATUS</div><h1>Application pending</h1><p>${esc(message||'Your application is waiting for admin approval.')}</p><div class="card" style="padding:14px;margin:16px 0"><div class="sub">Application email</div><strong>${esc(email)}</strong><div class="sub" style="margin-top:8px">You can sign in after Meridin approves your application. Please do not submit another application with this email.</div></div><button class="btn primary" id="pendingSignIn" style="width:100%">Back to sign in</button></div></div>`;
-    $('#pendingSignIn').onclick=()=>renderLogin();
+  function renderPending(message, email) {
+    renderAuth({
+      heading: 'Application pending',
+      description: message || 'Your application is waiting for Meridin approval.',
+      illustration: false,
+      content: `<div class="workspace-auth-status"><span>Application email</span><strong>${esc(email)}</strong><p>You can sign in after your workspace is approved.</p></div>
+      <button class="workspace-auth-submit" id="pendingSignIn" type="button">Back to sign in</button>`,
+    });
+    $('#workspace-auth-heading').focus();
+    $('#pendingSignIn').onclick = () => renderLogin('', true);
   }
 
   async function boot(){
