@@ -36,7 +36,7 @@ class IntentResult:
 
 # Shared taxonomy used by Tier 1, Tier 2, analytics, and response routing.
 INTENTS = {
-    "greeting", "thanks", "goodbye", "product_search", "product_availability",
+    "greeting", "thanks", "goodbye", "store_intro", "product_search", "product_availability",
     "product_inquiry", "product_price", "product_details", "product_alternatives",
     "product_size", "product_color", "product_link", "location_query", "delivery_query",
     "delivery_time_query", "business_hours_query", "order_status", "order_request",
@@ -65,7 +65,7 @@ def canonical_intent(label: str) -> str:
 def normalize(text: str) -> str:
     text = text.strip().lower()
     text = re.sub(r"\s+", " ", text)
-    return text
+    return re.sub(r"\bt[\s\-–—]+shirts?\b", lambda match: "tshirt" + ("s" if match[0].endswith("s") else ""), text)
 
 
 def _find_model(paths):
@@ -216,6 +216,11 @@ def is_product_photo_request(text: str) -> bool:
 
 def _rule_intent(text: str) -> str:
     t = normalize(text)
+    short_query = t.strip(" .!?")
+    if re.fullmatch(r"(?:tell me about yourself|who are you|what can you do|tell me about (?:your|the) (?:shop|store))", short_query):
+        return "store_intro"
+    if _CATEGORY.fullmatch(short_query):
+        return "product_search"
     if _HUMAN_REQUEST.search(t) or re.fullmatch(r"(?:human|agent|seller|person|real person)[.!?\s]*", t):
         return "human_handoff"
     if is_product_photo_request(t):
@@ -283,6 +288,8 @@ def _rule_intent(text: str) -> str:
         return "purchase_interest"
     if any(x in t for x in ["place an order", "place order", "i want to order", "i want to buy", "want to buy", "buy this", "order this", "how do i order", "how to order", "order cheyyanam", "ഓർഡർ ചെയ്യണം", "വാങ്ങണം", "vaangan", "edukkan", "book cheyy"]):
         return "order_request"
+    if clothing_category and re.match(r"^(?:i (?:need|want|am looking for)|looking for)\s+", short_query):
+        return "product_search"
     if re.search(r"\b(?:which|what|ethokke|enthokke|ethra) colou?rs?\b|\bcolou?r vere undo\b|\bavailable colou?rs\b", t):
         return "product_color"
     if re.search(r"\b(?:what|which|ethokke|enthokke)\s+sizes?\b|ഏതൊക്കെ സൈസ്|സൈസ് ഏതൊക്കെ|അളവുകൾ എന്തൊക്കെ|\bsizes?\s+options\b", t):

@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import asyncio
 import logging
 import time
@@ -70,6 +70,7 @@ async def _process_inbound_unlocked(
     send_to_instagram: bool = False,
     external_message_id: str | None = None,
     image_url: str | None = None,
+    fragments: list[dict] | None = None,
 ):
     database = db()
     client_doc = await database.clients.find_one({"_id": ObjectId(client_id)})
@@ -147,13 +148,30 @@ async def _process_inbound_unlocked(
     if await data_limit_reached(client_id, client_doc):
         return {"status": "data_limit_reached", "reply": None}
 
-    await record_message(client_id, "inbound", text)
+    for fragment in fragments or [{"text": text}]:
+        await record_message(client_id, "inbound", fragment["text"])
     source_product = await _resolve_source_product(client_id, source_id)
     convo = await get_or_create_conversation(client_id, sender_id, product_id or (str(source_product["_id"]) if source_product else None), instagram_account_id=instagram_account_id)
 
+    async def save_inbound(document: dict):
+        if not fragments:
+            await database.messages.insert_one(document)
+            return
+        for position, fragment in enumerate(fragments):
+            fragment_doc = {
+                **document, "text": fragment["text"],
+                "external_message_id": fragment["id"],
+                "created_at": document["created_at"] + timedelta(microseconds=position),
+            }
+            await database.messages.update_one(
+                {"client_id": client_id, "external_message_id": fragment["id"]},
+                {"$setOnInsert": fragment_doc},
+                upsert=True,
+            )
+
     if not convo.get("automation_enabled", True) or not client_doc.get("automation_enabled", True):
         await database.conversations.update_one({"_id": convo["_id"], "client_id": client_id}, {"$set": {"status": "human", "automation_enabled": False, "updated_at": now()}})
-        await database.messages.insert_one({
+        await save_inbound({
             "conversation_id": convo["_id"], "client_id": client_id, "direction": "inbound",
             "sender_id": sender_id, "text": text, "source_type": source_type, "source_id": source_id,
             "external_message_id": external_message_id, "intent": "human_handoff", "intent_source": "rules", "created_at": now(),
@@ -243,9 +261,9 @@ async def _process_inbound_unlocked(
         "created_at": now(),
     }
     try:
-        await database.messages.insert_one(inbound_doc)
+        await save_inbound(inbound_doc)
     except Exception:
-        if external_message_id and await database.messages.find_one({
+        if not fragments and external_message_id and await database.messages.find_one({
             "client_id": client_id, "external_message_id": external_message_id,
         }):
             # Existing inbound record from a prior failed attempt; continue.
@@ -267,6 +285,12 @@ async def _process_inbound_unlocked(
     if context_product_id and (not product or str(product.get("_id")) != str(context_product_id)):
         product = await get_product(client_id, context_product_id)
     response_latency_ms = int((time.monotonic() - response_started) * 1000)
+    logger.info(
+        "Instagram reply prepared: client_id=%s conversation_id=%s event_id=%s "
+        "intent=%s source=%s outcome=%s inference_ms=%s response_ms=%s",
+        client_id, convo["_id"], external_message_id, intent.intent, intent.source,
+        status, inference_latency_ms, response_latency_ms,
+    )
     try:
         await database.ai_evaluation_events.insert_one({
             "client_id": client_id, "conversation_id": convo["_id"], "event": "message_processed",
@@ -370,6 +394,10 @@ async def _process_inbound_unlocked(
                 "delivery_updated_at": now(),
             }},
         )
+        logger.info(
+            "Instagram reply sent: client_id=%s conversation_id=%s event_id=%s outcome=%s",
+            client_id, convo["_id"], external_message_id, status,
+        )
         result["meta"] = meta
         if status == "human":
             return result
@@ -463,7 +491,7 @@ def serialize_conversation(doc):
 
 # A MongoDB-backed lease serializes a customer's messages across application
 # workers/instances. The lease expires automatically if a worker crashes.
-async def process_inbound(*, client_id: str, sender_id: str, **kwargs):
+async def process_inbound(*, client_id: str, sender_id: str, batch_id=None, **kwargs):
     database = db()
     lock_key = f"{client_id}:{sender_id}"
     owner = uuid.uuid4().hex
@@ -499,8 +527,21 @@ async def process_inbound(*, client_id: str, sender_id: str, **kwargs):
             await asyncio.sleep(0.1)
 
     try:
-        return await _process_inbound_unlocked(
+        if batch_id is not None:
+            done = await database.instagram_text_batches.find_one(
+                {"_id": batch_id, "client_id": client_id, "result_status": {"$exists": True}},
+                {"result_status": 1},
+            )
+            if done:
+                return {"status": done["result_status"], "reply": None}
+        result = await _process_inbound_unlocked(
             client_id=client_id, sender_id=sender_id, **kwargs
         )
+        if batch_id is not None:
+            await database.instagram_text_batches.update_one(
+                {"_id": batch_id, "client_id": client_id},
+                {"$set": {"result_status": result["status"]}},
+            )
+        return result
     finally:
         await database.conversation_locks.delete_one({"_id": lock_key, "owner": owner})

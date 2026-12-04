@@ -13,6 +13,10 @@ async def route_intent(text: str, product: dict | None, context: dict | None, ll
         return IntentResult(intent="unknown", confidence=1.0, source="rules", entities={})
 
     local = classify_tier1(text, product)
+    # A statistical guess must not greet a buyer whose words were not a greeting.
+    if local.source == "ml" and local.intent == "greeting":
+        local = IntentResult(intent="unknown", confidence=0.0, source="unknown",
+                             entities=local.entities, clarification_required=True)
     local_valid = validate_prediction(local.intent, local.entities)
     if local_valid:
         local.intent, local.entities = local_valid
