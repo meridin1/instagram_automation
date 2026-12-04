@@ -65,7 +65,8 @@ def canonical_intent(label: str) -> str:
 def normalize(text: str) -> str:
     text = text.strip().lower()
     text = re.sub(r"\s+", " ", text)
-    return re.sub(r"\bt[\s\-–—]+shirts?\b", lambda match: "tshirt" + ("s" if match[0].endswith("s") else ""), text)
+    text = re.sub(r"(?<!\w)ട[ിീ][\s\-‐‑–—]*ഷർട്ട്(?:കൾ)?(?!\w)", "tshirt", text)
+    return re.sub(r"\bt[\s\-‐‑–—]+shirts?\b", lambda match: "tshirt" + ("s" if match[0].endswith("s") else ""), text)
 
 
 def _find_model(paths):
@@ -114,7 +115,7 @@ _CATEGORY_ALIASES = {
 }
 _CATALOGUE_AVAILABILITY = re.compile(
     rf"(?:(?:do you (?:have|sell|carry|stock)\s+(?:any\s+)?(?:baggy\s+)?(?:{_CATEGORY.pattern}))"
-    rf"|(?:(?:ningal\s+)?(?:baggy\s+)?(?:{_CATEGORY.pattern})\s+vilk\w*))"
+    rf"|(?:(?:ningal\s+)?(?:baggy\s+)?(?:{_CATEGORY.pattern})\s+(?:vilk\w*|undo|undoo|ഉണ്ടോ|ലഭ്യമാണോ)))"
 )
 
 
@@ -305,7 +306,10 @@ def _rule_intent(text: str) -> str:
         return "purchase_interest"
     if any(x in t for x in ["place an order", "place order", "i want to order", "i want to buy", "want to buy", "buy this", "order this", "how do i order", "how to order", "order cheyyanam", "ഓർഡർ ചെയ്യണം", "വാങ്ങണം", "vaangan", "edukkan", "book cheyy"]):
         return "order_request"
-    if clothing_category and re.match(r"^(?:i (?:need|want|am looking for)|looking for)\s+", short_query):
+    if clothing_category and (
+        re.match(r"^(?:i (?:need|want|am looking for)|looking for)\s+", short_query)
+        or re.fullmatch(r"tshirts?\s+വേണം", short_query)
+    ):
         return "product_search"
     if re.search(r"\b(?:which|what|ethokke|enthokke|ethra) colou?rs?\b|\bcolou?r vere undo\b|\bavailable colou?rs\b", t):
         return "product_color"
@@ -313,6 +317,8 @@ def _rule_intent(text: str) -> str:
         return "product_size"
     if re.search(r"ഏതൊക്കെ (?:നിറം|കളർ)|(?:നിറം|കളർ) ഏതൊക്കെ|(?:വേറെ|വേറേ) (?:നിറം|നിറങ്ങൾ|കളർ)", t):
         return "product_color"
+    if clothing_category and re.match(r"^(?:hi[,!]?\s+)?do you have\s+", t):
+        return "product_availability"
     if _AVAILABILITY.search(t):
         return "product_availability"
     if re.search(r"\b(?:show me|looking for|suggest|recommend|find me)\b", t) and re.search(

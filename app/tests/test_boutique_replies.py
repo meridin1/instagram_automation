@@ -83,7 +83,8 @@ async def test_new_colour_replaces_stale_conversation_product(monkeypatch):
         "shop", detect(text), {"name": "Blue jeans", "colors": ["Blue"]}, text,
     )
     assert status == "automated"
-    assert "32 is available for Black jeans" in reply
+    assert "Available in size 32" in reply
+    assert "Black jeans" in reply
 
 
 @pytest.mark.asyncio
@@ -109,3 +110,50 @@ async def test_baggy_jeans_availability_lists_only_in_stock_baggy_styles(monkeyp
     assert matching["name"] in reply
     assert previous["name"] not in reply
     assert sold_out["name"] not in reply
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("message", ["T-shirt", "T shirt", "T‑shirt", "ടി-ഷർട്ട്", "ടി ഷർട്ട് ഉണ്ടോ?", "ടീഷർട്ട് വേണം"])
+async def test_tshirt_spellings_search_the_same_catalogue_category(monkeypatch, message):
+    from app.services.intent_router import route_intent
+
+    monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(response_service, "automation_settings", AsyncMock(return_value={}))
+    search = AsyncMock(return_value=[{"name": "Classic T-shirt", "price": 799}])
+    monkeypatch.setattr(response_service, "search_products", search)
+    intent = await route_intent(message, None, {}, False)
+    reply, status = await response_service.build_response("shop", intent, None, message)
+
+    assert status == "automated"
+    assert search.await_args.args[2]["CATEGORY"] == "tshirt"
+    assert "Classic T-shirt — ₹799" in reply
+
+
+@pytest.mark.asyncio
+async def test_size_followup_uses_previous_search_and_filters_sold_out_variants(monkeypatch):
+    from app.services.semantic_search_service import _passes_filters
+
+    monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(response_service, "automation_settings", AsyncMock(return_value={}))
+    products = [
+        {"name": "Black Everyday T-shirt", "colors": ["Black"], "stock": True, "quantity": 2,
+         "sizes": ["M"], "variants": [
+             {"options": {"Size": "M", "Colour": "Black"}, "quantity": 0},
+             {"options": {"Size": "M", "Colour": "White"}, "quantity": 2},
+         ]},
+        {"name": "Black Classic T-shirt", "colors": ["Black"], "stock": True, "quantity": 2,
+         "sizes": ["M"], "price": 899},
+    ]
+
+    async def search(client_id, query, entities, **kwargs):
+        return [item for item in products if _passes_filters(item, entities)]
+
+    monkeypatch.setattr(response_service, "search_products", search)
+    context = {"last_intent": "product_search", "last_search_entities": {"CATEGORY": "tshirt", "COLOR": "black"}}
+    message = "M undo?"
+    reply, status = await response_service.build_response("shop", detect(message), None, message, context=context)
+
+    assert status == "automated"
+    assert "Available in size M" in reply
+    assert "Black Classic T-shirt — ₹899" in reply
+    assert "Everyday" not in reply
