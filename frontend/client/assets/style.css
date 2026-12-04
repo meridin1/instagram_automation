@@ -96,9 +96,6 @@ body{color:#202a22;background:#f1f4ef}
 .login-logo{background:#fff;border:1px solid #e5ebe3;padding:5px}.login-logo img{width:100%;height:100%;object-fit:contain}
 /* Instagram credentials and product fields use a balanced full-width column. */
 .meta-setup-card{max-width:100%;width:100%}.meta-fields{width:100%}.meta-fields .field,.meta-fields .input{width:100%;max-width:none}.grid.two:has(.meta-setup-card){grid-template-columns:minmax(0,1fr)}
-@media(max-width:900px){.app-sidebar{width:64px;flex-basis:64px}.app-main{margin-left:64px;width:calc(100% - 64px)}.app-sidebar:hover{width:200px}.app-sidebar:hover~.app-main{margin-left:200px;width:calc(100% - 200px)}.container{padding:22px 18px}.inbox{grid-template-columns:260px minmax(0,1fr)}}
-@media(max-width:650px){.app-sidebar{width:58px;flex-basis:58px;padding:12px 6px}.app-sidebar:hover{width:190px}.app-main{margin-left:58px;width:calc(100% - 58px)}.app-sidebar:hover~.app-main{margin-left:190px;width:calc(100% - 190px)}.topbar{padding:0 13px}.profile-name,.topbar-caption{display:none}.container{padding:16px 10px}.inbox{grid-template-columns:1fr}.conversation-list{max-height:250px}.thread{min-height:500px}.messages{padding:12px}}
-
 /* Final polish: crisp monochrome sidebar icons and aligned account dropdown. */
 .app-sidebar .nav-icon,.sidebar-logout .nav-icon{display:grid;place-items:center;width:24px;min-width:24px;height:24px;color:#252a26;line-height:1}
 .app-sidebar .nav-icon svg,.sidebar-logout .nav-icon svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 0 rgba(255,255,255,.85));transition:transform .16s ease,stroke-width .16s ease}
@@ -127,46 +124,6 @@ body{color:#202a22;background:#f1f4ef}
 .login .error{background:#fde9e9;border-color:#f4caca;color:#a92f3b}
 
 
-/* Mobile navigation: replace the narrow desktop rail with a fixed bottom navigation bar. */
-@media (max-width: 650px) {
-  .app-shell { display:block; min-height:100vh; }
-  .app-sidebar, .app-sidebar:hover {
-    inset:auto 0 0 0; width:100%; height:auto; min-height:66px;
-    padding:7px 8px max(7px, env(safe-area-inset-bottom));
-    flex-direction:row; align-items:center; justify-content:flex-start; gap:6px;
-    background:rgba(255,255,255,.97); border-right:0; border-top:1px solid #dfe6dd;
-    box-shadow:0 -8px 26px rgba(27,48,31,.09); backdrop-filter:blur(14px);
-  }
-  .sidebar-logo { display:none; }
-  .app-sidebar .nav, .app-sidebar:hover .nav {
-    flex:1; width:auto; min-width:0; display:flex; flex-direction:row;
-    align-items:center; gap:4px; overflow-x:auto; overflow-y:hidden;
-    scrollbar-width:none; -webkit-overflow-scrolling:touch;
-  }
-  .app-sidebar .nav::-webkit-scrollbar { display:none; }
-  .app-sidebar .nav button, .app-sidebar:hover .nav button {
-    flex:0 0 48px; width:48px; min-width:48px; height:48px; padding:0;
-    display:flex; align-items:center; justify-content:center; border-radius:13px;
-  }
-  .app-sidebar .nav-label, .app-sidebar:hover .nav-label { display:none; width:0; opacity:0; }
-  .nav-icon { width:24px; min-width:24px; }
-  .sidebar-bottom { flex:0 0 auto; width:auto; margin:0; padding:0 0 0 5px; border-left:1px solid #e5ebe3; }
-  .sidebar-logout, .app-sidebar:hover .sidebar-logout { width:46px; height:46px; padding:0; justify-content:center; border-radius:12px; }
-  .sidebar-logout .nav-label { display:none; }
-  .app-main, .app-sidebar:hover~.app-main { width:100%; margin-left:0; padding-bottom:82px; }
-  .topbar { position:sticky; top:0; z-index:25; }
-  .container { padding:16px 12px 28px; }
-  .page-head { gap:10px; }
-  .inbox { grid-template-columns:minmax(0,1fr); }
-  .conversation-list { max-height:220px; }
-}
-@media (max-width:380px) {
-  .app-sidebar, .app-sidebar:hover { padding-left:5px; padding-right:5px; gap:3px; }
-  .app-sidebar .nav, .app-sidebar:hover .nav { gap:2px; }
-  .app-sidebar .nav button, .app-sidebar:hover .nav button { flex-basis:42px; width:42px; min-width:42px; height:44px; }
-  .sidebar-bottom { padding-left:3px; }
-  .sidebar-logout, .app-sidebar:hover .sidebar-logout { width:40px; height:44px; }
-}
 .knowledge-row{padding:14px 0;border-bottom:1px solid var(--line,#e5e7eb)}.knowledge-row:last-child{border-bottom:0}.knowledge-row p{font-size:13px;line-height:1.55;color:var(--muted,#64748b);margin:10px 0 0;overflow-wrap:anywhere}.knowledge-row .btn{padding:6px 10px;font-size:12px}
 
 /* Shopify-inspired product editor */
@@ -390,14 +347,6 @@ body{color:#202a22;background:#f1f4ef}
   border-color: var(--meridin-accent-line);
 }
 .login { background: var(--meridin-canvas); }
-@media (max-width: 960px) {
-  .app-sidebar, .app-sidebar:hover { width: 68px; padding-inline: 8px; }
-  .app-sidebar .sidebar-logo { margin-inline: auto; }
-  .app-sidebar .nav button, .app-sidebar:hover .nav button,
-  .app-sidebar .sidebar-logout, .app-sidebar:hover .sidebar-logout { justify-content: center; }
-  .app-sidebar .nav-label, .app-sidebar:hover .nav-label { width: 0; opacity: 0; }
-  .app-main, .app-sidebar:hover ~ .app-main { width: calc(100% - 68px); margin-left: 68px; }
-}
 @media (max-width: 650px) {
   .app-main .container { padding: 18px 12px 32px; }
   .app-main .topbar { padding-inline: 12px; }
@@ -478,3 +427,74 @@ body{color:#202a22;background:#f1f4ef}
   color: var(--meridin-muted);
 }
 .switch-control .toggle:disabled { opacity: .6; cursor: not-allowed; }
+
+.workspace-menu, .workspace-close, .workspace-scrim { display: none; }
+
+@media (max-width: 900px) {
+  .app-shell { display: block; }
+  .app-main, .app-sidebar:hover ~ .app-main { width: 100%; margin-left: 0; }
+  .app-main .topbar { gap: 10px; padding-inline: 12px; }
+  .topbar-context { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .topbar-caption { display: none; }
+  .app-main .channel-status { max-width: 40%; white-space: normal; overflow-wrap: anywhere; }
+  .app-main .channel-status .dot { flex-shrink: 0; }
+  .workspace-menu, .workspace-close { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; }
+  .workspace-menu { flex: none; }
+  .workspace-scrim:not([hidden]) {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 34;
+    background: rgb(24 15 40 / 45%);
+  }
+  .app-sidebar, .app-sidebar:hover {
+    visibility: hidden;
+    width: min(300px, calc(100% - 40px));
+    height: 100%;
+    height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  }
+  .app-sidebar.navigation-open { visibility: visible; }
+  .sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .app-sidebar .sidebar-logo { margin: 0; }
+  .app-sidebar .nav button, .app-sidebar .sidebar-logout { flex-shrink: 0; }
+  .app-main .page-head, .app-main .toolbar { flex-wrap: wrap; }
+  .app-main :is(.card, .grid > *, .inbox > *, .toolbar > *, .product-cell > div) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .app-main .table-wrap { max-width: 100%; }
+}
+
+@media (max-width: 760px) {
+  .app-main .container { padding: 16px 12px 28px; }
+  .app-main .btn, .product-editor-modal .btn { min-height: 44px; max-width: 100%; white-space: normal; }
+  .app-main .toolbar .search { flex: 1 1 100%; }
+  .app-main .thread { min-height: 300px; height: clamp(300px, 70dvh, 690px); }
+  .inbox .thread-head > :last-child { grid-column: 1 / -1; }
+  .inbox .composer { flex-shrink: 0; }
+  .inbox .composer textarea { font-size: 1rem; }
+  .catalogue-table, .catalogue-table tbody { display: block; min-width: 0; }
+  .catalogue-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .catalogue-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--meridin-line);
+  }
+  .catalogue-table tbody td { min-width: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
+  .catalogue-table td:is(.catalogue-product,.catalogue-actions,[colspan]) { grid-column: 1 / -1; }
+  .catalogue-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 3px;
+    color: var(--meridin-muted);
+    font-size: .75rem;
+  }
+  .catalogue-actions .btn { width: 100%; }
+  .product-editor-modal { max-height: calc(100dvh - 24px); }
+  .product-editor-modal :is(input,select,textarea) { min-width: 0; font-size: 1rem; }
+}
