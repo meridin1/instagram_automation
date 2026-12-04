@@ -1,0 +1,15 @@
+/* Meridin workspace palette. Keep the tokens in sync across the two apps. */
+:root {
+  --meridin-accent: #7028e5;
+  --meridin-accent-hover: #591bbd;
+  --meridin-accent-ink: #5217ab;
+  --meridin-accent-soft: #f0e7ff;
+  --meridin-accent-line: #dcc9fa;
+  --meridin-canvas: #f8f7fb;
+  --meridin-surface: #ffffff;
+  --meridin-ink: #211a30;
+  --meridin-muted: #635a72;
+  --meridin-line: #e7e1ef;
+  --meridin-radius: 12px;
+  --meridin-font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}

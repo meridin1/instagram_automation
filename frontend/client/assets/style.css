@@ -295,3 +295,121 @@ body{color:#202a22;background:#f1f4ef}
   .product-editor-modal .category-picker-dropdown{left:0!important;width:100%!important;max-height:340px;}
   .product-editor-modal .category-picker-dropdown .category-submenu{width:calc(100% - 8px)!important;margin-left:8px!important;}
 }
+
+/* Meridin workspace */
+:root {
+  --bg: var(--meridin-canvas);
+  --panel: var(--meridin-surface);
+  --line: var(--meridin-line);
+  --text: var(--meridin-ink);
+  --muted: var(--meridin-muted);
+  --accent: var(--meridin-accent);
+}
+.app-shell, .login { font-family: var(--meridin-font); color: var(--meridin-ink); }
+.app-shell { background: var(--meridin-canvas); }
+.app-sidebar, .app-sidebar:hover {
+  width: 218px;
+  padding: 18px 12px;
+  background: var(--meridin-surface);
+  border-color: var(--meridin-line);
+}
+.app-sidebar .nav { margin-top: 16px; }
+.app-sidebar .sidebar-logo { justify-content: flex-start; margin-left: 10px; }
+.app-sidebar .nav button, .app-sidebar .sidebar-logout {
+  justify-content: flex-start;
+  min-height: 44px;
+  color: var(--meridin-muted);
+}
+.app-sidebar .nav-label { opacity: 1; width: auto; font-size: .875rem; }
+.app-sidebar .nav-icon, .sidebar-logout .nav-icon { color: inherit; }
+.app-sidebar .nav-icon svg, .sidebar-logout .nav-icon svg { filter: none; }
+.app-sidebar .nav button:hover, .app-sidebar .nav button.active, .sidebar-logout:hover {
+  background: var(--meridin-accent-soft);
+  color: var(--meridin-accent-ink);
+}
+.app-sidebar .nav button.active { box-shadow: inset 3px 0 var(--meridin-accent); }
+.app-main, .app-sidebar:hover ~ .app-main { width: calc(100% - 218px); margin-left: 218px; }
+.app-main .topbar {
+  height: 64px;
+  background: var(--meridin-surface);
+  border-color: var(--meridin-line);
+}
+.topbar-context { flex-direction: row; align-items: center; gap: 12px; }
+.brand-context { color: var(--meridin-ink); }
+.topbar-caption { color: var(--meridin-muted); font-size: .875rem; }
+.channel-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border: 1px solid var(--meridin-line);
+  border-radius: 999px;
+  color: var(--meridin-muted);
+  font-size: .8125rem;
+}
+.channel-status .dot { background: #198353; }
+.channel-status.pending .dot { background: #b46c15; }
+.app-main .container { max-width: 1440px; padding: 30px clamp(18px, 3vw, 40px) 48px; }
+.page-title { color: var(--meridin-ink); font-size: clamp(1.65rem, 3vw, 2.125rem); }
+.page-head { align-items: center; }
+.card, .inbox, .modal, .login-box {
+  background: var(--meridin-surface);
+  border-color: var(--meridin-line);
+  border-radius: var(--meridin-radius);
+}
+.card h3 { font-size: .9375rem; }
+.kpis .card { min-height: 105px; }
+.kpi-label { font-size: .875rem; text-transform: none; letter-spacing: 0; }
+.kpi-value { font-size: 1.75rem; line-height: 1.15; }
+.app-shell :is(.sub,.kpi-note,.field label,.conversation-preview) { color: var(--meridin-muted); }
+.app-shell .conversation-name, .app-shell .table, .app-shell .bubble { font-size: .875rem; }
+.app-shell .table th { font-size: .8125rem; text-transform: none; letter-spacing: 0; }
+.app-shell .bubble small { font-size: .75rem; }
+.app-shell :is(.input,.select,.textarea) { border-color: var(--meridin-line); }
+.app-shell :is(.input,.select,.textarea):focus,
+.login :is(.input,.select,.textarea):focus { border-color: var(--meridin-accent); }
+.app-shell :focus-visible, .login :focus-visible {
+  outline: 2px solid var(--meridin-accent);
+  outline-offset: 2px;
+}
+.app-shell .btn, .login .btn { min-height: 36px; font-size: .875rem; }
+.app-shell .btn.primary, .app-shell .toggle.on, .login .btn.primary {
+  background: var(--meridin-accent);
+  color: #fff;
+}
+.app-shell .btn.primary:hover, .login .btn.primary:hover { background: var(--meridin-accent-hover); }
+.app-shell .toggle.on span { background: #fff; }
+.app-shell :is(.conversation:hover,.conversation.selected,.check.on) {
+  background: var(--meridin-accent-soft);
+  color: var(--meridin-accent-ink);
+  border-color: var(--meridin-accent-line);
+}
+.app-shell .messages { background: var(--meridin-canvas); }
+.app-shell .bubble.out {
+  color: var(--meridin-accent-ink);
+  background: var(--meridin-accent-soft);
+  border-color: var(--meridin-accent-line);
+}
+.login { background: var(--meridin-canvas); }
+@media (max-width: 960px) {
+  .app-sidebar, .app-sidebar:hover { width: 68px; padding-inline: 8px; }
+  .app-sidebar .sidebar-logo { margin-inline: auto; }
+  .app-sidebar .nav button, .app-sidebar:hover .nav button,
+  .app-sidebar .sidebar-logout, .app-sidebar:hover .sidebar-logout { justify-content: center; }
+  .app-sidebar .nav-label, .app-sidebar:hover .nav-label { width: 0; opacity: 0; }
+  .app-main, .app-sidebar:hover ~ .app-main { width: calc(100% - 68px); margin-left: 68px; }
+}
+@media (max-width: 650px) {
+  .app-main .container { padding: 18px 12px 32px; }
+  .app-main .topbar { padding-inline: 12px; }
+  .app-main .page-head { flex-wrap: wrap; }
+  .app-main .kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .app-main .grid.two { grid-template-columns: minmax(0,1fr); }
+  .app-main .inbox { grid-template-columns: minmax(0,1fr); }
+  .app-main .channel-status { overflow-wrap: anywhere; }
+}
+.app-sidebar, .app-sidebar:hover { align-items: stretch; }
+.app-sidebar .sidebar-logo img, .app-sidebar:hover .sidebar-logo img { width: 44px; height: 44px; }
+.app-sidebar .nav-label, .app-sidebar:hover .nav-label { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .app-main, .app-sidebar { transition: none; }
+}
