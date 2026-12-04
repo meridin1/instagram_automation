@@ -2,6 +2,7 @@
 import hashlib
 import hmac
 import logging
+import re
 from typing import Any
 
 import httpx
@@ -14,6 +15,30 @@ class InstagramService:
     """Instagram Graph API operations for Meridin."""
 
     DEFAULT_TIMEOUT = 20.0
+
+    async def get_sender_username(self, sender_id: str, access_token: str, config: dict) -> str | None:
+        """Read the username for an Instagram-scoped messaging sender."""
+        base = str(config.get("graph_base_url") or "").rstrip("/")
+        version = str(config.get("graph_version") or "")
+        if base not in {"https://graph.instagram.com", "https://graph.facebook.com"}:
+            return None
+        if not re.fullmatch(r"v[0-9]+\.[0-9]+", version) or not re.fullmatch(r"[0-9]+", sender_id):
+            return None
+
+        try:
+            async with httpx.AsyncClient(timeout=2.0) as client:
+                response = await client.get(
+                    self._url(sender_id, config),
+                    params={"fields": "username"},
+                    headers={"Authorization": f"Bearer {access_token}"},
+                )
+            response.raise_for_status()
+            profile = response.json()
+        except (httpx.HTTPError, ValueError):
+            return None
+
+        username = profile.get("username") if isinstance(profile, dict) else None
+        return username if isinstance(username, str) and re.fullmatch(r"[A-Za-z0-9._]{1,30}", username) else None
 
     def _url(self, path: str, config: dict) -> str:
         """Build a URL using the configured Graph API base and version."""

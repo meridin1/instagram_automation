@@ -5,7 +5,7 @@ import time
 import uuid
 from bson import ObjectId
 from pymongo import ReturnDocument
-from pymongo.errors import DuplicateKeyError
+from pymongo.errors import DuplicateKeyError, PyMongoError
 from app.database.mongo import db
 from app.services.product_service import get_product
 from app.services.ai_orchestrator import understand
@@ -13,6 +13,7 @@ from app.services.response_service import build_response
 from app.services.instagram_service import InstagramService
 from app.services.instagram_oauth_service import current_instagram_token
 from app.services.client_meta_config_service import get_client_meta_config
+from app.services.secret_service import account_access_token
 from app.services.usage_service import record_message, reserve_message_rate, data_limit_reached
 
 logger = logging.getLogger(__name__)
@@ -470,17 +471,95 @@ async def _process_inbound_unlocked(
 
 
 async def list_conversations(client_id: str, status: str | None = None):
+    database = db()
     query = {"client_id": client_id}
     if status:
         query["status"] = status
-    cursor = db().conversations.find(query).sort("updated_at", -1).limit(100)
-    return [serialize_conversation(x) async for x in cursor]
+    docs = await database.conversations.find(query).sort("updated_at", -1).limit(100).to_list(length=100)
+    try:
+        async with asyncio.timeout(3):
+            await _resolve_sender_usernames(database, client_id, docs)
+    except (TimeoutError, PyMongoError, RuntimeError, ValueError):
+        logger.warning("Instagram usernames could not be refreshed for workspace %s", client_id)
+    return [serialize_conversation(doc) for doc in docs]
+
+
+async def _resolve_sender_usernames(database, client_id: str, docs: list[dict]):
+    checked_at = now()
+    candidates = []
+    for doc in docs:
+        account_id = doc.get("instagram_account_id")
+        sender_id = str(doc["sender_id"])
+        retry_at = doc.get("sender_username_retry_at")
+        if not ObjectId.is_valid(account_id) or not (sender_id.isascii() and sender_id.isdigit()):
+            continue
+        if retry_at and retry_at.replace(tzinfo=retry_at.tzinfo or timezone.utc) > checked_at:
+            continue
+        candidates.append((doc, ObjectId(account_id)))
+    if not candidates:
+        return
+
+    accounts = {
+        account["_id"]: account
+        async for account in database.instagram_accounts.find({
+            "_id": {"$in": list({account_id for _, account_id in candidates})},
+            "client_id": client_id,
+            "active": True,
+        })
+    }
+    eligible = [(doc, accounts[account_id]) for doc, account_id in candidates if account_id in accounts][:6]
+    if not eligible:
+        return
+
+    config = await get_client_meta_config(client_id)
+    service = InstagramService()
+
+    async def resolve(doc, account):
+        selector = {
+            "_id": doc["_id"],
+            "client_id": client_id,
+            "instagram_account_id": doc["instagram_account_id"],
+            "sender_id": doc["sender_id"],
+        }
+        # Reserve a lookup window atomically across concurrent dashboard refreshes.
+        retry_after = checked_at + timedelta(hours=1)
+        claimed = await database.conversations.update_one(
+            {**selector, "$or": [
+                {"sender_username_retry_at": None},
+                {"sender_username_retry_at": {"$lte": checked_at}},
+            ]},
+            {"$set": {"sender_username_retry_at": retry_after}},
+        )
+        if not claimed.matched_count:
+            return
+        try:
+            token = account_access_token(account)
+        except RuntimeError:
+            return
+        username = await service.get_sender_username(str(doc["sender_id"]), token, config)
+        if username:
+            await database.conversations.update_one(
+                selector,
+                {"$set": {
+                    "sender_username": username,
+                    "sender_username_retry_at": checked_at + timedelta(days=7),
+                }},
+            )
+            doc["sender_username"] = username
+
+    results = await asyncio.gather(
+        *(resolve(doc, account) for doc, account in eligible),
+        return_exceptions=True,
+    )
+    if any(isinstance(result, Exception) for result in results):
+        logger.warning("Some Instagram usernames could not be refreshed for workspace %s", client_id)
 
 
 def serialize_conversation(doc):
     return {
         "id": str(doc["_id"]),
         "sender_id": doc["sender_id"],
+        "sender_username": doc.get("sender_username"),
         "status": doc.get("status", "active"),
         "automation_enabled": doc.get("automation_enabled", True),
         "context": doc.get("context", {}),
