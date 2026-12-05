@@ -179,9 +179,37 @@
     return conversation.sender_username ? '@' + conversation.sender_username : conversation.sender_id;
   }
 
-  function dashboard(){const active=state.products.filter(p=>p.active).length, low=state.products.filter(p=>p.active&&p.quantity>0&&p.quantity<=5).length, human=state.conversations.filter(c=>!c.automation_enabled).length;return `<div class="overview-heading"><h1>Overview</h1><button class="btn primary" data-go="instagram">${state.accounts.length?'Manage Instagram':'Add Instagram credentials'}</button></div>
-  <div class="grid kpis overview-metrics"><div class="card"><div class="kpi-label">Active products</div><div class="kpi-value">${active}</div><div class="kpi-note">of ${state.products.length} catalogue items</div></div><div class="card"><div class="kpi-label">Open conversations</div><div class="kpi-value">${state.conversations.length}</div></div><div class="card"><div class="kpi-label">Human takeover</div><div class="kpi-value">${human}</div></div><div class="card"><div class="kpi-label">Low stock</div><div class="kpi-value">${low}</div><div class="kpi-note">5 or fewer units</div></div></div>
-  <div class="grid two" style="margin-top:14px"><div class="card"><h3>Recent conversations</h3>${state.conversations.slice(0,5).map(c=>`<div class="conversation" data-open-convo="${c.id}"><div class="conversation-top"><span class="conversation-name">${esc(senderLabel(c))}</span><span class="badge ${c.automation_enabled?'green':'yellow'}">${c.automation_enabled?'Automated':'Human'}</span></div><div class="conversation-preview">${esc(c.context?.product_id?'Product enquiry':'Instagram DM')} · ${date(c.updated_at)}</div></div>`).join('')||'<div class="empty">No conversations yet.</div>'}</div><div class="card"><h3>Automation status</h3><div class="switchline"><div><strong style="font-size:13px">DM automation</strong></div><button class="toggle ${state.automation?.automation_enabled?'on':''}" data-toggle-auto aria-label="DM automation" role="switch" aria-checked="${Boolean(state.automation?.automation_enabled)}"><span></span></button></div><div class="switchline"><div><strong style="font-size:13px">LLM fallback</strong></div><span class="badge">${state.automation?.llm_available===false?'Unavailable':state.automation?.llm_enabled?'On':'Off'}</span></div><div style="padding-top:15px"><div class="kpi-label">Business</div><div style="font-size:13px;margin-top:6px">${esc(state.business?.location||'Location not configured')}</div><div class="sub">${esc(state.business?.business_hours||'Business hours not configured')}</div></div></div></div>`}
+  function dashboard() {
+    const active = state.products.filter(product => product.active).length;
+    const low = state.products.filter(product => product.active && product.quantity > 0 && product.quantity <= 5).length;
+    const total = state.conversations.length;
+    const human = state.conversations.filter(conversation => !conversation.automation_enabled).length;
+    const fallback = state.automation?.llm_available === false ? 'Unavailable' : state.automation?.llm_enabled ? 'On' : 'Off';
+
+    return `<header class="overview-heading"><h1>Overview</h1><button class="btn primary" data-go="instagram">${state.accounts.length ? 'Manage Instagram' : 'Connect Instagram'}</button></header>
+      <div class="grid kpis overview-metrics">
+        <div class="card metric-primary"><div class="kpi-label">Open conversations</div><div class="kpi-value">${total}</div><div class="kpi-note">${human} with human takeover</div></div>
+        <div class="card"><div class="kpi-label">Active products</div><div class="kpi-value">${active}</div><div class="kpi-note">of ${state.products.length} catalogue items</div></div>
+        <div class="card"><div class="kpi-label">Automation enabled</div><div class="kpi-value">${total - human}</div><div class="kpi-note">Conversations in the inbox</div></div>
+        <div class="card"><div class="kpi-label">Low stock</div><div class="kpi-value">${low}</div><div class="kpi-note">5 or fewer units</div></div>
+      </div>
+      <div class="overview-panels">
+        <section class="card overview-panel">
+          <header class="overview-panel-head"><h2>Recent conversations</h2><button class="btn" data-go="conversations">Open inbox <span aria-hidden="true">→</span></button></header>
+          ${state.conversations.slice(0,5).map(conversation => `<button class="conversation overview-conversation" type="button" data-open-convo="${esc(conversation.id)}">
+            <span class="overview-avatar" aria-hidden="true">${esc((conversation.sender_username || 'Instagram').charAt(0).toUpperCase())}</span>
+            <span class="overview-row-detail"><strong>${esc(senderLabel(conversation))}</strong><span class="sub">${conversation.context?.product_id ? 'Product enquiry' : 'Instagram DM'}${conversation.updated_at ? ' · ' + esc(date(conversation.updated_at)) : ''}</span></span>
+            <span class="overview-row-status">${conversation.automation_enabled ? 'Automated' : 'Human takeover'}</span>
+          </button>`).join('') || '<div class="empty">No conversations yet.</div>'}
+        </section>
+        <section class="card overview-panel overview-controls">
+          <header class="overview-panel-head"><h2>Automation</h2></header>
+          <div class="switchline"><strong>DM automation</strong><button class="toggle ${state.automation?.automation_enabled ? 'on' : ''}" data-toggle-auto aria-label="DM automation" role="switch" aria-checked="${Boolean(state.automation?.automation_enabled)}"><span></span></button></div>
+          <div class="switchline"><strong>LLM fallback</strong><span class="sub">${fallback}</span></div>
+          <div class="overview-business"><strong>Business</strong><span>${esc(state.business?.location || 'Location not configured')}</span><span class="sub">${esc(state.business?.business_hours || 'Business hours not configured')}</span></div>
+        </section>
+      </div>`;
+  }
 
   function filteredCatalogue(){const q=(window.catalogueQuery||'').toLowerCase();return state.products.filter(p=>(p.name+' '+(p.sku||'')+' '+(p.category||'')+' '+(p.subcategory||'')+' '+(p.product_type||'')+' '+(p.department||'')+' '+(p.target_gender||'')).toLowerCase().includes(q));}
   function catalogueRows(ps){
