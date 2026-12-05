@@ -81,14 +81,10 @@ button { cursor: pointer; }
   background: var(--meridin-surface);
 }
 .top-product { color: var(--meridin-muted); font-size: .75rem; }
-.top-status {
+.top-context {
   margin-inline-start: auto;
-  padding: 5px 10px;
-  border: 1px solid var(--meridin-line);
-  border-radius: 99px;
   color: var(--meridin-muted);
-  font-size: .75rem;
-  font-weight: 650;
+  font-size: .8125rem;
 }
 .main { max-width: 1440px; margin: auto; padding: 30px clamp(18px, 3vw, 40px) 48px; }
 .admin-menu, .admin-close, .admin-scrim { display: none; }

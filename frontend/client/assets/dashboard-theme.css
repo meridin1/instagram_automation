@@ -1,58 +1,52 @@
 .app-shell, .admin-shell {
-  background: radial-gradient(ellipse 65% 32rem at 85% 0, var(--meridin-accent-soft), transparent),
-    var(--meridin-canvas);
+  background:
+    radial-gradient(ellipse 70% 32rem at 100% 0%, #e8dcfb, transparent),
+    linear-gradient(160deg, var(--meridin-canvas) 40%, #f1edf8);
 }
 
-.dashboard-banner {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
+.overview-heading {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 14px;
-  min-height: 154px;
-  padding: clamp(18px, 3.5vw, 34px);
-  margin-bottom: 18px;
-  border: 1px solid var(--meridin-accent-line);
-  border-radius: calc(var(--meridin-radius) + 4px);
-  background: linear-gradient(115deg, var(--meridin-surface), var(--meridin-accent-soft) 72%);
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 5px 0 20px;
 }
-.dashboard-banner::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 0 auto;
-  width: min(48%, 475px);
-  background: url("/dashboard/assets/instagram-auth-cover.webp") center 29% / cover no-repeat;
-  mask-image: linear-gradient(to right, transparent 1%, #000 46%);
-}
-.dashboard-banner h1 {
+.overview-heading h1 {
   margin: 0;
-  max-width: 55%;
   color: var(--meridin-ink);
-  font-size: clamp(1.65rem, 3.4vw, 2.5rem);
-  line-height: 1.08;
-  letter-spacing: -.04em;
+  font-size: clamp(1.75rem, 3.3vw, 2.55rem);
+  line-height: 1.1;
+  letter-spacing: -.045em;
 }
-.dashboard-banner .btn {
+.overview-heading .btn {
   min-height: 44px;
-  max-width: 62%;
-  text-align: left;
+  max-width: 100%;
   white-space: normal;
 }
 
-@media (max-width: 520px) {
-  .dashboard-banner { min-height: 140px; padding: 16px; gap: 10px; }
-  .dashboard-banner::after { width: 51%; background-position: center 25%; }
-  .dashboard-banner h1 { max-width: 62%; }
+:is(.app-shell,.admin-shell) .overview-metrics {
+  gap: 0;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--meridin-accent-line);
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 100% 0, #e9d9fc, transparent 62%),
+    linear-gradient(126deg, var(--meridin-surface), var(--meridin-accent-soft));
+  box-shadow: 0 10px 28px #35185c0b;
 }
-
-:is(.app-shell,.admin-shell) .kpis .card {
-  min-height: 105px;
-  box-shadow: 0 5px 16px #211a3008;
+:is(.app-shell,.admin-shell) .overview-metrics .card {
+  min-width: 0;
+  min-height: 118px;
+  padding: clamp(13px, 2.25vw, 23px);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  overflow-wrap: anywhere;
 }
+:is(.app-shell,.admin-shell) .overview-metrics .card + .card { border-inline-start: 1px solid var(--meridin-accent-line); }
 .kpis :is(.kpi-label,.klabel) {
   color: var(--meridin-muted);
   font-size: .8125rem;
@@ -64,9 +58,55 @@
   line-height: 1.15;
   letter-spacing: -.035em;
 }
-.app-shell :is(.workspace-menu,.workspace-close) {
-  border: 1px solid var(--meridin-line);
-  background: var(--meridin-surface);
-  color: var(--meridin-ink);
+.overview-metrics :is(.kpi-value,.kvalue) {
+  color: var(--meridin-accent-ink);
+  font-size: clamp(1.65rem, 3vw, 2.25rem);
 }
-.app-shell :is(.workspace-menu,.workspace-close):hover { background: var(--meridin-accent-soft); }
+
+.app-main .channel-status {
+  padding-inline: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.navigation-glyph {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 19px;
+}
+.navigation-glyph i {
+  width: 100%;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.navigation-glyph i:nth-child(2) { width: 72%; }
+.navigation-glyph-close { height: 19px; }
+.navigation-glyph-close i { position: absolute; inset: 8px 0 auto; transform: rotate(45deg); }
+.navigation-glyph-close i:nth-child(2) { width: 100%; transform: rotate(-45deg); }
+
+@media (max-width: 900px) {
+  :is(.app-shell,.admin-shell) .overview-metrics {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  :is(.app-shell,.admin-shell) .overview-metrics .card:nth-child(odd) { border-inline-start: 0; }
+  :is(.app-shell,.admin-shell) .overview-metrics .card:nth-child(n+3) { border-top: 1px solid var(--meridin-accent-line); }
+  :is(.app-shell,.admin-shell) :is(.workspace-menu,.workspace-close,.admin-menu,.admin-close) {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 44px;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 1px solid var(--meridin-accent-line);
+    border-radius: 12px;
+    background: var(--meridin-accent-soft);
+    color: var(--meridin-accent-ink);
+  }
+  :is(.app-shell,.admin-shell) :is(.workspace-menu,.workspace-close,.admin-menu,.admin-close):hover {
+    background: var(--meridin-accent-line);
+  }
+}
