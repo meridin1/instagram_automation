@@ -13,7 +13,19 @@
     if(!r.ok) throw new Error(data.detail || data.message || `Request failed (${r.status})`);
     return data;
   }
-  function toast(msg){ const x=document.createElement('div'); x.className='toast'; x.textContent=msg; document.body.appendChild(x); setTimeout(()=>x.remove(),2800); }
+  let toastTimer;
+  function toast(message) {
+    let notice = $('.toast');
+    if (!notice) {
+      notice = document.createElement('div');
+      notice.className = 'toast';
+      notice.setAttribute('role', 'status');
+      document.body.appendChild(notice);
+    }
+    notice.textContent = message;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => notice.remove(), 2800);
+  }
   function initials(name){ return (name||'M').split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase(); }
   function logout(){localStorage.removeItem('meridin_token'); location.reload();}
 
@@ -213,47 +225,107 @@
 
   function filteredCatalogue(){const q=(window.catalogueQuery||'').toLowerCase();return state.products.filter(p=>(p.name+' '+(p.sku||'')+' '+(p.category||'')+' '+(p.subcategory||'')+' '+(p.product_type||'')+' '+(p.department||'')+' '+(p.target_gender||'')).toLowerCase().includes(q));}
   function catalogueRows(ps){
-    return ps.map(p=>`<tr><td class="catalogue-product"><div class="product-cell"><img class="thumb" src="${esc(p.image_url||'/dashboard/assets/images/dress_black_silk_maxi_1791426432196.jpg')}"><div><strong>${esc(p.name)}</strong><div class="sub">${esc([p.department,p.category,p.subcategory,p.product_type].filter(Boolean).join(' / ')||'Uncategorised')} · ${esc(p.sku||'No SKU')}</div></div></div></td><td data-label="Price">${p.sale_price?`<strong>${money(p.sale_price)}</strong><div class="sub" style="text-decoration:line-through">${money(p.price)}</div>`:money(p.price)}</td><td data-label="Stock">${p.quantity}<div class="sub">${p.stock?'Available':'Out of stock'}</div></td><td data-label="Status"><span class="badge ${p.active?'green':'red'}">${p.active?'Active':'Paused'}</span></td><td data-label="Instagram">${p.instagram_media_id?'<span class="badge green">Mapped</span>':'<span class="badge">Not mapped</span>'}</td><td class="catalogue-actions"><button class="btn" data-edit="${p.id}">Edit</button></td></tr>`).join('')||'<tr><td colspan="6"><div class="empty">No products found.</div></td></tr>';
+    return ps.map(p=>`<tr><td class="catalogue-product"><div class="product-cell">${p.image_url ? `<img class="thumb" alt="" loading="lazy" src="${esc(p.image_url)}">` : '<span class="thumb catalogue-placeholder" aria-hidden="true"></span>'}<div><strong>${esc(p.name)}</strong><div class="sub">${esc([p.department,p.category,p.subcategory,p.product_type].filter(Boolean).join(' / ')||'Uncategorised')} · ${esc(p.sku||'No SKU')}</div></div></div></td><td data-label="Price">${p.sale_price?`<strong>${money(p.sale_price)}</strong><div class="sub" style="text-decoration:line-through">${money(p.price)}</div>`:money(p.price)}</td><td data-label="Stock">${p.quantity}<div class="sub">${p.stock?'Available':'Out of stock'}</div></td><td data-label="Status"><span class="badge ${p.active?'green':'red'}">${p.active?'Active':'Paused'}</span></td><td data-label="Instagram">${p.instagram_media_id?'<span class="badge green">Mapped</span>':'<span class="badge">Not mapped</span>'}</td><td class="catalogue-actions"><button class="btn" data-edit="${p.id}">Edit</button></td></tr>`).join('')||'<tr><td colspan="6"><div class="empty">No products found.</div></td></tr>';
   }
 
-  function catalogue(){const ps=filteredCatalogue();return `<div class="page-head"><div><h1 class="page-title">Catalogue</h1></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-visual-reindex>Reindex image search</button><button class="btn primary" data-add-product>Add product</button></div></div><div class="card"><div class="toolbar"><input class="input search" id="productSearch" aria-label="Search products" value="${esc(window.catalogueQuery||'')}" placeholder="Search products, SKU or category"><button class="btn" data-refresh>Refresh</button><span class="sub" id="catalogueCount" style="margin-left:auto">${ps.length} products</span></div><div class="table-wrap"><table class="table catalogue-table"><thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Status</th><th>Instagram</th><th></th></tr></thead><tbody id="catalogueRows">${catalogueRows(ps)}</tbody></table></div></div>`}
+  function productCountLabel(count) { return count + (count === 1 ? ' product' : ' products'); }
 
-  function inbox(){
-    const selected=state.conversations.find(item=>item.id===state.selected)||state.conversations[0];
-    return `<div class="page-head inbox-page-head"><h1 class="page-title">Inbox</h1><button class="btn" data-refresh>Refresh</button></div>
-      <div class="inbox ${selected&&state.mobileThreadOpen?'show-thread':''}">
-        <div class="conversation-list">${state.conversations.map(item=>`<button type="button" class="conversation ${selected?.id===item.id?'selected':''}" data-select-convo="${esc(item.id)}">
-          <span class="conversation-top"><span class="conversation-name">${esc(senderLabel(item))}</span><span class="badge ${item.automation_enabled?'green':'yellow'}">${item.automation_enabled?'Automated':'Human'}</span></span>
-          <span class="conversation-preview">${item.context?.product_id?'Product enquiry':'Instagram DM'} · ${date(item.updated_at)}</span></button>`).join('')||'<div class="empty">No conversations yet.</div>'}</div>
-        <div class="thread">${selected?thread(selected):'<div class="empty">Select a conversation.</div>'}</div>
+  function catalogue() {
+    const products = filteredCatalogue();
+    return `<header class="overview-heading"><h1>Catalogue</h1><button class="btn primary" data-add-product>Add product</button></header>
+      <section class="card workspace-panel catalogue-panel" aria-label="Product catalogue">
+        <div class="catalogue-toolbar">
+          <label class="catalogue-search"><span class="search-glyph" aria-hidden="true"></span><input class="input search" id="productSearch" aria-label="Search products" value="${esc(window.catalogueQuery || '')}" placeholder="Search products or SKU"></label>
+          <span class="sub" id="catalogueCount" aria-live="polite">${productCountLabel(products.length)}</span>
+          <div class="workspace-actions"><button class="btn" data-refresh>Refresh</button><button class="btn" data-visual-reindex>Reindex image search</button></div>
+        </div>
+        <div class="table-wrap"><table class="table catalogue-table" aria-label="Products">
+          <thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Status</th><th>Instagram</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+          <tbody id="catalogueRows">${catalogueRows(products)}</tbody>
+        </table></div>
+      </section>`;
+  }
+
+  function inbox() {
+    const selected = state.conversations.find(item => item.id === state.selected) || state.conversations[0];
+    return `<header class="overview-heading"><h1>Inbox</h1><button class="btn" data-refresh>Refresh</button></header>
+      <div class="inbox workspace-inbox ${selected && state.mobileThreadOpen ? 'show-thread' : ''}">
+        <section class="conversation-list" aria-labelledby="inbox-list-title">
+          <header class="conversation-list-head"><h2 id="inbox-list-title">Conversations</h2><span class="sub">${state.conversations.length}</span></header>
+          ${state.conversations.map(item => `<button type="button" class="conversation ${selected?.id === item.id ? 'selected' : ''}" data-select-convo="${esc(item.id)}" ${selected?.id === item.id ? 'aria-current="true"' : ''}>
+            <span class="overview-avatar" aria-hidden="true">${esc((item.sender_username || 'Instagram').charAt(0).toUpperCase())}</span>
+            <span class="inbox-row-detail"><span class="conversation-top"><span class="conversation-name">${esc(senderLabel(item))}</span><span class="thread-status ${item.automation_enabled ? 'automatic' : 'manual'}">${item.automation_enabled ? 'Automated' : 'Human'}</span></span>
+            <span class="conversation-preview">${item.context?.product_id ? 'Product enquiry' : 'Instagram DM'}${item.updated_at ? ' · ' + esc(date(item.updated_at)) : ''}</span></span>
+          </button>`).join('') || '<div class="empty">No conversations yet.</div>'}
+        </section>
+        <section class="thread" aria-label="Conversation">${selected ? thread(selected) : '<div class="empty">Select a conversation.</div>'}</section>
       </div>`;
   }
-  function thread(c){return `<div class="thread-head"><button type="button" class="btn inbox-back" data-inbox-back>Inbox</button><div class="thread-contact"><strong>${esc(senderLabel(c))}</strong><div class="sub">${c.automation_enabled?'Automation active':'Human takeover'}</div></div><div>${c.automation_enabled?`<button class="btn" data-take="${c.id}">Take over</button>`:`<button class="btn success" data-resume="${c.id}">Resume automation</button>`}</div></div><div class="messages" id="messages"><div class="empty">Loading messages.</div></div><form class="composer" id="replyForm"><textarea class="textarea" id="replyText" aria-label="Reply" placeholder="Write a reply…" required></textarea><button class="btn primary">Send</button></form>`}
 
-  function instagram(){
-    const a=state.accounts[0], c=state.metaConfig||{};
-    const secretField=(name,label,saved,placeholder,help='',required=false)=>`<div class="field"><label>${label}${saved?' · Saved securely':''}</label><input class="input" name="${name}" type="password" autocomplete="new-password" placeholder="${saved?'Saved. Leave blank to keep.':placeholder}" ${required&&!saved?'required':''}><div class="sub">${help|| (saved?'Leave blank to keep the saved value. Paste a new value only when replacing it.':'')}</div></div>`;
-    return `<div class="page-head"><div><h1 class="page-title">Instagram connection</h1></div></div>
-      <div class="card meta-setup-card"><div class="head" style="margin-bottom:16px"><div><h3 style="margin:0">Connect with Instagram Business Login</h3></div><span class="badge ${c.instagram_login_enabled?'green':'yellow'}">${c.instagram_login_enabled?'Ready to connect':'Platform setup required'}</span></div>
-      ${c.instagram_login_enabled?`<p class="sub">Select your Business or Creator account in Instagram and allow messaging access.</p><div style="margin-top:16px"><button class="btn primary" type="button" data-instagram-oauth>${a?'Reconnect Instagram':'Continue with Instagram'}</button></div>`:`<div class="sub">Instagram Business Login needs to be enabled by your Meridin administrator.</div>`}
-      ${a?`<div class="account" style="margin-top:16px"><div class="ig-icon">?</div><div style="flex:1"><strong>@${esc(a.username)}</strong><div class="sub">Instagram account connected · ${a.webhook_subscribed?'Messaging webhook active':'Messaging subscription needs attention'}</div></div><span class="badge ${a.webhook_subscribed?'green':'yellow'}">${a.webhook_subscribed?'Connected':'Action needed'}</span></div>${!a.webhook_subscribed?`<div style="margin-top:12px"><button class="btn primary" data-subscribe="${a.id}">Enable messaging</button></div>`:''}`:''}
-      </div>
-      <details class="setup-details"><summary>Advanced manual setup</summary>
-      <div class="card meta-setup-card"><div class="head" style="margin-bottom:16px"><div><h3 style="margin:0">Legacy setup: Meta app settings</h3><div class="sub">Open Meta for Developers › My Apps › your app › App settings › Basic.</div></div><span class="badge ${c.configured?'green':'yellow'}">${c.configured?'Configuration saved':'Setup required'}</span></div>
-      <form id="clientMetaForm"><div class="meta-fields">
-        <div class="field"><label>App ID${c.app_id?' · Saved':''}</label><input class="input" name="app_id" required value="${esc(c.app_id||'')}" placeholder="Paste App ID" autocomplete="off"><div class="sub">Copy the value labelled "App ID" in Meta › App settings › Basic. This is not your Instagram User ID.</div></div>
-        ${secretField('app_secret','App secret',c.app_secret_set,'Paste App secret','Copy "App secret" from Meta › App settings › Basic. It is stored encrypted.',true)}
-        ${secretField('verify_token','Verify token',c.verify_token_set,'Create a private verify token','Create your own string. Enter the exact same value in Meta › Webhooks › Verify token.',!c.verify_token_set)}
-        <div class="field"><label>Callback URL${c.webhook_url?' · Ready to copy':''}</label><input class="input" id="metaWebhookUrl" readonly value="${esc(c.webhook_url||'')}" placeholder="Webhook callback URL"><div class="sub">Copy this into the Callback URL field in your Meta Webhooks configuration.</div><button class="btn" type="button" data-copy-meta-url="webhook" style="margin-top:8px">Copy Callback URL</button></div>
-      </div><div class="sub" style="margin-top:14px">Do not enter your Instagram password. Secret values are encrypted on the server. After saving a secret, Meridin shows dots instead of revealing it; leave it blank to keep the saved value.</div><div style="display:flex;justify-content:flex-start;margin-top:16px"><button class="btn primary">Save Meta app settings</button></div></form></div>
-      <div class="card meta-setup-card" style="margin-top:14px"><div class="head" style="margin-bottom:16px"><div><h3 style="margin:0">2. Instagram API credentials</h3><div class="sub">Copy the account ID and access token from the Meta Instagram API setup / token tool.</div></div></div>
-      <form id="manualInstagramForm"><div class="meta-fields">
-        <div class="field"><label>Instagram User ID${a?.instagram_user_id?' · Saved':''}</label><input class="input" name="instagram_user_id" required value="${esc(a?.instagram_user_id||'')}" placeholder="Paste Instagram User ID" autocomplete="off"><div class="sub">Use the ID for the professional Instagram account, not the App ID.</div></div>
-        <div class="field"><label>Instagram username${a?.username?' · Saved':''}</label><input class="input" name="username" required value="${esc(a?.username||state.client?.instagram_username||'')}" placeholder="your_brand_username" autocomplete="off"><div class="sub">Enter the username without the @ symbol.</div></div>
-        ${secretField('access_token','Access token',Boolean(a?.access_token_set||a?.token_saved||a?.id),'Paste access token','Paste the token generated for this Instagram professional account. It is stored securely.',!a)}
-      </div><div class="sub" style="margin-top:14px">Never paste your Instagram account password. Access tokens are confidential and will not be shown after saving.</div><div style="display:flex;justify-content:flex-start;margin-top:16px"><button class="btn primary">Save Instagram credentials</button></div></form>
-      ${a&&!c.instagram_login_enabled?`<div class="account" style="margin-top:16px"><div class="ig-icon">?</div><div style="flex:1"><strong>@${esc(a.username)}</strong><div class="sub">Instagram User ID: ${esc(a.instagram_user_id)} · ${a.webhook_subscribed?'Messaging webhook subscribed':'Credentials saved; messaging subscription pending'}</div></div><span class="badge green">Saved</span></div><div style="margin-top:12px"><button class="btn primary" data-subscribe="${a.id}">${a.webhook_subscribed?'Re-enable messaging':'Enable messaging'}</button></div>`:''}</div>
-      <div class="card" style="margin-top:14px"><h3>3. Finish setup in Meta</h3><div class="switchline"><div><strong style="font-size:13px">Instagram professional account</strong><div class="sub">Your account must be Business or Creator and eligible for the selected Instagram API.</div></div><span class="badge">Required</span></div><div class="switchline"><div><strong style="font-size:13px">Webhook fields</strong><div class="sub">In Meta Webhooks, use the Callback URL and Verify token above, then subscribe to the required messaging field(s), including messages.</div></div></div><div class="switchline"><div><strong style="font-size:13px">Test a real DM</strong><div class="sub">Save both forms, enable messaging, then send a message from a separate Instagram account.</div></div></div></div></details>`;
+  function thread(conversation) {
+    return `<header class="thread-head">
+      <button type="button" class="btn inbox-back" data-inbox-back><span aria-hidden="true">← </span>Inbox</button>
+      <div class="thread-contact"><span class="overview-avatar" aria-hidden="true">${esc((conversation.sender_username || 'Instagram').charAt(0).toUpperCase())}</span><div><strong>${esc(senderLabel(conversation))}</strong><div class="sub">${conversation.automation_enabled ? 'Automation active' : 'Human takeover'}</div></div></div>
+      <div class="thread-action">${conversation.automation_enabled ? `<button class="btn" data-take="${esc(conversation.id)}">Take over</button>` : `<button class="btn success" data-resume="${esc(conversation.id)}">Resume automation</button>`}</div>
+    </header><div class="messages" id="messages"><div class="empty">Loading messages.</div></div>
+    <form class="composer" id="replyForm"><textarea class="textarea" id="replyText" aria-label="Reply" placeholder="Write a reply…" required></textarea><button class="btn primary" type="submit">Send</button></form>`;
+  }
+
+  function instagram() {
+    const account = state.accounts[0];
+    const config = state.metaConfig || {};
+    const stateLabel = account ? (account.webhook_subscribed ? 'Messaging active' : 'Messaging setup needed') : 'No account connected';
+    const secretField = (name, label, saved, placeholder, required = false) => `<div class="field">
+      <label for="${name}">${label}</label>
+      <input class="input" id="${name}" name="${name}" type="password" autocomplete="new-password" placeholder="${saved ? 'Saved · leave blank to keep' : placeholder}" ${required && !saved ? 'required' : ''}>
+    </div>`;
+
+    return `<header class="overview-heading"><h1>Instagram connection</h1></header>
+      <section class="card workspace-panel connection-panel" aria-labelledby="instagram-account-title">
+        <div class="connection-identity">
+          <span class="connection-icon" aria-hidden="true"><span></span></span>
+          <div><h2 id="instagram-account-title">${account ? '@' + esc(account.username) : 'Connect your account'}</h2><span class="connection-status ${account?.webhook_subscribed ? 'active' : ''}">${stateLabel}</span></div>
+        </div>
+        <div class="connection-body">
+          ${!account ? `<p class="sub">${config.instagram_login_enabled ? 'Use an Instagram Business or Creator account and allow messaging access.' : 'Ask your Meridin administrator to enable Instagram Business Login, or use manual setup.'}</p>` : ''}
+          <div class="workspace-actions">
+            ${account && !account.webhook_subscribed ? `<button class="btn primary" type="button" data-subscribe="${esc(account.id)}">Enable messaging</button>` : ''}
+            ${config.instagram_login_enabled ? `<button class="btn ${account ? '' : 'primary'}" type="button" data-instagram-oauth>${account ? 'Reconnect Instagram' : 'Continue with Instagram'}</button>` : ''}
+          </div>
+        </div>
+      </section>
+      <details class="card workspace-panel connection-advanced">
+        <summary><span>Advanced manual setup</span><span class="disclosure-glyph" aria-hidden="true"></span></summary>
+        <section class="connection-form">
+          <h2>Meta app settings</h2>
+          <form id="clientMetaForm">
+            <div class="form-grid">
+              <div class="field"><label for="metaAppId">App ID</label><input class="input" id="metaAppId" name="app_id" required value="${esc(config.app_id || '')}" autocomplete="off"></div>
+              ${secretField('app_secret','App secret',config.app_secret_set,'Paste Meta App secret',true)}
+              ${secretField('verify_token','Verify token',config.verify_token_set,'Choose a private verify token',true)}
+              <div class="field"><label for="metaWebhookUrl">Callback URL</label><input class="input" id="metaWebhookUrl" readonly value="${esc(config.webhook_url || '')}"><button class="btn" type="button" data-copy-meta-url="webhook">Copy Callback URL</button></div>
+            </div>
+            <p class="sub">Use the App ID and secret from Meta App Settings. Add the callback URL and the same verify token in Meta Webhooks.</p>
+            <button class="btn primary">Save Meta app settings</button>
+          </form>
+        </section>
+        <section class="connection-form">
+          <h2>Instagram API credentials</h2>
+          <form id="manualInstagramForm">
+            <div class="form-grid">
+              <div class="field"><label for="manualAccountId">Instagram User ID</label><input class="input" id="manualAccountId" name="instagram_user_id" required value="${esc(account?.instagram_user_id || '')}" autocomplete="off"></div>
+              <div class="field"><label for="manualUsername">Instagram username</label><input class="input" id="manualUsername" name="username" required value="${esc(account?.username || state.client?.instagram_username || '')}" autocomplete="off"></div>
+              ${secretField('access_token','Access token',Boolean(account?.access_token_set || account?.token_saved || account?.id),'Paste the Instagram API access token',!account)}
+            </div>
+            <p class="sub">Use the professional account ID and API access token from Meta. Enter the username without @.</p>
+            <div class="workspace-actions"><button class="btn primary">Save Instagram credentials</button>${account?.webhook_subscribed && !config.instagram_login_enabled ? `<button class="btn" type="button" data-subscribe="${esc(account.id)}">Re-enable messaging</button>` : ''}</div>
+          </form>
+        </section>
+        <section class="connection-form">
+          <h2>Finish setup in Meta</h2>
+          <p class="sub">Subscribe to the messages webhook field, then send a DM from a separate account to check delivery.</p>
+        </section>
+      </details>`;
   }
 
   async function loadKnowledge(){try{state.knowledgeDocs=await api('/api/knowledge')}catch(e){toast('Could not load merchant knowledge: '+e.message)}}
@@ -290,10 +362,35 @@
     };
   }
 
-  function settings(){const b=state.business||{},a=state.automation||{};return `<div class="page-head"><div><h1 class="page-title">Settings</h1></div><button class="btn primary" data-save-settings>Save changes</button></div><div class="grid two"><div class="card"><h3>Business information</h3><div class="form-grid"><div class="field full"><label>Business information</label><textarea class="textarea" id="businessInfo" rows="4">${esc(b.business_information||'')}</textarea></div><div class="field"><label>Location</label><input class="input" id="location" value="${esc(b.location||'')}"></div><div class="field"><label>Business hours</label><input class="input" id="hours" value="${esc(b.business_hours||'')}"></div><div class="field full"><label>Delivery information</label><textarea class="textarea" id="delivery" rows="3">${esc(b.delivery_info||'')}</textarea></div><div class="field"><label>Contact</label><input class="input" id="contact" value="${esc(b.contact||'')}"></div><div class="field"><label>Language</label><select class="select" id="language"><option>English</option><option>Malayalam</option><option>Manglish</option><option>English + Malayalam</option></select></div></div></div><div class="card"><h3>Automation</h3>${automationSwitch('autoToggle','DM automation','Automatically reply to incoming Instagram messages.',Boolean(a.automation_enabled))}
-      ${automationSwitch('llmToggle','LLM fallback',a.llm_available===false
-        ?'Your Meridin administrator needs to enable the LLM provider.'
-        :'Use the model when the usual rules need help or to phrase catalogue answers.',Boolean(a.llm_enabled),a.llm_available===false)}<div class="field" style="margin-top:16px"><label>Response tone</label><select class="select" id="tone"><option>Friendly</option><option>Professional</option><option>Minimal</option><option>Warm</option><option>Casual</option></select></div><div class="field" style="margin-top:12px"><label>Low confidence threshold</label><input class="input" id="threshold" type="number" min="0" max="1" step="0.01" value="${a.low_confidence_threshold??.55}"></div></div></div>`}
+  function settings() {
+    const business = state.business || {};
+    const automation = state.automation || {};
+    const options = (values, selected) => [...new Set([...values, ...(selected ? [selected] : [])])]
+      .map(value => `<option${value === selected ? ' selected' : ''}>${esc(value)}</option>`).join('');
+    return `<header class="overview-heading"><h1>Settings</h1><button class="btn primary" data-save-settings>Save changes</button></header>
+      <div class="settings-panels">
+        <section class="card workspace-panel business-panel" aria-labelledby="business-heading">
+          <header class="workspace-panel-head"><h2 id="business-heading">Business information</h2></header>
+          <div class="business-fields form-grid">
+            <div class="field"><label for="location">Location</label><input class="input" id="location" value="${esc(business.location || '')}"></div>
+            <div class="field"><label for="hours">Business hours</label><input class="input" id="hours" value="${esc(business.business_hours || '')}"></div>
+            <div class="field"><label for="contact">Contact</label><input class="input" id="contact" value="${esc(business.contact || '')}"></div>
+            <div class="field"><label for="language">Language</label><select class="select" id="language">${options(['English','Malayalam','Manglish','English + Malayalam'], business.language || automation.language)}</select></div>
+            <div class="field full"><label for="businessInfo">About the business</label><textarea class="textarea" id="businessInfo" rows="4">${esc(business.business_information || '')}</textarea></div>
+            <div class="field full"><label for="delivery">Delivery information</label><textarea class="textarea" id="delivery" rows="3">${esc(business.delivery_info || '')}</textarea></div>
+          </div>
+        </section>
+        <section class="card workspace-panel automation-panel" aria-labelledby="settings-automation-heading">
+          <header class="workspace-panel-head"><h2 id="settings-automation-heading">Automation</h2></header>
+          ${automationSwitch('autoToggle','DM automation','Automatically reply to incoming Instagram messages.',Boolean(automation.automation_enabled))}
+          ${automationSwitch('llmToggle','LLM fallback',automation.llm_available === false ? 'Ask your Meridin administrator to enable the LLM provider.' : 'Use an AI model when the usual rules need help.',Boolean(automation.llm_enabled),automation.llm_available === false)}
+          <div class="automation-fields">
+            <div class="field"><label for="tone">Response tone</label><select class="select" id="tone">${options(['Friendly','Professional','Minimal','Warm','Casual'], automation.tone || business.tone)}</select></div>
+            <div class="field"><label for="threshold">Low confidence threshold</label><input class="input" id="threshold" type="number" min="0" max="1" step="0.01" value="${esc(automation.low_confidence_threshold ?? .55)}"></div>
+          </div>
+        </section>
+      </div>`;
+  }
 
   function optionChoices(type, selected=''){
     const list=state.catalogueOptions?.[type]||[];const values=list.map(x=>x.value);if(selected&&!values.includes(selected))values.unshift(selected);
@@ -392,7 +489,7 @@
     };
   }
 
-  async function loadMessages(id){const box=$('#messages');if(!box)return;try{const ms=await api('/api/conversations/'+id+'/messages');box.innerHTML=ms.map(m=>`<div class="bubble ${m.direction==='inbound'?'in':m.sender_id==='human'?'human':'out'}">${esc(m.text)}<small>${m.direction==='inbound'?'Customer':m.sender_id==='human'?'You':'Meridin'} · ${date(m.created_at)}</small></div>`).join('')||'<div class="empty">No messages yet.</div>';box.scrollTop=box.scrollHeight}catch(e){box.innerHTML=`<div class="error">${esc(e.message)}</div>`}}
+  async function loadMessages(id){const box=$('#messages');if(!box)return;try{const ms=await api('/api/conversations/'+id+'/messages');box.innerHTML=ms.map(m=>`<div class="bubble ${m.direction==='inbound'?'in':m.sender_id==='human'?'human':'out'}">${esc(m.text)}<small>${m.direction==='inbound'?'Customer':m.sender_id==='human'?'You':'Meridin'}${m.created_at ? ' · ' + esc(date(m.created_at)) : ''}</small></div>`).join('')||'<div class="empty">No messages yet.</div>';box.scrollTop=box.scrollHeight}catch(e){box.innerHTML=`<div class="error">${esc(e.message)}</div>`}}
 
   function bind(){const back=$('[data-inbox-back]');if(back)back.onclick=()=>{state.mobileThreadOpen=false;render();$('.conversation.selected')?.focus()};document.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>{state.tab=x.dataset.go;render()});document.querySelectorAll('[data-open-convo]').forEach(x=>x.onclick=()=>{state.selected=x.dataset.openConvo;state.mobileThreadOpen=true;state.tab='conversations';render()});const search=$('#productSearch');
     const rows=$('#catalogueRows');
@@ -401,7 +498,7 @@
         window.catalogueQuery=search.value;
         const products=filteredCatalogue();
         rows.innerHTML=catalogueRows(products);
-        $('#catalogueCount').textContent=products.length+' products';
+        $('#catalogueCount').textContent=productCountLabel(products.length);
       };
       rows.onclick=event=>{
         const button=event.target.closest('[data-edit]');
