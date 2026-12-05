@@ -437,6 +437,7 @@
   height: 44px;
   min-height: 44px;
 }
+.workspace-inbox .composer .btn:hover { transform: none; }
 .workspace-inbox .composer textarea { width: 100%; padding-block: 10px; line-height: 22px; }
 
 .app-shell .connection-panel { padding: 0; overflow: hidden; }
