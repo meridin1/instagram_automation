@@ -374,7 +374,61 @@
   async function loadKnowledge(){state.knowledgeDocs=await api('/api/knowledge')}
   async function loadAiAnalytics(){[state.aiAnalytics,state.aiEvaluations]=await Promise.all([api('/api/ai/analytics?days=30'),api('/api/ai/evaluations?days=30&limit=30')])}
   function knowledge(){return `<div class="page-head"><div><h1 class="page-title">Knowledge base</h1></div><button class="btn" data-refresh-knowledge>Refresh</button></div><div class="grid two"><div class="card"><h3>Add a knowledge document</h3><form id="knowledgeForm"><div class="field"><label>Title</label><input class="input" name="title" required maxlength="200" placeholder="Return and exchange policy"></div><div class="field"><label>Category</label><select class="select" name="category"><option value="faq">FAQ</option><option value="delivery">Delivery</option><option value="returns">Returns</option><option value="exchange">Exchange</option><option value="payment">Payment</option><option value="sizing">Sizing</option><option value="business">Business information</option></select></div><div class="field"><label>Tags (comma-separated)</label><input class="input" name="tags_text" placeholder="return, exchange, 7 days"></div><div class="field"><label>Approved answer / policy</label><textarea class="textarea" name="content" required rows="7" maxlength="12000" placeholder="Write the exact policy the store has approved. Avoid ambiguous promises."></textarea></div><button class="btn primary">Save document</button></form><div class="sub" style="margin-top:12px">RAG uses a lightweight lexical retriever. Product price and stock continue to come from the catalogue, not these documents.</div></div><div class="card"><h3>Saved documents (${state.knowledgeDocs.length})</h3>${state.knowledgeDocs.map(d=>`<div class="knowledge-row"><div style="display:flex;justify-content:space-between;gap:8px"><strong>${esc(d.title)}</strong><button class="btn" data-delete-knowledge="${esc(d.id)}">Delete</button></div><div class="sub">${esc(d.category)} · ${esc((d.tags||[]).join(', '))}</div><p style="white-space:pre-wrap">${esc(d.content)}</p></div>`).join('')||'<div class="empty">No knowledge documents yet. Add your approved delivery, return, payment and FAQ answers.</div>'}</div></div>`}
-  function aiQuality(){const a=state.aiAnalytics||{},q=a.reviewed_quality||{},s=a.summary||{},usage=a.usage?.monthly||{};return `<div class="page-head"><div><h1 class="page-title">AI quality & usage</h1><div class="sub">Last ${a.period_days||30} days. Accuracy is calculated only from human-reviewed events.</div></div><button class="btn primary" data-refresh-ai>Refresh metrics</button></div><div class="grid kpis"><div class="card"><div class="kpi-label">Processed messages</div><div class="kpi-value">${s.message_processed?.count||0}</div></div><div class="card"><div class="kpi-label">Reviewed intent accuracy</div><div class="kpi-value">${q.intent_accuracy==null?'-':Math.round(q.intent_accuracy*100)+'%'}</div><div class="kpi-note">${q.reviewed||0} reviewed events</div></div><div class="card"><div class="kpi-label">Avg response latency</div><div class="kpi-value">${Math.round(s.message_processed?.avg_response_latency_ms||0)} ms</div></div><div class="card"><div class="kpi-label">LLM tokens this month</div><div class="kpi-value">${Number(usage.llm_total_tokens||0).toLocaleString()}</div><div class="kpi-note">${usage.llm_requests||0} requests · ${usage.llm_cost_rates_configured?`est. $${Number(usage.llm_estimated_cost_usd||0).toFixed(4)}`:'cost rate not configured'}</div></div></div><div class="grid two"><div class="card"><h3>Intent distribution</h3>${(a.intents||[]).map(x=>`<div class="switchline"><span>${esc(x.intent||'unknown')}</span><strong>${x.count}</strong></div>`).join('')||'<div class="empty">No processed-message events yet.</div>'}</div><div class="card"><h3>Outcome distribution</h3>${(a.outcomes||[]).map(x=>`<div class="switchline"><span>${esc(x.status||'unknown')}</span><strong>${x.count}</strong></div>`).join('')||'<div class="empty">No outcomes yet.</div>'}<div class="sub" style="margin-top:12px">Review customer messages below to measure intent accuracy. Catalogue correctness and groundedness can also be submitted through the review API.</div></div></div><div class="card" style="margin-top:14px"><h3>Review recent conversations</h3>${(state.aiEvaluations||[]).map(e=>`<div class="knowledge-row"><div class="sub">${date(e.created_at)} · ${esc(e.intent)} · confidence ${Math.round(Number(e.confidence||0)*100)}%</div><div style="margin-top:6px"><strong>Customer:</strong> ${esc(e.customer_text||'')}</div><div style="margin-top:5px"><strong>Meridin:</strong> ${esc(e.reply_text||'')}</div><div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap"><span class="sub">Intent review: ${e.intent_correct===true?'Correct':e.intent_correct===false?'Incorrect':'Not reviewed'}</span><button class="btn" data-review-event="${esc(e.id)}" data-review-value="true">Intent correct</button><button class="btn" data-review-event="${esc(e.id)}" data-review-value="false">Intent incorrect</button></div></div>`).join('')||'<div class="empty">No recent evaluation events yet. Send test messages to start collecting quality data.</div>'}</div>`}
+  const expandedAiSections = new Set();
+
+  function aiQuality() {
+    const analytics = state.aiAnalytics || {};
+    const quality = analytics.reviewed_quality || {};
+    const processed = analytics.summary?.message_processed || {};
+    const usage = analytics.usage?.monthly || {};
+    const evaluations = state.aiEvaluations || [];
+    const accuracy = quality.intent_accuracy == null ? '—' : Math.round(quality.intent_accuracy * 100) + '%';
+    const metrics = [
+      ['Messages processed', processed.count || 0],
+      ['Reviewed intent accuracy', accuracy],
+      ['Avg response time', Math.round(processed.avg_response_latency_ms || 0) + ' ms'],
+      ['LLM tokens this month', Number(usage.llm_total_tokens || 0).toLocaleString()]
+    ];
+    const section = (id, title, summary, content) => `
+      <details class="card ai-detail" data-ai-section="${id}" ${expandedAiSections.has(id) ? 'open' : ''}>
+        <summary><span><strong>${title}</strong><small>${summary}</small></span><span class="disclosure-glyph" aria-hidden="true"></span></summary>
+        <div class="ai-detail-body">${content}</div>
+      </details>`;
+    const distribution = (items, key, empty) => items?.map(item =>
+      `<div class="switchline"><span>${esc(item[key] || 'unknown')}</span><strong>${esc(item.count)}</strong></div>`
+    ).join('') || `<p class="sub">${empty}</p>`;
+
+    return `<header class="overview-heading">
+      <div><h1>AI quality &amp; usage</h1><div class="sub">Last ${esc(analytics.period_days || 30)} days</div></div>
+      <button class="btn" data-refresh-ai>Refresh metrics</button>
+    </header>
+    <dl class="card ai-metrics">
+      ${metrics.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}
+    </dl>
+    <div class="ai-sections">
+      ${section('review', 'Review recent conversations', `${evaluations.length} recent events`, `
+        <p class="sub">Intent accuracy uses only human-reviewed events (${esc(quality.reviewed || 0)} reviewed).</p>
+        ${evaluations.map(e => `
+          <div class="knowledge-row"><div class="sub">${date(e.created_at)} · ${esc(e.intent)} · confidence ${Math.round(Number(e.confidence||0)*100)}%</div>
+            <div style="margin-top:6px"><strong>Customer:</strong> ${esc(e.customer_text||'')}</div>
+            <div style="margin-top:5px"><strong>Meridin:</strong> ${esc(e.reply_text||'')}</div>
+            <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap"><span class="sub">Intent review: ${e.intent_correct===true?'Correct':e.intent_correct===false?'Incorrect':'Not reviewed'}</span>
+              <button class="btn" data-review-event="${esc(e.id)}" data-review-value="true">Intent correct</button>
+              <button class="btn" data-review-event="${esc(e.id)}" data-review-value="false">Intent incorrect</button>
+            </div>
+          </div>`).join('')||'<div class="empty">No recent evaluation events yet. Send test messages to start collecting quality data.</div>'}
+      `)}
+      ${section('breakdown', 'Metrics breakdown', 'Intents, outcomes and LLM usage', `
+        <div class="ai-breakdown">
+          <section><h3>Intents</h3>${distribution(analytics.intents, 'intent', 'No processed messages yet.')}</section>
+          <section><h3>Outcomes</h3>${distribution(analytics.outcomes, 'status', 'No outcomes yet.')}</section>
+          <section><h3>LLM usage this month</h3><p>${esc(usage.llm_requests || 0)} requests</p>
+            <p class="sub">${usage.llm_cost_rates_configured ? `Estimated cost $${Number(usage.llm_estimated_cost_usd || 0).toFixed(4)}` : 'Cost rate not configured'}</p>
+          </section>
+        </div>
+      `)}
+    </div>`;
+  }
 
   function automationSwitch(id, label, description, enabled, unavailable=false){
     return `<div class="switchline"><div><strong>${label}</strong><div class="sub" id="${id}Help">${description}</div></div>
@@ -534,7 +588,15 @@
 
   async function loadMessages(id){const box=$('#messages');if(!box)return;try{const ms=await api('/api/conversations/'+id+'/messages');box.innerHTML=ms.map(m=>`<div class="bubble ${m.direction==='inbound'?'in':m.sender_id==='human'?'human':'out'}">${esc(m.text)}<small>${m.direction==='inbound'?'Customer':m.sender_id==='human'?'You':'Meridin'}${m.created_at ? ' · ' + esc(date(m.created_at)) : ''}</small></div>`).join('')||'<div class="empty">No messages yet.</div>';box.scrollTop=box.scrollHeight}catch(e){box.innerHTML=`<div class="error">${esc(e.message)}</div>`}}
 
-  function bind(){const back=$('[data-inbox-back]');if(back)back.onclick=()=>{state.mobileThreadOpen=false;render();$('.conversation.selected')?.focus()};document.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>{state.tab=x.dataset.go;render()});document.querySelectorAll('[data-open-convo]').forEach(x=>x.onclick=()=>{state.selected=x.dataset.openConvo;state.mobileThreadOpen=true;state.tab='conversations';render()});const search=$('#productSearch');
+  function bind(){
+    document.querySelectorAll('[data-ai-section]').forEach(details => {
+      details.ontoggle = () => {
+        if (!details.isConnected) return;
+        const section = details.dataset.aiSection;
+        if (details.open) expandedAiSections.add(section);
+        else expandedAiSections.delete(section);
+      };
+    });const back=$('[data-inbox-back]');if(back)back.onclick=()=>{state.mobileThreadOpen=false;render();$('.conversation.selected')?.focus()};document.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>{state.tab=x.dataset.go;render()});document.querySelectorAll('[data-open-convo]').forEach(x=>x.onclick=()=>{state.selected=x.dataset.openConvo;state.mobileThreadOpen=true;state.tab='conversations';render()});const search=$('#productSearch');
     const rows=$('#catalogueRows');
     if(search && rows){
       search.oninput=()=>{

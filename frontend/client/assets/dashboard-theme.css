@@ -587,3 +587,38 @@ body:has(.app-shell) .toast {
 .admin-shell .kpis:not(.overview-metrics) .card {
   background: linear-gradient(145deg, #fff 20%, #eee4fa);
 }
+
+.app-shell .ai-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0 0 12px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--meridin-line);
+}
+.ai-metrics > div { padding: 13px clamp(12px, 2vw, 22px); background: var(--workspace-panel-wash); }
+.ai-metrics dt, .ai-detail small { color: var(--meridin-muted); font-size: .8125rem; }
+.ai-metrics dd { margin: 3px 0 0; font-size: clamp(1.15rem, 2vw, 1.55rem); font-weight: 700; overflow-wrap: anywhere; }
+.ai-sections { display: grid; gap: 10px; }
+.app-shell .ai-detail { padding: 0; }
+.ai-detail summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 18px;
+  border-radius: inherit;
+  cursor: pointer;
+  list-style: none;
+}
+.ai-detail summary::-webkit-details-marker { display: none; }
+.ai-detail summary:hover, .ai-detail[open] summary { background: var(--workspace-panel-wash); }
+.ai-detail small { display: block; margin-top: 2px; }
+.ai-detail .disclosure-glyph { flex: none; }
+.ai-detail[open] .disclosure-glyph { transform: rotate(225deg); }
+.ai-detail-body { padding: 12px 18px; border-top: 1px solid var(--meridin-line); overflow-wrap: anywhere; }
+.ai-breakdown { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 16px; }
+@media (max-width: 760px) {
+  .app-shell .ai-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
