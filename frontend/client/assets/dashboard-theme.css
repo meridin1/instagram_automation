@@ -1,0 +1,72 @@
+.app-shell, .admin-shell {
+  background: radial-gradient(ellipse 65% 32rem at 85% 0, var(--meridin-accent-soft), transparent),
+    var(--meridin-canvas);
+}
+
+.dashboard-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 14px;
+  min-height: 154px;
+  padding: clamp(18px, 3.5vw, 34px);
+  margin-bottom: 18px;
+  border: 1px solid var(--meridin-accent-line);
+  border-radius: calc(var(--meridin-radius) + 4px);
+  background: linear-gradient(115deg, var(--meridin-surface), var(--meridin-accent-soft) 72%);
+}
+.dashboard-banner::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: min(48%, 475px);
+  background: url("/dashboard/assets/instagram-auth-cover.webp") center 29% / cover no-repeat;
+  mask-image: linear-gradient(to right, transparent 1%, #000 46%);
+}
+.dashboard-banner h1 {
+  margin: 0;
+  max-width: 55%;
+  color: var(--meridin-ink);
+  font-size: clamp(1.65rem, 3.4vw, 2.5rem);
+  line-height: 1.08;
+  letter-spacing: -.04em;
+}
+.dashboard-banner .btn {
+  min-height: 44px;
+  max-width: 62%;
+  text-align: left;
+  white-space: normal;
+}
+
+@media (max-width: 520px) {
+  .dashboard-banner { min-height: 140px; padding: 16px; gap: 10px; }
+  .dashboard-banner::after { width: 51%; background-position: center 25%; }
+  .dashboard-banner h1 { max-width: 62%; }
+}
+
+:is(.app-shell,.admin-shell) .kpis .card {
+  min-height: 105px;
+  box-shadow: 0 5px 16px #211a3008;
+}
+.kpis :is(.kpi-label,.klabel) {
+  color: var(--meridin-muted);
+  font-size: .8125rem;
+  font-weight: 650;
+}
+.kpis :is(.kpi-value,.kvalue) {
+  color: var(--meridin-ink);
+  font-size: 1.7rem;
+  line-height: 1.15;
+  letter-spacing: -.035em;
+}
+.app-shell :is(.workspace-menu,.workspace-close) {
+  border: 1px solid var(--meridin-line);
+  background: var(--meridin-surface);
+  color: var(--meridin-ink);
+}
+.app-shell :is(.workspace-menu,.workspace-close):hover { background: var(--meridin-accent-soft); }
