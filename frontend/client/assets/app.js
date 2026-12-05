@@ -385,28 +385,26 @@
     const accuracy = quality.intent_accuracy == null ? '—' : Math.round(quality.intent_accuracy * 100) + '%';
     const metrics = [
       ['Messages processed', processed.count || 0],
-      ['Reviewed intent accuracy', accuracy],
-      ['Avg response time', Math.round(processed.avg_response_latency_ms || 0) + ' ms'],
-      ['LLM tokens this month', Number(usage.llm_total_tokens || 0).toLocaleString()]
+      ['Reviewed intent accuracy', accuracy]
     ];
-    const section = (id, title, summary, content) => `
-      <details class="card ai-detail" data-ai-section="${id}" ${expandedAiSections.has(id) ? 'open' : ''}>
-        <summary><span><strong>${title}</strong><small>${summary}</small></span><span class="disclosure-glyph" aria-hidden="true"></span></summary>
-        <div class="ai-detail-body">${content}</div>
+    const section = (id, title, content) => `
+      <details class="ai-detail" name="ai-quality-details" data-ai-section="${id}" ${expandedAiSections.has(id) ? 'open' : ''}>
+        <summary><strong>${title}</strong><span class="disclosure-glyph" aria-hidden="true"></span></summary>
+        <div class="ai-detail-body" role="region" aria-label="${title}" tabindex="0">${content}</div>
       </details>`;
     const distribution = (items, key, empty) => items?.map(item =>
       `<div class="switchline"><span>${esc(item[key] || 'unknown')}</span><strong>${esc(item.count)}</strong></div>`
     ).join('') || `<p class="sub">${empty}</p>`;
 
-    return `<header class="overview-heading">
+    return `<header class="overview-heading ai-heading">
       <div><h1>AI quality &amp; usage</h1><div class="sub">Last ${esc(analytics.period_days || 30)} days</div></div>
-      <button class="btn" data-refresh-ai>Refresh metrics</button>
+      <button class="btn" data-refresh-ai>Refresh</button>
     </header>
-    <dl class="card ai-metrics">
-      ${metrics.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}
-    </dl>
-    <div class="ai-sections">
-      ${section('review', 'Review recent conversations', `${evaluations.length} recent events`, `
+    <div class="card ai-sections">
+      <dl class="ai-metrics">
+        ${metrics.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}
+      </dl>
+      ${section('review', 'Review conversations', `
         <p class="sub">Intent accuracy uses only human-reviewed events (${esc(quality.reviewed || 0)} reviewed).</p>
         ${evaluations.map(e => `
           <div class="knowledge-row"><div class="sub">${date(e.created_at)} · ${esc(e.intent)} · confidence ${Math.round(Number(e.confidence||0)*100)}%</div>
@@ -418,11 +416,12 @@
             </div>
           </div>`).join('')||'<div class="empty">No recent evaluation events yet. Send test messages to start collecting quality data.</div>'}
       `)}
-      ${section('breakdown', 'Metrics breakdown', 'Intents, outcomes and LLM usage', `
+      ${section('breakdown', 'Metrics breakdown', `
         <div class="ai-breakdown">
+          <section><h3>Response time</h3><p>${Math.round(processed.avg_response_latency_ms || 0)} ms average</p></section>
           <section><h3>Intents</h3>${distribution(analytics.intents, 'intent', 'No processed messages yet.')}</section>
           <section><h3>Outcomes</h3>${distribution(analytics.outcomes, 'status', 'No outcomes yet.')}</section>
-          <section><h3>LLM usage this month</h3><p>${esc(usage.llm_requests || 0)} requests</p>
+          <section><h3>LLM usage this month</h3><p>${Number(usage.llm_total_tokens || 0).toLocaleString()} tokens · ${esc(usage.llm_requests || 0)} requests</p>
             <p class="sub">${usage.llm_cost_rates_configured ? `Estimated cost $${Number(usage.llm_estimated_cost_usd || 0).toFixed(4)}` : 'Cost rate not configured'}</p>
           </section>
         </div>
