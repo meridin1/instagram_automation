@@ -3,11 +3,6 @@
   --workspace-rail-muted: #d9cae9;
   --workspace-rail-active: #493365;
   background:
-    radial-gradient(ellipse 74% 28rem at 100% 0%, #eae0fa, transparent 93%),
-    var(--meridin-canvas);
-}
-:is(.app-shell,.admin-shell):has(.overview-metrics) {
-  background:
     radial-gradient(ellipse 38rem 16rem at 87% -2rem, transparent 99%, #ffffff9c 99.4%, transparent 100%),
     radial-gradient(ellipse 42rem 19rem at 86% -2rem, transparent 99%, #ffffff70 99.4%, transparent 100%),
     radial-gradient(ellipse 49rem 22rem at 85% -2rem, transparent 99%, #ffffff70 99.4%, transparent 100%),
@@ -430,9 +425,19 @@
 }
 .workspace-inbox .bubble.in { background: white; color: var(--meridin-ink); border: 1px solid var(--meridin-line); }
 .workspace-inbox .bubble.human { background: #e4d7f8; color: var(--meridin-ink); }
-.workspace-inbox .composer { align-items: flex-end; }
-.workspace-inbox .composer .btn { flex: 0 0 auto; min-height: 44px; }
-.workspace-inbox .composer textarea { min-height: 44px; }
+.app-shell .workspace-inbox .composer {
+  display: grid;
+  grid-template-columns: minmax(0, 38rem) auto;
+  justify-content: center;
+  align-items: center;
+  padding-inline: clamp(12px, 3%, 28px);
+}
+.workspace-inbox .composer :is(textarea,.btn) {
+  box-sizing: border-box;
+  height: 44px;
+  min-height: 44px;
+}
+.workspace-inbox .composer textarea { width: 100%; padding-block: 10px; line-height: 22px; }
 
 .app-shell .connection-panel { padding: 0; overflow: hidden; }
 .connection-identity {
@@ -441,7 +446,9 @@
   gap: 14px;
   padding: clamp(16px, 3vw, 28px);
   color: white;
-  background: radial-gradient(ellipse at 100% 0, #7946b8, transparent 70%), #38254f;
+  background:
+    repeating-radial-gradient(circle at 96% 125%, transparent 0 27px, #ffffff18 28px, transparent 30px 47px),
+    linear-gradient(105deg, #342046, #7446a8);
 }
 .connection-identity > div { min-width: 0; }
 .connection-identity h2 { margin-bottom: 4px; color: white; font-size: clamp(1.1rem, 2.2vw, 1.55rem); overflow-wrap: anywhere; }
@@ -549,4 +556,33 @@ body:has(.app-shell) .toast {
   color: white;
   max-width: calc(100% - 24px);
   overflow-wrap: anywhere;
+}
+
+.connection-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  margin: 0;
+  gap: 1px;
+  background: var(--meridin-line);
+  border-bottom: 1px solid var(--meridin-line);
+}
+.connection-facts div { padding: 15px clamp(14px, 2vw, 22px); background: #faf7ff; }
+.connection-facts dt { color: var(--meridin-muted); font-size: .8125rem; }
+.connection-facts dd { margin: 5px 0 0; font-weight: 650; color: var(--meridin-ink); }
+
+:is(.app-shell,.admin-shell) {
+  --workspace-panel-wash: linear-gradient(110deg, #fdfbff, #eee3fb);
+}
+.app-shell :is(.catalogue-toolbar,.conversation-list-head,.thread-head,.workspace-panel-head),
+.admin-shell .main .card :is(.toolbar,thead),
+.admin-shell .catalogue-admin-card > .head {
+  background: var(--workspace-panel-wash);
+}
+.admin-shell .main > .card,
+.app-shell :is(.workspace-panel,.conversation-list,.thread) {
+  box-shadow: 0 6px 22px #4221610d;
+}
+.admin-shell .catalogue-admin-card > .head { padding: 12px; border-radius: 10px; }
+.admin-shell .kpis:not(.overview-metrics) .card {
+  background: linear-gradient(145deg, #fff 20%, #eee4fa);
 }

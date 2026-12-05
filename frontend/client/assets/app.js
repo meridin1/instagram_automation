@@ -272,7 +272,7 @@
       <div class="thread-contact"><span class="overview-avatar" aria-hidden="true">${esc((conversation.sender_username || 'Instagram').charAt(0).toUpperCase())}</span><div><strong>${esc(senderLabel(conversation))}</strong><div class="sub">${conversation.automation_enabled ? 'Automation active' : 'Human takeover'}</div></div></div>
       <div class="thread-action">${conversation.automation_enabled ? `<button class="btn" data-take="${esc(conversation.id)}">Take over</button>` : `<button class="btn success" data-resume="${esc(conversation.id)}">Resume automation</button>`}</div>
     </header><div class="messages" id="messages"><div class="empty">Loading messages.</div></div>
-    <form class="composer" id="replyForm"><textarea class="textarea" id="replyText" aria-label="Reply" placeholder="Write a reply…" required></textarea><button class="btn primary" type="submit">Send</button></form>`;
+    <form class="composer" id="replyForm"><textarea class="textarea" id="replyText" rows="1" aria-label="Reply" placeholder="Write a reply…" required></textarea><button class="btn primary" type="submit">Send</button></form>`;
   }
 
   function instagram() {
@@ -290,6 +290,10 @@
           <span class="connection-icon" aria-hidden="true"><span></span></span>
           <div><h2 id="instagram-account-title">${account ? '@' + esc(account.username) : 'Connect your account'}</h2><span class="connection-status ${account?.webhook_subscribed ? 'active' : ''}">${stateLabel}</span></div>
         </div>
+        <dl class="connection-facts">
+          <div><dt>Instagram Business Login</dt><dd>${config.instagram_login_enabled ? 'Available' : 'Unavailable'}</dd></div>
+          <div><dt>Incoming messages</dt><dd>${account?.webhook_subscribed ? 'Subscribed' : account ? 'Subscription needed' : 'Awaiting connection'}</dd></div>
+        </dl>
         <div class="connection-body">
           ${!account ? `<p class="sub">${config.instagram_login_enabled ? 'Use an Instagram Business or Creator account and allow messaging access.' : 'Ask your Meridin administrator to enable Instagram Business Login, or use manual setup.'}</p>` : ''}
           <div class="workspace-actions">
