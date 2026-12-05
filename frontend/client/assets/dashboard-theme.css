@@ -6,6 +6,14 @@
     radial-gradient(ellipse 74% 28rem at 100% 0%, #eae0fa, transparent 93%),
     var(--meridin-canvas);
 }
+:is(.app-shell,.admin-shell):has(.overview-metrics) {
+  background:
+    radial-gradient(ellipse 38rem 16rem at 87% -2rem, transparent 99%, #ffffff9c 99.4%, transparent 100%),
+    radial-gradient(ellipse 42rem 19rem at 86% -2rem, transparent 99%, #ffffff70 99.4%, transparent 100%),
+    radial-gradient(ellipse 49rem 22rem at 85% -2rem, transparent 99%, #ffffff70 99.4%, transparent 100%),
+    radial-gradient(ellipse 110% 27rem at 92% 0%, #dac7fa 0%, #ede4fc 55%, transparent 100%),
+    var(--meridin-canvas);
+}
 .app-shell .app-sidebar, .admin-shell .side {
   background: var(--workspace-rail);
   border-color: var(--workspace-rail);
@@ -56,12 +64,18 @@
 }
 :is(.app-shell,.admin-shell) .overview-metrics .card {
   min-width: 0;
-  min-height: 133px;
+  min-height: 142px;
   padding: clamp(13px, 1.8vw, 21px);
   border-radius: 16px;
-  background: var(--meridin-surface);
+  background: linear-gradient(140deg, #fff, #f1e8ff);
   box-shadow: 0 5px 18px #211a3008;
   overflow-wrap: anywhere;
+}
+:is(.app-shell,.admin-shell) .overview-metrics .card:nth-child(3) {
+  background: linear-gradient(140deg, #fff, #ecebfb);
+}
+:is(.app-shell,.admin-shell) .overview-metrics .card:nth-child(4) {
+  background: linear-gradient(140deg, #fff, #f7e9f8);
 }
 .kpis :is(.kpi-label,.klabel) {
   color: var(--meridin-muted);
@@ -80,10 +94,63 @@
 }
 :is(.app-shell,.admin-shell) .overview-metrics .metric-primary {
   background:
-    radial-gradient(ellipse at 110% -35%, #8953d1, transparent 76%),
-    linear-gradient(125deg, #392452 7%, #593486);
-  border-color: #603d88;
+    radial-gradient(circle 5.2rem at 98% 8%, transparent 98%, #e5d2ff5c 99%, transparent 100%),
+    radial-gradient(circle 6.6rem at 98% 8%, transparent 98%, #e5d2ff40 99%, transparent 100%),
+    linear-gradient(125deg, #382051 10%, #6735a3 90%);
+  border-color: #6d4997;
 }
+.overview-metrics .metric-link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  cursor: pointer;
+  text-align: start;
+}
+.metric-link :is(.kpi-label,.klabel) { padding-inline-end: 22px; }
+.metric-arrow {
+  position: absolute;
+  inset: 15px 15px auto auto;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border: 1px solid #7e53a847;
+  border-radius: 50%;
+  background: #ffffffa6;
+  color: var(--meridin-accent-ink);
+}
+.metric-arrow::before {
+  content: "";
+  width: 9px;
+  height: 1.5px;
+  background: currentColor;
+  transform: rotate(-45deg);
+}
+.metric-arrow::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 5px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+}
+.metric-primary .metric-arrow { border-color: #d9c1fa9c; background: #ffffff24; color: white; }
+:is(.app-shell,.admin-shell) .overview-metrics .metric-link:hover { border-color: var(--meridin-accent); }
+.metric-progress {
+  display: block;
+  width: 100%;
+  height: 5px;
+  margin-top: auto;
+  border-radius: 99px;
+  background: #ffffff45;
+  overflow: hidden;
+}
+.metric-progress span { display: block; height: 100%; border-radius: inherit; background: #f5e6ff; }
+.metric-primary :is(.kpi-note,.sub) { margin-bottom: 10px; }
 :is(.app-shell,.admin-shell) .metric-primary :is(.kpi-value,.kvalue) { color: white; }
 :is(.app-shell,.admin-shell) .metric-primary :is(.kpi-label,.klabel,.kpi-note,.sub) { color: #f1e8fc; }
 
@@ -177,7 +244,7 @@
     grid-template-columns: repeat(2,minmax(0,1fr));
     gap: 9px;
   }
-  :is(.app-shell,.admin-shell) .overview-metrics .card { min-height: 111px; }
+  :is(.app-shell,.admin-shell) .overview-metrics .card { min-height: 130px; }
   .overview-panels { gap: 12px; margin-top: 13px; }
 }
 .app-main .channel-status {

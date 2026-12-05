@@ -88,12 +88,18 @@ function render() {
 }
 function overview() {
   const pending = applications.length;
+  const totalClients = Number(stats.clients) || 0;
+  const activeClients = Number(stats.active_clients) || 0;
+  const activeShare = totalClients ? Math.min(100, Math.max(0, activeClients / totalClients * 100)) : 0;
 
   return `<header class="overview-heading"><h1>Platform overview</h1><button class="btn primary" data-add>New client</button></header>
     <div class="grid kpis overview-metrics">
-      <div class="card metric-primary"><div class="klabel">Total clients</div><div class="kvalue">${n(stats.clients)}</div><div class="sub">${n(stats.active_clients)} active workspaces</div></div>
+      <button type="button" class="card metric-primary metric-link" data-goto="clients"><span class="metric-arrow" aria-hidden="true"></span>
+        <span class="klabel">Total clients</span><strong class="kvalue">${n(totalClients)}</strong><span class="sub">${n(activeClients)} active workspaces</span>
+        <span class="metric-progress" aria-hidden="true"><span style="inline-size:${activeShare}%"></span></span>
+      </button>
       <div class="card"><div class="klabel">Instagram accounts</div><div class="kvalue">${n(stats.instagram_accounts)}</div><div class="sub">Connected accounts</div></div>
-      <div class="card"><div class="klabel">LLM requests this month</div><div class="kvalue">${n(stats.llm_requests_this_month)}</div><div class="sub">${n(stats.llm_tokens_this_month)} tokens recorded</div></div>
+      <button type="button" class="card metric-link" data-goto="usage"><span class="metric-arrow" aria-hidden="true"></span><span class="klabel">LLM requests this month</span><strong class="kvalue">${n(stats.llm_requests_this_month)}</strong><span class="sub">${n(stats.llm_tokens_this_month)} tokens recorded</span></button>
       <div class="card"><div class="klabel">Message data this month</div><div class="kvalue">${mb(stats.data_bytes_this_month)}</div><div class="sub">Inbound and outbound text</div></div>
     </div>
     <div class="overview-panels">

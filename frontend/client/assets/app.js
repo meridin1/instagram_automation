@@ -196,13 +196,17 @@
     const low = state.products.filter(product => product.active && product.quantity > 0 && product.quantity <= 5).length;
     const total = state.conversations.length;
     const human = state.conversations.filter(conversation => !conversation.automation_enabled).length;
+    const automationShare = total ? ((total - human) / total) * 100 : 0;
     const fallback = state.automation?.llm_available === false ? 'Unavailable' : state.automation?.llm_enabled ? 'On' : 'Off';
 
     return `<header class="overview-heading"><h1>Overview</h1><button class="btn primary" data-go="instagram">${state.accounts.length ? 'Manage Instagram' : 'Connect Instagram'}</button></header>
       <div class="grid kpis overview-metrics">
-        <div class="card metric-primary"><div class="kpi-label">Open conversations</div><div class="kpi-value">${total}</div><div class="kpi-note">${human} with human takeover</div></div>
-        <div class="card"><div class="kpi-label">Active products</div><div class="kpi-value">${active}</div><div class="kpi-note">of ${state.products.length} catalogue items</div></div>
-        <div class="card"><div class="kpi-label">Automation enabled</div><div class="kpi-value">${total - human}</div><div class="kpi-note">Conversations in the inbox</div></div>
+        <button type="button" class="card metric-primary metric-link" data-go="conversations"><span class="metric-arrow" aria-hidden="true"></span>
+          <span class="kpi-label">Open conversations</span><strong class="kpi-value">${total}</strong><span class="kpi-note">${human} with human takeover</span>
+          <span class="metric-progress" aria-hidden="true"><span style="inline-size:${automationShare}%"></span></span>
+        </button>
+        <button type="button" class="card metric-link" data-go="catalogue"><span class="metric-arrow" aria-hidden="true"></span><span class="kpi-label">Active products</span><strong class="kpi-value">${active}</strong><span class="kpi-note">of ${state.products.length} catalogue items</span></button>
+        <button type="button" class="card metric-link" data-go="settings"><span class="metric-arrow" aria-hidden="true"></span><span class="kpi-label">Automation enabled</span><strong class="kpi-value">${total - human}</strong><span class="kpi-note">Conversations in the inbox</span></button>
         <div class="card"><div class="kpi-label">Low stock</div><div class="kpi-value">${low}</div><div class="kpi-note">5 or fewer units</div></div>
       </div>
       <div class="overview-panels">
