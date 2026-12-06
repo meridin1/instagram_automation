@@ -76,6 +76,12 @@ async def test_code_exchange_extends_token_and_loads_account(monkeypatch):
     assert connected["access_token"] == "long-token"
     assert connected["token_expires_at"] is not None
     assert len(calls) == 3
+    long_token_request = calls[1]
+    assert long_token_request.method == "GET"
+    assert long_token_request.url.host == "graph.instagram.com"
+    assert long_token_request.url.path == "/access_token"
+    assert long_token_request.url.params["grant_type"] == "ig_exchange_token"
+    assert long_token_request.url.params["access_token"] == "short-token"
     assert "client_secret=test-secret" not in str(calls[-1].url)
 
 
