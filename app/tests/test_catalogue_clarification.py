@@ -56,3 +56,25 @@ async def test_manglish_photo_followup_uses_current_catalogue_item(monkeypatch):
     assert status == "automated"
     assert "Baggy Jeans" in reply
     assert context["send_product_image"] is True
+
+
+@pytest.mark.asyncio
+async def test_malayalam_photo_request_switches_to_the_named_category(monkeypatch):
+    monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(response_service, "automation_settings", AsyncMock(return_value={}))
+    previous = {"_id": "shirt-1", "name": "Black Shirt", "image_url": "https://example.com/shirt.jpg"}
+    jeans = {"_id": "jeans-1", "name": "Baggy Jeans", "image_url": "https://example.com/jeans.jpg"}
+    search = AsyncMock(return_value=[jeans])
+    monkeypatch.setattr(response_service, "search_products", search)
+    message = "ജീൻസിന്റെ ഫോട്ടോ ഒന്ന് അയക്കാമോ?"
+    context = {"product_id": "shirt-1"}
+
+    reply, status = await response_service.build_response(
+        "test-client", detect(message), previous, message, context=context,
+    )
+
+    assert status == "automated"
+    assert "Baggy Jeans" in reply
+    assert context["product_id"] == "jeans-1"
+    assert context["send_product_image"] is True
+    assert search.await_args.args[2]["CATEGORY"] == "jeans"

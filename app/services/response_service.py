@@ -293,17 +293,32 @@ async def build_response(
 
     if not requested_detail and intent.intent in {"product_inquiry", "product_details", "media_product_identification", "product_comparison"}:
         image_request = is_product_photo_request(original_text)
-        if image_request and product and product.get("image_url"):
-            context["send_product_image"] = True
-            context["product_id"] = str(product.get("_id", "")) or context.get("product_id")
-            if context["product_id"]:
-                context["last_products"] = [context["product_id"]] + [x for x in context.get("last_products", []) if x != context["product_id"]]
-            return f"Sure 😊 I'll send you the photo of {product.get('name', 'this product')} now.", "automated"
-        if has_image and not visual_candidates:
+        photo_target = None
+        if image_request and product and product.get("image_url") and _passes_filters(product, intent.entities):
+            photo_target = product
+        if not photo_target and has_image and not visual_candidates:
             return "I couldn't confidently match the photo to a catalogue item. Could you share a clearer photo or the product/post link? 😊", "automated"
-        if has_image and visual_candidates and not visual_filtered_candidates:
+        if not photo_target and has_image and visual_candidates and not visual_filtered_candidates:
             return _product_list(visual_candidates[:3], "These are the closest visual matches, but they don't match every detail in your message:") + "\nWhich one should I check? 😊", "automated"
-        results = visual_filtered_candidates if has_image else await search_products(client_id, original_text, intent.entities, limit=3)
+        results = []
+        if not photo_target:
+            results = visual_filtered_candidates if has_image else await search_products(client_id, original_text, intent.entities, limit=3)
+            if image_request and len(results) == 1:
+                photo_target = results[0]
+        if photo_target and photo_target.get("image_url"):
+            context["send_product_image"] = True
+            target_id = str(photo_target.get("_id", "")) or context.get("product_id")
+            if target_id:
+                context["product_id"] = target_id
+                context["last_products"] = [target_id] + [
+                    item for item in context.get("last_products", []) if item != target_id
+                ]
+            name = photo_target.get("name", "this product")
+            reply = (
+                f"{name} എന്ന ഉൽപ്പന്നത്തിന്റെ ഫോട്ടോ അയക്കാം 😊"
+                if in_malayalam else f"Sure 😊 I'll send you the photo of {name} now."
+            )
+            return reply, "automated"
         if results:
             return _product_list(results, "Here are the closest catalogue matches:") + "\nPlease tell me which one you mean, and I'll check its details.", "automated"
         return "Could you share the product name or post link so I can find the right item? 😊", "automated"
