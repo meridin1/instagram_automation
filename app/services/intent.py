@@ -115,11 +115,22 @@ _CATEGORY_ALIASES = {
     "ജീൻസ്": "jeans", "ജീൻസിന്റെ": "jeans",
     "ഷർട്ട്": "shirt", "ഷർട്ടിന്റെ": "shirt",
 }
+_ENGLISH_COLORS = (
+    "black", "white", "red", "blue", "green", "pink", "yellow", "brown", "beige",
+    "maroon", "purple", "grey", "gray", "orange", "navy", "cream", "lavender", "peach",
+)
+_MALAYALAM_COLORS = {
+    "കറുത്ത": "black", "കറുപ്പ്": "black", "ബ്ലാക്ക്": "black",
+    "വെള്ള": "white", "വെളുത്ത": "white", "വൈറ്റ്": "white",
+    "ഗ്രേ": "gray", "ചാരനിറം": "gray",
+}
+_CATALOGUE_MODIFIER = "|".join((*_ENGLISH_COLORS, *_MALAYALAM_COLORS, "baggy", "ബാഗി"))
+_CATALOGUE_ITEM = rf"(?:(?:{_CATALOGUE_MODIFIER})\s+){{0,3}}(?:{_CATEGORY.pattern})"
 _CATALOGUE_AVAILABILITY = re.compile(
-    rf"(?:(?:do you (?:have|sell|carry|stock)\s+(?:any\s+)?(?:baggy\s+)?(?:{_CATEGORY.pattern}))"
+    rf"(?:do you (?:have|sell|carry|stock)\s+(?:any\s+)?{_CATALOGUE_ITEM}(?:\s+in stock)?)"
     rf"|(?:(?:(?:ningal|നിങ്ങളുടെ കടയിൽ|നിങ്ങളുടെ ഷോപ്പിൽ|ചേട്ടാ|ചേച്ചി)[, ]+)?"
-    rf"(?:(?:baggy|ബാഗി|കറുത്ത|കറുപ്പ്|വെള്ള|വെളുത്ത)\s+)?(?:{_CATEGORY.pattern})"
-    r"\s+(?:vilk\w*|undo|undoo|ഉണ്ടോ|ലഭ്യമാണോ|കിട്ടുമോ)))"
+    rf"{_CATALOGUE_ITEM}\s+(?:ഇപ്പോൾ\s+)?(?:സ്റ്റോക്കിൽ\s*)?"
+    r"(?:vilk\w*|undo|undoo|ഉണ്ടോ|ലഭ്യമാണോ|കിട്ടുമോ|സ്റ്റോക്കിലുണ്ടോ|സ്റ്റോക്കിലാണോ))"
 )
 _MALAYALAM_BUDGET = re.compile(r"(?:₹\s*)?([\d,]+)(?:\s*രൂപ(?:യ്ക്ക്|യിൽ)?)?(?:[-–]ൽ)?\s+താഴെ")
 _MALAYALAM_CATALOGUE = re.compile(r"(?:എന്തൊക്കെ|ഏതൊക്കെ)\s+(?:ഡ്രസ്സുകൾ|ഡ്രസ്സുകളുണ്ട്|വസ്ത്രങ്ങൾ|വസ്ത്രങ്ങളുണ്ട്|തുണികൾ|പ്രോഡക്റ്റുകൾ|ഉൽപ്പന്നങ്ങൾ)")
@@ -158,15 +169,14 @@ _HUMAN_REQUEST = re.compile(
 def _extract_entities(text: str, product: dict | None = None) -> dict:
     lower = normalize(text)
     entities = {}
-    colors = ["black", "white", "red", "blue", "green", "pink", "yellow", "brown", "beige", "maroon", "purple", "grey", "gray", "orange", "navy", "cream", "lavender", "peach"]
-    found_colors = [c for c in colors if re.search(rf"\b{re.escape(c)}\b", lower)]
-    if found_colors:
-        entities["COLOR"] = found_colors[0]
-    else:
-        for forms, color in ((r"കറുത്ത|കറുപ്പ്", "black"), (r"വെള്ള|വെളുത്ത", "white")):
-            if re.search(rf"(?<!\w)(?:{forms})(?!\w)", lower):
-                entities["COLOR"] = color
-                break
+    color = next((value for value in _ENGLISH_COLORS if re.search(rf"\b{value}\b", lower)), None)
+    if not color:
+        color = next((
+            value for form, value in _MALAYALAM_COLORS.items()
+            if re.search(rf"(?<!\w){form}(?!\w)", lower)
+        ), None)
+    if color:
+        entities["COLOR"] = color
     category_match = _CATEGORY.search(lower)
     if category_match:
         category = category_match.group(0)
@@ -246,6 +256,7 @@ def is_product_photo_request(text: str) -> bool:
     return any(phrase in text for phrase in image_request_phrases) or bool(
         re.search(
             r"\b(?:photo|pic|image)\s+(?:send|snd|ay(?:ch|ach|kk|ak)\w*)\b"
+            r"|\b(?:send|show)(?:\s+me)?(?:\s+(?:a|the))?\s+(?:photo|picture|image|pic)\b"
             r"|(?:ചിത്രം|ഫോട്ടോ|പടം)\s+(?:ഒന്ന്\s+)?അയ(?:ക്ക|ച്ചു)", text
         )
     )
@@ -307,7 +318,7 @@ def _rule_intent(text: str) -> str:
         return "product_comparison"
     if any(x in t for x in ["what material", "which fabric", "what fabric", "fabric type", "cotton or", "is this cotton", "details of this", "product details", "lining undo", "lining undoo", "has lining", "have lining", "is it lined", "with lining", "ഫാബ്രിക്", "മെറ്റീരിയൽ", "ലൈനിംഗ്", "തുണി ഏതാണ്", "കോട്ടൺ ആണോ", "കോട്ടണാണോ"]):
         return "product_details"
-    if any(x in t for x in ["working hours", "business hours", "opening hours", "opening time", "closing time", "what time do you open", "what time do you close", "when do you open", "when do you close", "when are you open", "when are you closed", "are you open today", "shop timing", "store timing", "shop time", "shop timings", "store hours", "open time", "close time", "കട എപ്പോഴാണ് തുറക്കുന്നത്", "കട എപ്പോഴാ തുറക്കുന്നത്", "കട എപ്പോഴാണ് അടയ്ക്കുന്നത്", "shop eppo thurakkum"]) or re.search(r"(?:കട|ഷോപ്പ്)\s+(?:ഇന്ന്\s+)?(?:തുറക്ക|അടയ്ക്ക)", t):
+    if any(x in t for x in ["working hours", "business hours", "opening hours", "opening time", "closing time", "what time do you open", "what time do you close", "when do you open", "when do you close", "when are you open", "when are you closed", "are you open today", "shop timing", "store timing", "shop time", "shop timings", "store hours", "open time", "close time", "കട എപ്പോഴാണ് തുറക്കുന്നത്", "കട എപ്പോഴാ തുറക്കുന്നത്", "കട എപ്പോഴാണ് അടയ്ക്കുന്നത്", "shop eppo thurakkum"]) or re.search(r"(?:കട|ഷോപ്പ്)\s+(?:ഇന്ന്\s+)?(?:എപ്പോഴ(?:ാണ്|ാ)?\s+)?(?:തുറക്ക|അടയ്ക്ക)", t):
         return "business_hours_query"
     if any(x in t for x in ["location", "where are you", "evideya", "evide aanu", "shop evide", "കട എവിടെയാണ്", "കട എവിടെയാ", "ഷോപ്പ് എവിടെയാണ്", "കടയുടെ സ്ഥലം", "address"]):
         return "location_query"

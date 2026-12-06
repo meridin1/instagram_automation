@@ -400,7 +400,11 @@ async def build_response(
                 return (f"I couldn't find an exact match under ₹{price_ceiling:.0f}. These options are above that budget, so you can decide whether to consider them:\n" + _product_list(alternatives)), "automated"
 
         if catalogue_availability:
-            return "I couldn’t find any in-stock matches in the catalogue. Would you like to try another style?", "automated"
+            reply = (
+                "നിങ്ങൾ ചോദിച്ച ഇനം സ്റ്റോക്കിൽ കണ്ടെത്താനായില്ല. വേറൊരു നിറമോ മോഡലോ നോക്കട്ടേ?"
+                if in_malayalam else "I couldn’t find any in-stock matches in the catalogue. Would you like to try another style?"
+            )
+            return reply, "automated"
         if needs_outfit_preference:
             return outfit_question, "automated"
         return "I couldn't find a matching item in the catalogue. Would you like to try another product, colour or size? 😊", "automated"

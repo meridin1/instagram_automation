@@ -161,3 +161,37 @@ async def test_size_followup_uses_previous_search_and_filters_sold_out_variants(
     assert "Available in size M" in reply
     assert "Black Classic T-shirt — ₹899" in reply
     assert "Everyday" not in reply
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("message", "expected", "excluded"), [
+    ("ഗ്രേ ബാഗി ജീൻസ് ഇപ്പോൾ സ്റ്റോക്കിൽ ഉണ്ടോ?", "സ്റ്റോക്കിൽ കണ്ടെത്താനായില്ല", "Indigo Baggy Jeans"),
+    ("കറുത്ത ഷർട്ട് M സൈസിൽ ഉണ്ടോ?", "Black Oxford Shirt", "Indigo Baggy Jeans"),
+    ("ബ്ലാക്ക് ബാഗി ജീൻസ് waist size 32 ഉണ്ടോ?", "Black Baggy Jeans", "Indigo Baggy Jeans"),
+    ("വെള്ള ടി-ഷർട്ട് കിട്ടുമോ?", "White Classic T-shirt", "Indigo Baggy Jeans"),
+])
+async def test_live_malayalam_stock_replies_use_the_requested_item(monkeypatch, message, expected, excluded):
+    from app.services.intent_router import route_intent
+    from app.services.semantic_search_service import _passes_filters
+
+    previous = {"name": "Indigo Baggy Jeans", "colors": ["Blue"], "sizes": ["32"], "stock": True, "quantity": 2}
+    products = [
+        previous,
+        {"name": "Grey Baggy Jeans", "colors": ["Grey"], "sizes": ["32"], "stock": True, "quantity": 0},
+        {"name": "Black Baggy Jeans", "colors": ["Black"], "sizes": ["32"], "stock": True, "quantity": 2},
+        {"name": "Black Oxford Shirt", "colors": ["Black"], "sizes": ["M"], "stock": True, "quantity": 2},
+        {"name": "White Classic T-shirt", "colors": ["White"], "sizes": ["M"], "stock": True, "quantity": 2},
+    ]
+
+    async def search(client_id, query, entities, **kwargs):
+        return [product for product in products if _passes_filters(product, entities)]
+
+    monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(response_service, "automation_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(response_service, "search_products", search)
+    intent = await route_intent(message, previous, {}, False)
+    reply, status = await response_service.build_response("shop", intent, previous, message)
+
+    assert status == "automated"
+    assert expected in reply
+    assert excluded not in reply
