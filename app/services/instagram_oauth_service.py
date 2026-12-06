@@ -99,21 +99,55 @@ def _permissions(value) -> set[str]:
     return set()
 
 
+def _log_oauth_rejection(response: httpx.Response, operation: str) -> None:
+    try:
+        payload = response.json()
+    except ValueError:
+        payload = {}
+    if not isinstance(payload, dict):
+        payload = {}
+    error = payload.get("error")
+    if not isinstance(error, dict):
+        error = payload
+
+    # Meta sometimes echoes request data. Log only numeric codes and fixed labels.
+    code = error.get("code")
+    subcode = error.get("error_subcode")
+    message = error.get("message") or error.get("error_message")
+    message = message.casefold() if isinstance(message, str) else ""
+    reason = "unclassified"
+    for phrase, label in (
+        ("client secret", "client_secret"),
+        ("client_secret", "client_secret"),
+        ("grant type", "grant_type"),
+        ("grant_type", "grant_type"),
+        ("redirect_uri", "redirect_uri"),
+        ("permission", "permissions"),
+        ("expired", "expired"),
+        ("access token", "access_token"),
+    ):
+        if phrase in message:
+            reason = label
+            break
+    logger.warning(
+        "Instagram OAuth request failed: operation=%s status=%s meta_code=%s meta_subcode=%s reason=%s",
+        operation,
+        response.status_code,
+        code if type(code) is int else None,
+        subcode if type(subcode) is int else None,
+        reason,
+    )
+
+
 async def _request_json(client: httpx.AsyncClient, method: str, url: str, operation: str, **kwargs) -> dict:
     try:
         response = await client.request(method, url, **kwargs)
-    except httpx.RequestError as exc:
+    except httpx.RequestError:
         logger.warning("Instagram OAuth network error: operation=%s", operation)
-        raise HTTPException(502, f"Could not connect to Instagram during {operation}.") from exc
+        raise HTTPException(502, f"Could not connect to Instagram during {operation}.") from None
 
     if response.is_error:
-        # Do not return Meta response bodies; OAuth errors can echo sensitive
-        # request data in some environments.
-        logger.warning(
-            "Instagram OAuth request failed: operation=%s status=%s",
-            operation,
-            response.status_code,
-        )
+        _log_oauth_rejection(response, operation)
         raise HTTPException(502, f"Instagram {operation} failed (HTTP {response.status_code}).")
 
     try:
@@ -121,6 +155,7 @@ async def _request_json(client: httpx.AsyncClient, method: str, url: str, operat
     except ValueError as exc:
         raise HTTPException(502, f"Instagram returned invalid JSON during {operation}.") from exc
     if not isinstance(result, dict) or result.get("error"):
+        _log_oauth_rejection(response, operation)
         raise HTTPException(502, f"Instagram rejected the {operation} request.")
     return result
 
