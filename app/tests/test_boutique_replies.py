@@ -195,3 +195,21 @@ async def test_live_malayalam_stock_replies_use_the_requested_item(monkeypatch, 
     assert status == "automated"
     assert expected in reply
     assert excluded not in reply
+
+
+@pytest.mark.asyncio
+async def test_outfit_request_with_catalogue_word_asks_about_style(monkeypatch):
+    from unittest.mock import Mock
+
+    monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(response_service, "automation_settings", AsyncMock(return_value={"llm_enabled": True}))
+    monkeypatch.setattr(response_service, "search_products", AsyncMock(return_value=[]))
+    database = Mock()
+    monkeypatch.setattr(response_service, "db", database)
+    message = "Can you suggest a casual outfit from your catalogue?"
+
+    reply, status = await response_service.build_response("shop", detect(message), None, message)
+
+    assert status == "automated"
+    assert "What type of outfit would you prefer" in reply
+    database.assert_not_called()

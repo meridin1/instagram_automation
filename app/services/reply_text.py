@@ -269,6 +269,11 @@ _TEXT = {
         'അതെ 😊 {name} {price} വിലയ്ക്ക് ലഭ്യമാണ്.',
         'Athe 😊 {name} {price}-inu stock-il undu.',
     ),
+    "out_of_stock_label": (
+        "out of stock",
+        "സ്റ്റോക്കില്ല",
+        "stock illa",
+    ),
     "item_out_of_stock": (
         'Sorry, {name} is currently out of stock.',
         '{name} ഇപ്പോൾ സ്റ്റോക്കിൽ ഇല്ല.',
@@ -335,7 +340,7 @@ _TEXT = {
         'Payment cheyyaanulla options: {value}',
     ),
     "catalogue_heading": (
-        'Here are some products available in our store 😊',
+        'Here are some products from our catalogue 😊',
         'ഞങ്ങളുടെ കടയിലെ ചില ഉൽപ്പന്നങ്ങൾ 😊',
         'Njangalude shopile chila products 😊',
     ),
