@@ -1,7 +1,8 @@
 import re
 
 from app.database.mongo import db
-from app.services.customer_language import customer_language, handoff_notice
+from app.services.customer_language import customer_language, handoff_notice, matches_reply_language
+from app.services.reply_text import reply_text
 from app.services.intent import IntentResult, is_broad_catalogue_query, is_catalogue_availability_query, is_product_photo_request
 from app.services.semantic_search_service import _passes_filters, in_stock_for_size, search_products
 from app.core.config import settings as app_settings
@@ -21,17 +22,17 @@ async def automation_settings(client_id: str):
     }
 
 
-def _display_price(product: dict) -> str:
+def _display_price(product: dict, language: str) -> str:
     sale = product.get("sale_price")
     if sale is not None:
-        return f"₹{sale:.0f} (was ₹{product.get('price', 0):.0f})"
+        return reply_text(language, "sale_price", sale=sale, price=product.get("price", 0))
     return f"₹{product.get('price', 0):.0f}"
 
 
-def _product_list(results: list[dict], heading="Here are some matching products:"):
+def _product_list(results: list[dict], heading: str, language: str) -> str:
     lines = [heading]
     for product in results:
-        lines.append(f"• {product.get('name', '')} — {_display_price(product)}")
+        lines.append(f"• {product.get('name', '')} — {_display_price(product, language)}")
         if product.get("product_url"):
             lines.append(f"  {product['product_url']}")
     return "\n".join(lines)
@@ -79,7 +80,19 @@ async def build_response(
 ):
     visual_candidates = visual_candidates or []
     visual_filtered_candidates = visual_filtered_candidates or []
-    context = context or {}
+    context = {} if context is None else context
+    attachment = original_text.startswith("[instagram_attachment:")
+    automation = {} if attachment else await automation_settings(client_id)
+    language = customer_language(
+        original_text, automation.get("language", "English"), context.get("language"),
+    )
+    context["language"] = language
+
+    def tr(key: str, **values) -> str:
+        return reply_text(language, key, **values)
+
+    def product_list(items: list[dict], heading: str | None = None) -> str:
+        return _product_list(items, heading or tr("matching_products"), language)
 
     def visual_target(items: list[dict]):
         if not items:
@@ -102,17 +115,20 @@ async def build_response(
     )
     affirmative_photo_replies = {
         "yes", "yes please", "yeah", "yep", "sure", "okay", "ok",
-        "venam", "ayakku", "ayakuo", "send cheyyu",
+        "venam", "ayakku", "ayakuo", "send cheyyu", "വേണം", "അതെ", "അയക്കൂ", "അയച്ചോളൂ",
     }
     if (
         (original_text or "").strip().casefold().strip(" .!?") in affirmative_photo_replies
-        and "would you like to see a photo" in str(last_shop_message.get("text", "")).casefold()
+        and any(
+            reply_text(candidate, "offer_photo").casefold() in str(last_shop_message.get("text", "")).casefold()
+            for candidate in ("English", "Malayalam", "Manglish")
+        )
         and product
         and product.get("image_url")
     ):
         context["send_product_image"] = True
         context["product_id"] = str(product.get("_id", "")) or context.get("product_id")
-        return f"Sure 😊 Here's the photo of {product.get('name', 'this product')}.", "automated"
+        return tr("photo_sent", name=product.get("name", "this product")), "automated"
 
     # Attachment-only messages can now be matched against indexed catalogue images.
     # If no confident visual match exists, ask for clarification rather than guessing.
@@ -122,47 +138,31 @@ async def build_response(
             context["product_id"] = str(target.get("_id", "")) or context.get("product_id")
             context["last_products"] = [str(target.get("_id", ""))] + [x for x in context.get("last_products", []) if x != str(target.get("_id", ""))]
             return (
-                f"This looks closest to {target.get('name', 'this catalogue item')} "
-                f"({_display_price(target)}). Is this the design you mean? 😊"
+                tr("closest_photo_item", name=target.get("name", "this catalogue item"), price=_display_price(target, language))
                 + (f"\n{target['product_url']}" if target.get("product_url") else ""),
                 "automated",
             )
         if visual_candidates:
-            return _product_list(visual_candidates[:3], "These are the closest catalogue image matches:") + "\nWhich design do you mean? 😊", "automated"
-        return "I received your photo 😊 I couldn't confidently match it to the catalogue. Could you send the product name or post link?", "automated"
+            return product_list(visual_candidates[:3], tr("closest_photo_matches")) + "\n" + tr("choose_design"), "automated"
+        return tr("photo_unmatched"), "automated"
     if original_text == "[instagram_attachment:audio]":
-        return "I received your voice message 😊 I can’t transcribe voice notes yet. Could you type your question here?", "automated"
+        return tr("voice"), "automated"
     if original_text == "[instagram_attachment:video]":
-        return "I received your video 😊 Could you share the product name or post link so I can help with the correct details?", "automated"
+        return tr("video"), "automated"
     if original_text == "[instagram_attachment:other]":
-        return "I received your attachment 😊 Could you type your question or share the product name?", "automated"
+        return tr("attachment"), "automated"
 
     settings = await business_settings(client_id)
-    automation = await automation_settings(client_id)
-    language = customer_language(original_text, automation.get("language", "English"))
-    in_malayalam = language == "Malayalam"
     question = original_text.casefold()
     wants_outfit_advice = bool(re.search(r"\b(?:suggest|recommend)\b[^?.!]*\boutfits?\b", question))
     needs_outfit_preference = wants_outfit_advice and not any(
         intent.entities.get(key) for key in ("CATEGORY", "PRODUCT")
     )
-    outfit_question = "What type of outfit would you prefer, for example a dress or a shirt and trousers?"
+    outfit_question = tr("outfit_question")
 
-    async def catalogue_reply(items: list[dict]) -> str:
-        heading = "നിങ്ങൾ ചോദിച്ചതിന് യോജിക്കുന്ന ചില ഉൽപ്പന്നങ്ങൾ:" if in_malayalam else "Here are some matching products:"
-        fallback = outfit_question if needs_outfit_preference else _product_list(items, heading)
+    async def grounded_reply(facts: list[dict], fallback: str) -> str:
         if not automation.get("llm_enabled", False):
             return fallback
-        facts = [
-            {
-                "name": item.get("name", ""),
-                "listed_price": _display_price(item),
-                "listed_sizes": item.get("sizes") or [],
-                "listed_colours": item.get("colors") or [],
-                "in_stock": bool(item.get("stock") and (item.get("quantity") or 0) > 0),
-            }
-            for item in items[:3]
-        ]
         from app.services.response_generation_service import generate_grounded_reply
         try:
             generated = await generate_grounded_reply(
@@ -171,7 +171,27 @@ async def build_response(
             )
         except Exception:
             return fallback
-        return generated or fallback
+        return generated if matches_reply_language(generated, language) else fallback
+
+    async def catalogue_reply(items: list[dict]) -> str:
+        fallback = outfit_question if needs_outfit_preference else product_list(items)
+        facts = [
+            {
+                "name": item.get("name", ""),
+                "listed_price": _display_price(item, language),
+                "listed_sizes": item.get("sizes") or [],
+                "listed_colours": item.get("colors") or [],
+                "in_stock": bool(item.get("stock") and (item.get("quantity") or 0) > 0),
+            }
+            for item in items[:3]
+        ]
+        return await grounded_reply(facts, fallback)
+
+    async def shop_guidance(kind: str, value: str) -> str:
+        fallback = tr(kind, value=value)
+        if language == "English" or matches_reply_language(value, language):
+            return fallback
+        return await grounded_reply([{"content": value}], fallback)
 
     requested_detail = None
     if intent.intent == "product_details":
@@ -184,15 +204,15 @@ async def build_response(
     business_hours = str(settings.get("business_hours", "") or "").strip()
 
     if has_image and visual_candidates and intent.intent == "unknown":
-        return _product_list(visual_candidates[:3], "I found these visually similar catalogue designs:") + "\nWhich one do you mean? 😊", "automated"
+        return product_list(visual_candidates[:3], tr("similar_designs")) + "\n" + tr("which_one"), "automated"
 
     # Tier 3: ask a concise clarification instead of executing a low-confidence guess.
     if intent.clarification_required and not (has_image and visual_filtered_candidates):
         if intent.entities.get("CATEGORY"):
-            return "Are you looking for available styles, a particular size, or the price of a specific item?", "automated"
+            return tr("clarify_category"), "automated"
         if intent.needs_context or intent.entities.get("PRODUCT"):
-            return "Which item should I check? You can send its name, a photo, or the post link.", "automated"
-        return "Could you explain what you’re looking for? I can help with styles, sizes, prices, or delivery.", "automated"
+            return tr("clarify_item"), "automated"
+        return tr("clarify_goal"), "automated"
 
     # Tenant-scoped RAG: retrieve merchant FAQs/policies separately from structured catalogue facts.
     knowledge_intents = {"delivery_query", "delivery_time_query", "return_policy_query", "exchange_policy_query",
@@ -203,15 +223,11 @@ async def build_response(
             docs = await retrieve_knowledge(client_id, original_text, limit=3)
             # Conservative relevance gate prevents unrelated FAQ text from becoming an answer.
             if docs and float(docs[0].get("retrieval_score", 0)) >= 0.34:
-                automation_cfg = await automation_settings(client_id)
-                facts = [{"title": d["title"], "content": d["content"], "category": d.get("category", "faq")} for d in docs[:3]]
-                generated = None
-                if automation_cfg.get("llm_enabled", False):
-                    from app.services.response_generation_service import generate_grounded_reply
-                    generated = await generate_grounded_reply(client_id, original_text, facts,
-                        tone=automation_cfg.get("tone", "Friendly"), language=language)
-                # If generation is disabled/unavailable, use the saved source text directly.
-                answer = generated or docs[0]["content"]
+                facts = [
+                    {"title": doc["title"], "content": doc["content"], "category": doc.get("category", "faq")}
+                    for doc in docs[:3]
+                ]
+                answer = await grounded_reply(facts, tr("saved_info", value=docs[0]["content"]))
                 if answer and len(answer) <= 1500:
                     return answer, "automated"
         except Exception:
@@ -219,53 +235,39 @@ async def build_response(
             pass
 
     if intent.intent == "store_intro":
-        return "I’m the shop’s assistant. I can help you find products and check prices, sizes, colours, and availability. What are you looking for?", "automated"
+        return tr("store_intro"), "automated"
     if intent.intent == "greeting":
-        greeting = "നമസ്കാരം 😊 എന്താണ് അന്വേഷിക്കുന്നത്?" if in_malayalam else "Hi 😊 How can I help you today?"
-        return greeting, "automated"
+        return tr("greeting"), "automated"
     if intent.intent == "thanks":
-        thanks = "സന്തോഷം 😊 വേറെ എന്തെങ്കിലും അറിയണമെങ്കിൽ ചോദിക്കാം." if in_malayalam else "You're welcome 😊"
-        return thanks, "automated"
+        return tr("thanks"), "automated"
     if intent.intent == "goodbye":
-        return "Thank you for messaging us 😊 Have a lovely day!", "automated"
+        return tr("goodbye"), "automated"
     if intent.intent == "human_handoff":
         return handoff_notice(language, "I’ll connect you with the shop team. They’ll reply here.")
     if intent.intent == "location_query":
-        return location or "The shop location hasn’t been added yet. You can ask our team to confirm it.", "automated"
+        return (tr("shop_location", value=location) if location else tr("location_missing")), "automated"
     if intent.intent == "delivery_query":
         if delivery:
-            return delivery, "automated"
-        missing_delivery = (
-            "ആ സ്ഥലത്തേക്ക് ഡെലിവറി ഉണ്ടോ എന്ന് ഇപ്പോൾ ഉറപ്പാക്കാൻ കഴിയുന്നില്ല."
-            if in_malayalam else "Please message us for delivery details."
-        )
-        return missing_delivery, "automated"
+            return await shop_guidance("delivery_info", delivery), "automated"
+        return tr("delivery_missing"), "automated"
     if intent.intent == "delivery_time_query":
         delivery_time = settings.get("delivery_time", "") or settings.get("estimated_delivery", "")
         if delivery_time:
-            estimate = (
-                f"ഡെലിവറിക്ക് സാധാരണ എടുക്കുന്ന സമയം: {delivery_time}. 😊"
-                if in_malayalam else f"Our listed delivery estimate is {delivery_time}. 😊"
-            )
-            return estimate, "automated"
-        return "I don’t have a confirmed delivery estimate. You can ask our team to check it for your area.", "automated"
+            return tr("delivery_estimate", value=delivery_time), "automated"
+        return tr("delivery_estimate_missing"), "automated"
     if intent.intent == "business_hours_query":
         if business_hours:
             # Common shorthand entered in dashboards: 9-9 means 9 AM to 9 PM.
             if business_hours.lower().replace(" ", "") in {"9-9", "9–9", "9to9"}:
                 business_hours = "9 AM to 9 PM"
-            hours = (
-                f"കടയുടെ പ്രവർത്തന സമയം: {business_hours}. 😊"
-                if in_malayalam else f"Our working hours are {business_hours}. 😊"
-            )
-            return hours, "automated"
-        return "Our working hours haven't been added here yet. Please message the shop directly and the team will confirm. 😊", "automated"
+            return tr("hours", value=business_hours), "automated"
+        return tr("hours_missing"), "automated"
 
     if intent.intent in {"return_request", "exchange_request", "return_policy_query", "exchange_policy_query"}:
         policy_key = "return_policy" if intent.intent in {"return_request", "return_policy_query"} else "exchange_policy"
         policy = str(settings.get(policy_key, "") or "").strip()
         if policy and intent.intent in {"return_policy_query", "exchange_policy_query"}:
-            return policy, "automated"
+            return await shop_guidance("shop_policy", policy), "automated"
         return handoff_notice(language, "I'll connect you with our team so they can help with the return/exchange request and confirm the applicable policy. 😊")
     if intent.intent in {"purchase_interest", "order_request", "cancel_order", "order_status", "complaint", "delivery_issue"}:
         if intent.intent in {"purchase_interest", "order_request"}:
@@ -282,11 +284,7 @@ async def build_response(
     if intent.intent == "payment_query":
         methods = settings.get("payment_methods", "") or settings.get("payment_info", "")
         if methods:
-            options = (
-                f"പണം അടയ്ക്കാനുള്ള മാർഗങ്ങൾ: {methods}"
-                if in_malayalam else f"Our listed payment options are: {methods}"
-            )
-            return options, "automated"
+            return tr("payment_options", value=methods), "automated"
         return handoff_notice(language, "I'll connect you with our team to confirm the available payment methods. 😊")
     if intent.intent == "discount_inquiry":
         return handoff_notice(language, "I'll connect you with our team to confirm any current offers or discounts. 😊")
@@ -297,9 +295,9 @@ async def build_response(
         if image_request and product and product.get("image_url") and _passes_filters(product, intent.entities):
             photo_target = product
         if not photo_target and has_image and not visual_candidates:
-            return "I couldn't confidently match the photo to a catalogue item. Could you share a clearer photo or the product/post link? 😊", "automated"
+            return tr("clearer_photo"), "automated"
         if not photo_target and has_image and visual_candidates and not visual_filtered_candidates:
-            return _product_list(visual_candidates[:3], "These are the closest visual matches, but they don't match every detail in your message:") + "\nWhich one should I check? 😊", "automated"
+            return product_list(visual_candidates[:3], tr("visual_details_mismatch")) + "\n" + tr("which_to_check"), "automated"
         results = []
         if not photo_target:
             results = visual_filtered_candidates if has_image else await search_products(client_id, original_text, intent.entities, limit=3)
@@ -314,14 +312,10 @@ async def build_response(
                     item for item in context.get("last_products", []) if item != target_id
                 ]
             name = photo_target.get("name", "this product")
-            reply = (
-                f"{name} എന്ന ഉൽപ്പന്നത്തിന്റെ ഫോട്ടോ അയക്കാം 😊"
-                if in_malayalam else f"Sure 😊 I'll send you the photo of {name} now."
-            )
-            return reply, "automated"
+            return tr("photo_sending", name=name), "automated"
         if results:
-            return _product_list(results, "Here are the closest catalogue matches:") + "\nPlease tell me which one you mean, and I'll check its details.", "automated"
-        return "Could you share the product name or post link so I can find the right item? 😊", "automated"
+            return product_list(results, tr("closest_catalogue")) + "\n" + tr("ask_choice"), "automated"
+        return tr("ask_name"), "automated"
 
     catalogue_availability = (
         intent.intent == "product_availability" and not has_image
@@ -339,8 +333,8 @@ async def build_response(
                 context["reply_product_ids"] = [str(item["_id"]) for item in matches if item.get("_id")]
                 if len(matches) == 1 and matches[0].get("_id"):
                     context["product_id"] = str(matches[0]["_id"])
-                return _product_list(matches, f"Available in size {size}:"), "automated"
-            return f"I couldn’t find an in-stock match in size {size}. Would you like me to check another size?", "automated"
+                return product_list(matches, tr("size_heading", size=size)), "automated"
+            return tr("size_no_match", size=size), "automated"
 
     if intent.intent == "product_search" or catalogue_availability:
         if needs_outfit_preference and not (automation.get("llm_enabled") or has_image):
@@ -352,16 +346,12 @@ async def build_response(
             all_products = [item async for item in cursor]
             if all_products:
                 context["reply_product_ids"] = [str(item.get("_id")) for item in all_products[:3] if item.get("_id")]
-                heading = (
-                    "ഞങ്ങളുടെ കടയിലെ ചില ഉൽപ്പന്നങ്ങൾ 😊"
-                    if in_malayalam else "Here are some products available in our store 😊"
-                )
-                return _product_list(all_products, heading), "automated"
-            return "We're updating our catalogue at the moment 😊 Please tell me what type of clothing you're looking for, and I'll check for you.", "automated"
+                return product_list(all_products, tr("catalogue_heading")), "automated"
+            return tr("catalogue_empty"), "automated"
         if has_image and not visual_candidates:
-            return "I couldn't confidently match the photo to a catalogue item. Could you share a clearer photo or the product/post link? 😊", "automated"
+            return tr("clearer_photo"), "automated"
         if has_image and visual_candidates and not visual_filtered_candidates:
-            return _product_list(visual_candidates[:3], "These are the closest visual matches:") + "\nWould you like details about one of these? 😊", "automated"
+            return product_list(visual_candidates[:3], tr("closest_visual")) + "\n" + tr("want_details"), "automated"
         is_more = any(x in (original_text or "").casefold() for x in ["show more", "more products", "more designs", "see more", "next page", "vere items", "kurach koodi", "more options"])
         if is_more and context.get("last_search_query"):
             search_query = context.get("last_search_query", original_text)
@@ -385,7 +375,7 @@ async def build_response(
             return await catalogue_reply(results), "automated"
         if is_more:
             context["last_search_offset"] = 0
-            return "That's all the matching products I found for those filters 😊 Would you like to change the colour, size or budget?", "automated"
+            return tr("end_of_results"), "automated"
         # Explicitly relax only the budget constraint when no exact result exists; never silently change filters.
         max_price = search_entities.get("MAX_PRICE", search_entities.get("PRICE"))
         if max_price is not None and not has_image:
@@ -397,35 +387,31 @@ async def build_response(
                 context["last_search_query"] = search_query
                 context["last_search_entities"] = relaxed
                 context["last_search_offset"] = len(alternatives)
-                return (f"I couldn't find an exact match under ₹{price_ceiling:.0f}. These options are above that budget, so you can decide whether to consider them:\n" + _product_list(alternatives)), "automated"
+                return (tr("budget_alternatives", price=price_ceiling) + "\n" + product_list(alternatives)), "automated"
 
         if catalogue_availability:
-            reply = (
-                "നിങ്ങൾ ചോദിച്ച ഇനം സ്റ്റോക്കിൽ കണ്ടെത്താനായില്ല. വേറൊരു നിറമോ മോഡലോ നോക്കട്ടേ?"
-                if in_malayalam else "I couldn’t find any in-stock matches in the catalogue. Would you like to try another style?"
-            )
-            return reply, "automated"
+            return tr("no_stock"), "automated"
         if needs_outfit_preference:
             return outfit_question, "automated"
-        return "I couldn't find a matching item in the catalogue. Would you like to try another product, colour or size? 😊", "automated"
+        return tr("unmatched_items"), "automated"
 
     if requested_detail or intent.intent in {"product_price", "product_availability", "product_size", "product_color", "product_link", "product_alternatives"}:
         # With an image, do not silently fall back to an unrelated lexical match.
         # The visual candidate set must establish the design before quoting its data.
         if has_image and not visual_candidates and intent.entities.get("COLOR"):
             requested_color = str(intent.entities.get("COLOR")).strip()
-            return f"I couldn't confidently match the photo to a catalogue design, so I can't confirm whether this style comes in {requested_color}. Could you share a clearer photo or the product/post link? 😊", "automated"
+            return tr("visual_color_unknown", color=requested_color), "automated"
         if has_image and not visual_candidates:
-            return "I couldn't confidently match the photo to a catalogue design, so I don't want to guess its price or availability. Could you share a clearer photo or the product/post link? 😊", "automated"
+            return tr("visual_unconfirmed"), "automated"
         # For image + text, visual candidates establish the style first; explicit
         # text attributes (for example COLOR=blue) filter those candidates.
         if has_image and intent.entities.get("COLOR") and not visual_filtered_candidates and visual_candidates:
             requested_color = str(intent.entities.get("COLOR")).strip()
-            return f"I couldn't find this same or a visually similar design in {requested_color} right now. Would you like to see the closest available designs? 😊", "automated"
+            return tr("visual_color_missing", color=requested_color), "automated"
         if has_image and not visual_filtered_candidates and visual_candidates and any(
             intent.entities.get(key) is not None for key in ("SIZE", "PRICE", "MIN_PRICE", "MAX_PRICE")
         ):
-            return "I found visually similar designs, but none matched all the size/budget details you mentioned. Would you like to see the closest designs instead? 😊", "automated"
+            return tr("visual_size_or_budget"), "automated"
 
         # An explicitly named new category (e.g. "shirt undo?" after discussing jeans)
         # overrides the old conversation product. Never answer about the previous item.
@@ -435,7 +421,7 @@ async def build_response(
         if target and not has_image and not _passes_filters(target, identity_filters):
             target = None
         if not target and has_image and visual_filtered_candidates:
-            return _product_list(visual_filtered_candidates[:3], "These are the closest matching designs:") + "\nWhich one should I check? 😊", "automated"
+            return product_list(visual_filtered_candidates[:3], tr("closest_designs")) + "\n" + tr("which_to_check"), "automated"
         if not target:
             results = await search_products(
                 client_id,
@@ -450,10 +436,10 @@ async def build_response(
             elif len(results) > 1:
                 context["reply_product_ids"] = [str(item.get("_id")) for item in results[:3] if item.get("_id")]
                 context["last_products"] = context["reply_product_ids"] + [x for x in context.get("last_products", []) if x not in context["reply_product_ids"]][:2]
-                return _product_list(results), "automated"
+                return product_list(results), "automated"
 
         if not target:
-            return "I couldn't find a matching product in the catalogue. Could you share the product name or post link? 😊", "automated"
+            return tr("unmatched_name"), "automated"
 
         name = target.get("name", "This product")
         # Persist the resolved catalogue item for short follow-up messages.
@@ -462,49 +448,51 @@ async def build_response(
             context["product_id"] = target_id
             context["last_products"] = [target_id] + [x for x in context.get("last_products", []) if x != target_id][:4]
         if requested_detail:
+            detail = tr(requested_detail)
             value = target.get(requested_detail)
             if value is None:
                 attributes = target.get("attributes") or {}
                 if isinstance(attributes, dict):
                     value = attributes.get(requested_detail)
             if isinstance(value, str) and value.strip():
-                return f"Listed {requested_detail} for {name}: {value.strip()}.", "automated"
+                return tr("detail_known", detail=detail, name=name, value=value.strip()), "automated"
             if requested_detail == "lining" and isinstance(value, bool):
-                return (f"{name} has lining." if value else f"{name} has no lining."), "automated"
-            return f"The catalogue doesn’t specify the {requested_detail} for {name}. You can ask our team to confirm it.", "automated"
+                return (tr("lining_yes", name=name) if value else tr("lining_no", name=name)), "automated"
+            return tr("detail_missing", detail=detail, name=name), "automated"
         if intent.intent == "product_price":
-            return f"{name} is {_display_price(target)}.", "automated"
+            return tr("product_price", name=name, price=_display_price(target, language)), "automated"
         if intent.intent in {"product_availability", "product_size"}:
             available = bool(target.get("stock")) and int(target.get("quantity", 0)) > 0
             size = intent.entities.get("SIZE")
             if size:
                 listed = in_stock_for_size(target, str(size), str(intent.entities.get("COLOR") or ""))
-                return (f"Yes 😊 {size.upper()} is available for {name}." if listed else f"Sorry, {size.upper()} is not listed as available for {name}.", "automated")
+                return (tr("size_available", size=size.upper(), name=name) if listed else tr("size_unavailable", size=size.upper(), name=name), "automated")
             if intent.intent == "product_size" and not target.get("sizes"):
-                return f"The catalogue doesn't list sizes for {name}.", "automated"
+                return tr("sizes_unknown", name=name), "automated"
             if available:
                 details = []
                 if target.get("sizes"):
-                    details.append("sizes: " + ", ".join(str(x) for x in target.get("sizes", [])))
+                    details.append(tr("sizes_label", value=", ".join(str(x) for x in target["sizes"])))
                 if target.get("colors"):
-                    details.append("colours: " + ", ".join(str(x) for x in target.get("colors", [])))
-                suffix = (" Available " + "; ".join(details) + ".") if details else ""
-                return (f"Yes 😊 {name} is available for {_display_price(target)}.{suffix} Would you like to see a photo?", "automated")
-            return (f"Sorry, {name} is currently out of stock.", "automated")
+                    details.append(tr("colors_label", value=", ".join(str(x) for x in target["colors"])))
+                suffix = (" " + "; ".join(details) + ".") if details else ""
+                availability = tr("item_in_stock", name=name, price=_display_price(target, language))
+                return f"{availability}{suffix} {tr('offer_photo')}", "automated"
+            return (tr("item_out_of_stock", name=name), "automated")
         if intent.intent == "product_color":
             colors = target.get("colors", [])
             requested_color = str(intent.entities.get("COLOR", "")).strip()
             if has_image and requested_color:
                 has_requested_color = requested_color.lower() in [str(c).lower() for c in colors]
                 if has_requested_color:
-                    return f"Yes 😊 A visually similar design, {name}, is listed in {requested_color}. {_display_price(target)}.", "automated"
+                    return tr("visual_color_listed", name=name, color=requested_color, price=_display_price(target, language)), "automated"
                 if colors:
-                    return f"I couldn't confirm {name} in {requested_color}. Listed colours are: {', '.join(colors)}.", "automated"
-                return f"I don't have colour information listed for {name}.", "automated"
-            return (f"Available colours for {name}: {', '.join(colors)}." if colors else f"I don't have colour information listed for {name}."), "automated"
+                    return tr("visual_color_alternatives", name=name, color=requested_color, colors=', '.join(colors)), "automated"
+                return tr("colors_unknown", name=name), "automated"
+            return (tr("available_colors", name=name, colors=', '.join(colors)) if colors else tr("colors_unknown", name=name)), "automated"
         if intent.intent == "product_link":
             link = target.get("product_url", "")
-            return (f"Sure 😊 Here is the link for {name}: {link}" if link else f"I don't have a product link listed for {name}.", "automated")
+            return (tr("product_link", name=name, link=link) if link else tr("link_missing", name=name), "automated")
         if intent.intent == "product_alternatives":
             results = await search_products(
                 client_id,
@@ -513,8 +501,8 @@ async def build_response(
                 limit=3,
                 exclude_product_id=target_id or None,
             )
-            return (_product_list(results, "Here are some other designs:"), "automated") if results else ("I couldn't find another matching design in the catalogue.", "automated")
+            return (product_list(results, tr("other_designs")), "automated") if results else (tr("no_other_designs"), "automated")
 
     if automation.get("human_handoff_on_unknown", True):
         return handoff_notice(language, "I'm not fully sure about that. I'll connect you with our team so you get the correct answer.")
-    return "I'm not fully sure about that. Please send the product name or post.", "automated"
+    return tr("unknown"), "automated"

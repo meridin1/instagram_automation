@@ -309,7 +309,6 @@ async def _process_inbound_unlocked(
     context["last_intent"] = intent.intent
     context["last_entities"] = intent.entities
     context["last_customer_message"] = text[:500]
-    context["language"] = "Manglish" if intent.source in {"llm", "tier2_llm"} and intent.entities.get("language") == "Manglish" else context.get("language")
     if product:
         context["last_products"] = [str(product["_id"])] + [x for x in context.get("last_products", []) if x != str(product["_id"])][:4]
 

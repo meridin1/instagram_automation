@@ -8,15 +8,15 @@ from app.services.intent import detect
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(("message", "item", "settings", "expected", "status"), [
-    ("Lining undo chechi?", {"name": "Baggy Jeans"}, {}, "doesn’t specify the lining", "automated"),
-    ("Lining undo chechi?", {"name": "Kurti", "lining": False}, {}, "has no lining", "automated"),
+    ("Lining undo chechi?", {"name": "Baggy Jeans"}, {}, "lining catalogue-il koduthittilla", "automated"),
+    ("Lining undo chechi?", {"name": "Kurti", "lining": False}, {}, "lining illa", "automated"),
     ("What fabric is this?", {"name": "Kurti", "fabric": "Cotton"}, {}, "Cotton", "automated"),
     ("ഈ ഷർട്ട് കോട്ടൺ ആണോ?", {"name": "Shirt", "fabric": "Cotton"}, {}, "Cotton", "automated"),
     ("നമസ്കാരം", None, {}, "എന്താണ് അന്വേഷിക്കുന്നത്?", "automated"),
     ("ക്യാഷ് ഓൺ ഡെലിവറി ഉണ്ടോ?", None, {"payment_methods": "UPI only"}, "പണം അടയ്ക്കാനുള്ള മാർഗങ്ങൾ: UPI only", "automated"),
     ("ഇന്ന് കട തുറക്കുമോ?", None, {"business_hours": "9-9"}, "കടയുടെ പ്രവർത്തന സമയം: 9 AM to 9 PM", "automated"),
     ("കട എവിടെയാണ്?", None, {"location": "MG Road, Kasaragod"}, "MG Road, Kasaragod", "automated"),
-    ("Kanhangad delivery ethra divasam edukkum?", None, {}, "don’t have a confirmed delivery estimate", "automated"),
+    ("Kanhangad delivery ethra divasam edukkum?", None, {}, "ivide urappichittilla", "automated"),
     ("Kanhangad delivery ethra divasam edukkum?", None, {"delivery_time": "2–3 working days"}, "2–3 working days", "automated"),
     ("I want to buy this", {"name": "Kurti"}, {}, "complete the purchase", "human"),
 ])
@@ -158,7 +158,7 @@ async def test_size_followup_uses_previous_search_and_filters_sold_out_variants(
     reply, status = await response_service.build_response("shop", detect(message), None, message, context=context)
 
     assert status == "automated"
-    assert "Available in size M" in reply
+    assert "M size-il available" in reply
     assert "Black Classic T-shirt — ₹899" in reply
     assert "Everyday" not in reply
 
