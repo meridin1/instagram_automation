@@ -165,7 +165,7 @@ async def exchange_authorization_code(code: str) -> dict:
             LONG_TOKEN_URL,
             "long-lived token exchange",
             params={
-                "grant_type": "ig_exchange",
+                "grant_type": "ig_exchange_token",
                 "client_secret": settings.instagram_app_secret,
                 "access_token": short_token,
             },
