@@ -8,6 +8,9 @@ from app.services.semantic_search_service import _passes_filters, in_stock_for_s
 from app.core.config import settings as app_settings
 
 
+_RUPEE_AMOUNT = re.compile(r"₹\s*([0-9][0-9,]*(?:\.[0-9]+)?)")
+
+
 async def business_settings(client_id: str):
     return await db().business_settings.find_one({"client_id": client_id}) or {}
 
@@ -32,7 +35,10 @@ def _display_price(product: dict, language: str) -> str:
 def _product_list(results: list[dict], heading: str, language: str) -> str:
     lines = [heading]
     for product in results:
-        lines.append(f"• {product.get('name', '')} — {_display_price(product, language)}")
+        line = f"• {product.get('name', '')} — {_display_price(product, language)}"
+        if product.get("stock") is False or product.get("quantity") == 0:
+            line += f" ({reply_text(language, 'out_of_stock_label')})"
+        lines.append(line)
         if product.get("product_url"):
             lines.append(f"  {product['product_url']}")
     return "\n".join(lines)
@@ -185,7 +191,21 @@ async def build_response(
             }
             for item in items[:3]
         ]
-        return await grounded_reply(facts, fallback)
+        # Preserve the filtered catalogue when model output is filler, incomplete,
+        # or introduces an amount that the catalogue does not supply.
+        answer = await grounded_reply(facts, fallback)
+        if answer == fallback:
+            return fallback
+        stated_amounts = {amount.replace(",", "") for amount in _RUPEE_AMOUNT.findall(answer)}
+        allowed_amounts = set(_RUPEE_AMOUNT.findall(" ".join(item["listed_price"] for item in facts)))
+        if not stated_amounts or not stated_amounts <= allowed_amounts:
+            return fallback
+        names = [item["name"].casefold() in answer.casefold() for item in facts]
+        if wants_outfit_advice:
+            return answer if any(names) else fallback
+        return answer if all(names) and all(
+            item["listed_price"].split()[0].removeprefix("₹") in stated_amounts for item in facts
+        ) else fallback
 
     async def shop_guidance(kind: str, value: str) -> str:
         fallback = tr(kind, value=value)
@@ -341,7 +361,7 @@ async def build_response(
             return outfit_question, "automated"
         # Broad "what do you sell?" questions should list the shop's active catalogue,
         # not try to keyword-match generic words against the currently selected product.
-        if is_broad_catalogue_query(original_text) and not has_image:
+        if is_broad_catalogue_query(original_text) and not (has_image or wants_outfit_advice):
             cursor = db().products.find({"client_id": client_id, "active": {"$ne": False}}).limit(8)
             all_products = [item async for item in cursor]
             if all_products:

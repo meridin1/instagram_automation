@@ -115,3 +115,30 @@ async def test_grounded_model_requests_and_checks_the_reply_language(
     assert result == expected
     payload = session.post.await_args.kwargs["json"]
     assert instruction in payload["messages"][0]["content"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("message", "model_reply", "prefix"), [
+    ("Do you have baggy jeans in stock?", "Please provide the question and facts.", "Here are some matching"),
+    ("ബാഗി ജീൻസ് ഉണ്ടോ?", "ഇനി മറുപടി നൽകുന്നു.", "നിങ്ങൾ ചോദിച്ചതിന്"),
+    ("Do you have baggy jeans in stock?", "Black Baggy Jeans costs ₹1599.", "Here are some matching"),
+    ("Do you have baggy jeans in stock?", "Indigo Baggy Jeans ₹1299; Black Baggy Jeans ₹1599.", "Here are some matching"),
+    ("Do you have baggy jeans in stock?", "Indigo Baggy Jeans ₹1,499; Black Baggy Jeans ₹1,599.", "Indigo Baggy Jeans"),
+])
+async def test_catalogue_reply_keeps_the_list_when_the_model_omits_facts(
+    monkeypatch, message, model_reply, prefix,
+):
+    monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(response_service, "automation_settings", AsyncMock(return_value={"llm_enabled": True}))
+    monkeypatch.setattr(response_service, "search_products", AsyncMock(return_value=[
+        {"name": "Indigo Baggy Jeans", "price": 1499, "stock": True, "quantity": 2},
+        {"name": "Black Baggy Jeans", "price": 1599, "stock": True, "quantity": 2},
+    ]))
+    monkeypatch.setattr(response_generation_service, "generate_grounded_reply", AsyncMock(return_value=model_reply))
+
+    reply, status = await response_service.build_response("shop", detect(message), None, message)
+
+    assert status == "automated"
+    assert reply.startswith(prefix)
+    assert "Indigo Baggy Jeans" in reply and "Black Baggy Jeans" in reply
+    assert "₹1499" in reply.replace(",", "") and "₹1599" in reply.replace(",", "")
