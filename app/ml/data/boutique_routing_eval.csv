@@ -25,3 +25,23 @@ Can you show me this in more colours?,product_color
 "Hi, what sizes are available?",product_size
 Do you still have this in stock?,product_availability
 "Thanks, that helps!",thanks
+നമസ്കാരം,greeting
+നിങ്ങളുടെ കടയിൽ എന്തൊക്കെ ഡ്രസ്സുകളുണ്ട്?,product_search
+ബാഗി ജീൻസ് ഉണ്ടോ?,product_availability
+കറുത്ത ഷർട്ട് ഉണ്ടോ?,product_availability
+വെള്ള ടി-ഷർട്ട് കിട്ടുമോ?,product_availability
+ഈ ഷർട്ട് ഏതൊക്കെ നിറത്തിലാണ് കിട്ടുന്നത്?,product_color
+ഈ ജീൻസ് ഏതൊക്കെ സൈസിൽ കിട്ടും?,product_size
+ടി ഷർട്ടിന് എത്ര രൂപയാണ്?,product_price
+ഈ ഷർട്ട് കോട്ടൺ ആണോ?,product_details
+ജീൻസിന്റെ ഫോട്ടോ ഒന്ന് അയക്കാമോ?,media_product_identification
+ഇതിന്റെ ലിങ്ക് തരാമോ?,product_link
+₹800-ൽ താഴെ ടി-ഷർട്ട് കാണിക്കാമോ?,product_search
+നിങ്ങളുടെ ഷോപ്പ് എവിടെയാണ്?,location_query
+ഇന്ന് കട തുറക്കുമോ?,business_hours_query
+കോഴിക്കോട്ടേക്ക് അയച്ചുതരുമോ?,delivery_query
+ക്യാഷ് ഓൺ ഡെലിവറി ഉണ്ടോ?,payment_query
+ഇഷ്ടപ്പെട്ടില്ലെങ്കിൽ തിരിച്ചു കൊടുക്കാമോ?,return_policy_query
+സൈസ് പറ്റിയില്ലെങ്കിൽ മാറ്റി കിട്ടുമോ?,exchange_policy_query
+എന്തെങ്കിലും ഓഫർ ഉണ്ടോ?,discount_inquiry
+നന്ദി!,thanks

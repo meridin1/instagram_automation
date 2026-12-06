@@ -39,6 +39,8 @@ def test_attachments_and_outbound_echoes_bypass_batching(field):
 @pytest.mark.asyncio
 @pytest.mark.parametrize(("parts", "category", "item"), [
     (["I need", "T-shirt"], "tshirt", "Classic T-shirt"),
+    (["എനിക്ക്", "ഒരു ടി ഷർട്ട്", "വേണം"], "tshirt", "Classic T-shirt"),
+    (["ചേട്ടാ", "ബാഗി ജീൻസ്", "ഉണ്ടോ?"], "jeans", "Baggy jeans"),
     (["Do you have", "Baggy jeans"], "jeans", "Baggy jeans"),
     (["I", "Need", "Black", "Shirt"], "shirt", "Black shirt"),
 ])

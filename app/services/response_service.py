@@ -2,7 +2,7 @@ import re
 
 from app.database.mongo import db
 from app.services.customer_language import customer_language, handoff_notice
-from app.services.intent import IntentResult, is_catalogue_availability_query, is_product_photo_request
+from app.services.intent import IntentResult, is_broad_catalogue_query, is_catalogue_availability_query, is_product_photo_request
 from app.services.semantic_search_service import _passes_filters, in_stock_for_size, search_products
 from app.core.config import settings as app_settings
 
@@ -140,6 +140,7 @@ async def build_response(
     settings = await business_settings(client_id)
     automation = await automation_settings(client_id)
     language = customer_language(original_text, automation.get("language", "English"))
+    in_malayalam = language == "Malayalam"
     question = original_text.casefold()
     wants_outfit_advice = bool(re.search(r"\b(?:suggest|recommend)\b[^?.!]*\boutfits?\b", question))
     needs_outfit_preference = wants_outfit_advice and not any(
@@ -148,7 +149,8 @@ async def build_response(
     outfit_question = "What type of outfit would you prefer, for example a dress or a shirt and trousers?"
 
     async def catalogue_reply(items: list[dict]) -> str:
-        fallback = outfit_question if needs_outfit_preference else _product_list(items)
+        heading = "നിങ്ങൾ ചോദിച്ചതിന് യോജിക്കുന്ന ചില ഉൽപ്പന്നങ്ങൾ:" if in_malayalam else "Here are some matching products:"
+        fallback = outfit_question if needs_outfit_preference else _product_list(items, heading)
         if not automation.get("llm_enabled", False):
             return fallback
         facts = [
@@ -175,7 +177,7 @@ async def build_response(
     if intent.intent == "product_details":
         if re.search(r"\blin(?:ing|ed)\b|ലൈനിംഗ്", question):
             requested_detail = "lining"
-        elif re.search(r"\b(?:fabric|material|cotton)\b|ഫാബ്രിക്|മെറ്റീരിയൽ|തുണി", question):
+        elif re.search(r"\b(?:fabric|material|cotton)\b|ഫാബ്രിക്|മെറ്റീരിയൽ|തുണി|കോട്ടൺ|കോട്ടണാണോ", question):
             requested_detail = "fabric"
     location = settings.get("location", "")
     delivery = settings.get("delivery_info", "")
@@ -219,9 +221,11 @@ async def build_response(
     if intent.intent == "store_intro":
         return "I’m the shop’s assistant. I can help you find products and check prices, sizes, colours, and availability. What are you looking for?", "automated"
     if intent.intent == "greeting":
-        return "Hi 😊 How can I help you today?", "automated"
+        greeting = "നമസ്കാരം 😊 എന്താണ് അന്വേഷിക്കുന്നത്?" if in_malayalam else "Hi 😊 How can I help you today?"
+        return greeting, "automated"
     if intent.intent == "thanks":
-        return "You're welcome 😊", "automated"
+        thanks = "സന്തോഷം 😊 വേറെ എന്തെങ്കിലും അറിയണമെങ്കിൽ ചോദിക്കാം." if in_malayalam else "You're welcome 😊"
+        return thanks, "automated"
     if intent.intent == "goodbye":
         return "Thank you for messaging us 😊 Have a lovely day!", "automated"
     if intent.intent == "human_handoff":
@@ -229,18 +233,32 @@ async def build_response(
     if intent.intent == "location_query":
         return location or "The shop location hasn’t been added yet. You can ask our team to confirm it.", "automated"
     if intent.intent == "delivery_query":
-        return delivery or "Please message us for delivery details.", "automated"
+        if delivery:
+            return delivery, "automated"
+        missing_delivery = (
+            "ആ സ്ഥലത്തേക്ക് ഡെലിവറി ഉണ്ടോ എന്ന് ഇപ്പോൾ ഉറപ്പാക്കാൻ കഴിയുന്നില്ല."
+            if in_malayalam else "Please message us for delivery details."
+        )
+        return missing_delivery, "automated"
     if intent.intent == "delivery_time_query":
         delivery_time = settings.get("delivery_time", "") or settings.get("estimated_delivery", "")
         if delivery_time:
-            return f"Our listed delivery estimate is {delivery_time}. 😊", "automated"
+            estimate = (
+                f"ഡെലിവറിക്ക് സാധാരണ എടുക്കുന്ന സമയം: {delivery_time}. 😊"
+                if in_malayalam else f"Our listed delivery estimate is {delivery_time}. 😊"
+            )
+            return estimate, "automated"
         return "I don’t have a confirmed delivery estimate. You can ask our team to check it for your area.", "automated"
     if intent.intent == "business_hours_query":
         if business_hours:
             # Common shorthand entered in dashboards: 9-9 means 9 AM to 9 PM.
             if business_hours.lower().replace(" ", "") in {"9-9", "9–9", "9to9"}:
                 business_hours = "9 AM to 9 PM"
-            return f"Our working hours are {business_hours}. 😊", "automated"
+            hours = (
+                f"കടയുടെ പ്രവർത്തന സമയം: {business_hours}. 😊"
+                if in_malayalam else f"Our working hours are {business_hours}. 😊"
+            )
+            return hours, "automated"
         return "Our working hours haven't been added here yet. Please message the shop directly and the team will confirm. 😊", "automated"
 
     if intent.intent in {"return_request", "exchange_request", "return_policy_query", "exchange_policy_query"}:
@@ -264,7 +282,11 @@ async def build_response(
     if intent.intent == "payment_query":
         methods = settings.get("payment_methods", "") or settings.get("payment_info", "")
         if methods:
-            return f"Our listed payment options are: {methods}", "automated"
+            options = (
+                f"പണം അടയ്ക്കാനുള്ള മാർഗങ്ങൾ: {methods}"
+                if in_malayalam else f"Our listed payment options are: {methods}"
+            )
+            return options, "automated"
         return handoff_notice(language, "I'll connect you with our team to confirm the available payment methods. 😊")
     if intent.intent == "discount_inquiry":
         return handoff_notice(language, "I'll connect you with our team to confirm any current offers or discounts. 😊")
@@ -310,16 +332,16 @@ async def build_response(
             return outfit_question, "automated"
         # Broad "what do you sell?" questions should list the shop's active catalogue,
         # not try to keyword-match generic words against the currently selected product.
-        broad_catalogue_query = any(phrase in (original_text or "").casefold() for phrase in [
-            "what products", "what all products", "what do you sell", "what do you have",
-            "ningal enthokke products", "enthokke products anu", "show all products", "catalogue", "catalog"
-        ])
-        if broad_catalogue_query and not has_image:
+        if is_broad_catalogue_query(original_text) and not has_image:
             cursor = db().products.find({"client_id": client_id, "active": {"$ne": False}}).limit(8)
             all_products = [item async for item in cursor]
             if all_products:
                 context["reply_product_ids"] = [str(item.get("_id")) for item in all_products[:3] if item.get("_id")]
-                return _product_list(all_products, "Here are some products available in our store 😊"), "automated"
+                heading = (
+                    "ഞങ്ങളുടെ കടയിലെ ചില ഉൽപ്പന്നങ്ങൾ 😊"
+                    if in_malayalam else "Here are some products available in our store 😊"
+                )
+                return _product_list(all_products, heading), "automated"
             return "We're updating our catalogue at the moment 😊 Please tell me what type of clothing you're looking for, and I'll check for you.", "automated"
         if has_image and not visual_candidates:
             return "I couldn't confidently match the photo to a catalogue item. Could you share a clearer photo or the product/post link? 😊", "automated"

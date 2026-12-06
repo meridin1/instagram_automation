@@ -11,6 +11,10 @@ from app.services.intent import detect
     ("Lining undo chechi?", {"name": "Baggy Jeans"}, {}, "doesn’t specify the lining", "automated"),
     ("Lining undo chechi?", {"name": "Kurti", "lining": False}, {}, "has no lining", "automated"),
     ("What fabric is this?", {"name": "Kurti", "fabric": "Cotton"}, {}, "Cotton", "automated"),
+    ("ഈ ഷർട്ട് കോട്ടൺ ആണോ?", {"name": "Shirt", "fabric": "Cotton"}, {}, "Cotton", "automated"),
+    ("നമസ്കാരം", None, {}, "എന്താണ് അന്വേഷിക്കുന്നത്?", "automated"),
+    ("ക്യാഷ് ഓൺ ഡെലിവറി ഉണ്ടോ?", None, {"payment_methods": "UPI only"}, "പണം അടയ്ക്കാനുള്ള മാർഗങ്ങൾ: UPI only", "automated"),
+    ("ഇന്ന് കട തുറക്കുമോ?", None, {"business_hours": "9-9"}, "കടയുടെ പ്രവർത്തന സമയം: 9 AM to 9 PM", "automated"),
     ("കട എവിടെയാണ്?", None, {"location": "MG Road, Kasaragod"}, "MG Road, Kasaragod", "automated"),
     ("Kanhangad delivery ethra divasam edukkum?", None, {}, "don’t have a confirmed delivery estimate", "automated"),
     ("Kanhangad delivery ethra divasam edukkum?", None, {"delivery_time": "2–3 working days"}, "2–3 working days", "automated"),
@@ -88,7 +92,7 @@ async def test_new_colour_replaces_stale_conversation_product(monkeypatch):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("message", ["Do you have baggy jeans", "Ningal baggy jeans vilkkarundo"])
+@pytest.mark.parametrize("message", ["Do you have baggy jeans", "Ningal baggy jeans vilkkarundo", "ബാഗി ജീൻസ് ഉണ്ടോ?"])
 async def test_baggy_jeans_availability_lists_only_in_stock_baggy_styles(monkeypatch, message):
     from app.services.intent_router import route_intent
     from app.services.semantic_search_service import _passes_filters

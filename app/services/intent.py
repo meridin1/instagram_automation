@@ -65,7 +65,7 @@ def canonical_intent(label: str) -> str:
 def normalize(text: str) -> str:
     text = text.strip().lower()
     text = re.sub(r"\s+", " ", text)
-    text = re.sub(r"(?<!\w)ട[ിീ][\s\-‐‑–—]*ഷർട്ട്(?:കൾ)?(?!\w)", "tshirt", text)
+    text = re.sub(r"(?<!\w)ട[ിീ][\s\-‐‑–—]*ഷർട്ട(?:്(?:കൾ)?|ിന്(?:റെ)?)(?=$|[\s,.!?])", "tshirt", text)
     return re.sub(r"\bt[\s\-‐‑–—]+shirts?\b", lambda match: "tshirt" + ("s" if match[0].endswith("s") else ""), text)
 
 
@@ -104,23 +104,38 @@ def _ml_predict(text: str):
 _CATEGORY = re.compile(
     r"\b(?:kurtis?|kurties|kurty|dress(?:es)?|sarees?|saris?|tops?|shirts?|"
     r"t-?shirts?|jeans|pants?|trousers?|leggings|palazzo|dupatta|abaya|gown|"
-    r"skirt|shorts|hoodie|sweatshirt|set|co[- ]ord)\b|കുർത്തീസ്|കുർത്തി|ജീൻസ്|സാരി"
+    r"skirt|shorts|hoodie|sweatshirt|set|co[- ]ord)\b|കുർത്തീസ്|കുർത്തി|ജീൻസ(?:ിന്റെ|്)|ഷർട്ട(?:ിന്റെ|്)|സാരി"
 )
 _CATEGORY_ALIASES = {
     "kurtis": "kurti", "kurties": "kurti", "kurty": "kurti",
     "dresses": "dress", "sarees": "saree", "saris": "sari", "tops": "top",
     "shirts": "shirt", "tshirts": "tshirt", "t-shirts": "tshirt",
     "pants": "pant", "trousers": "trouser",
-    "കുർത്തി": "kurti", "കുർത്തീസ്": "kurti", "ജീൻസ്": "jeans", "സാരി": "saree",
+    "കുർത്തി": "kurti", "കുർത്തീസ്": "kurti", "സാരി": "saree",
+    "ജീൻസ്": "jeans", "ജീൻസിന്റെ": "jeans",
+    "ഷർട്ട്": "shirt", "ഷർട്ടിന്റെ": "shirt",
 }
 _CATALOGUE_AVAILABILITY = re.compile(
     rf"(?:(?:do you (?:have|sell|carry|stock)\s+(?:any\s+)?(?:baggy\s+)?(?:{_CATEGORY.pattern}))"
-    rf"|(?:(?:ningal\s+)?(?:baggy\s+)?(?:{_CATEGORY.pattern})\s+(?:vilk\w*|undo|undoo|ഉണ്ടോ|ലഭ്യമാണോ)))"
+    rf"|(?:(?:(?:ningal|നിങ്ങളുടെ കടയിൽ|നിങ്ങളുടെ ഷോപ്പിൽ|ചേട്ടാ|ചേച്ചി)[, ]+)?"
+    rf"(?:(?:baggy|ബാഗി|കറുത്ത|കറുപ്പ്|വെള്ള|വെളുത്ത)\s+)?(?:{_CATEGORY.pattern})"
+    r"\s+(?:vilk\w*|undo|undoo|ഉണ്ടോ|ലഭ്യമാണോ|കിട്ടുമോ)))"
 )
+_MALAYALAM_BUDGET = re.compile(r"(?:₹\s*)?([\d,]+)(?:\s*രൂപ(?:യ്ക്ക്|യിൽ)?)?(?:[-–]ൽ)?\s+താഴെ")
+_MALAYALAM_CATALOGUE = re.compile(r"(?:എന്തൊക്കെ|ഏതൊക്കെ)\s+(?:ഡ്രസ്സുകൾ|ഡ്രസ്സുകളുണ്ട്|വസ്ത്രങ്ങൾ|വസ്ത്രങ്ങളുണ്ട്|തുണികൾ|പ്രോഡക്റ്റുകൾ|ഉൽപ്പന്നങ്ങൾ)")
+
+
+def is_broad_catalogue_query(text: str) -> bool:
+    t = normalize(text)
+    return bool(_MALAYALAM_CATALOGUE.search(t)) or any(phrase in t for phrase in (
+        "what products", "what all products", "what do you sell", "what do you have",
+        "ningal enthokke products", "enthokke products anu", "show all products", "catalogue", "catalog",
+    ))
 
 
 def is_catalogue_availability_query(text: str) -> bool:
     return bool(_CATALOGUE_AVAILABILITY.fullmatch(normalize(text).strip(" .!?")))
+
 
 _AVAILABILITY = re.compile(
     r"\b(?:available|availble|avaliable|stock|undo|undoo|kittumo|vilkkunnundo|sell cheyyarundo)\b"
@@ -147,11 +162,16 @@ def _extract_entities(text: str, product: dict | None = None) -> dict:
     found_colors = [c for c in colors if re.search(rf"\b{re.escape(c)}\b", lower)]
     if found_colors:
         entities["COLOR"] = found_colors[0]
+    else:
+        for forms, color in ((r"കറുത്ത|കറുപ്പ്", "black"), (r"വെള്ള|വെളുത്ത", "white")):
+            if re.search(rf"(?<!\w)(?:{forms})(?!\w)", lower):
+                entities["COLOR"] = color
+                break
     category_match = _CATEGORY.search(lower)
     if category_match:
         category = category_match.group(0)
         entities["CATEGORY"] = _CATEGORY_ALIASES.get(category, category)
-        if entities["CATEGORY"] == "jeans" and re.search(r"\bbaggy\b", lower):
+        if entities["CATEGORY"] == "jeans" and re.search(r"\bbaggy\b|(?<!\w)ബാഗി(?!\w)", lower):
             entities["FIT"] = "baggy"
 
     size_match = _EXPLICIT_SIZE.search(lower) or _SIZE.search(lower)
@@ -170,6 +190,9 @@ def _extract_entities(text: str, product: dict | None = None) -> dict:
             if key == "MAX_PRICE":
                 entities["PRICE"] = entities[key]
             break
+    malayalam_budget = _MALAYALAM_BUDGET.search(lower)
+    if malayalam_budget:
+        entities["MAX_PRICE"] = entities["PRICE"] = float(malayalam_budget.group(1).replace(",", ""))
     if "PRICE" not in entities and "MAX_PRICE" not in entities:
         # Avoid interpreting arbitrary numbers as prices unless price language is present.
         match = re.search(r"(?:price|cost|rate|ethra)\D{0,12}([\d,]{2,})", lower)
@@ -262,45 +285,45 @@ def _rule_intent(text: str) -> str:
     if clothing_category and (manglish_sell_verb or re.search(r"\bdo you (?:provide|carry|stock)\b", t)):
         return "product_availability"
 
-    if re.fullmatch(r"(?:hi|hello|hey|hai|hii|halo|hlo|good morning|good evening|good afternoon|namaskaram|salam)[!.\s😊🙂]*", t):
+    if re.fullmatch(r"(?:hi|hello|hey|hai|hii|halo|hlo|good morning|good evening|good afternoon|namaskaram|salam|നമസ്കാരം|ഹായ്|ഹലോ)[!.\s😊🙂]*", t):
         return "greeting"
-    if any(x in t for x in ["thank you", "thanks", "thankyou", "nanni", "thx"]):
+    if any(x in t for x in ["thank you", "thanks", "thankyou", "nanni", "thx", "നന്ദി"]):
         return "thanks"
     if re.search(r"\b(bye|goodbye|see you|pinne kanam)\b", t):
         return "goodbye"
-    if any(x in t for x in ["return policy", "return cheyyan pattumo", "can i return", "return this", "return rules"]):
+    if any(x in t for x in ["return policy", "return cheyyan pattumo", "can i return", "return this", "return rules", "തിരിച്ചു കൊടുക്കാമോ", "തിരിച്ച് കൊടുക്കാമോ", "തിരികെ കൊടുക്കാമോ", "റിട്ടേൺ പോളിസി"]):
         return "return_policy_query"
-    if any(x in t for x in ["exchange policy", "exchange rules", "can i exchange", "exchange this"]):
+    if any(x in t for x in ["exchange policy", "exchange rules", "can i exchange", "exchange this", "മാറ്റി കിട്ടുമോ", "മാറ്റിത്തരുമോ", "എക്സ്ചേഞ്ച് പോളിസി"]):
         return "exchange_policy_query"
     if any(x in t for x in ["return", "thirich", "return cheyy"]):
         return "return_request"
     if any(x in t for x in ["exchange", "replace", "change cheyy"]):
         return "exchange_request"
-    if any(x in t for x in ["discount", "less price", "bulk price", "wholesale rate", "bargain"]):
+    if any(x in t for x in ["discount", "less price", "bulk price", "wholesale rate", "bargain", "ഓഫർ", "ഡിസ്കൗണ്ട്"]):
         return "discount_inquiry"
-    if any(x in t for x in ["payment", "pay online", "cash on delivery", "cod", "upi", "payment method", "how can i pay"]):
+    if any(x in t for x in ["payment", "pay online", "cash on delivery", "upi", "payment method", "how can i pay", "ഓൺ ഡെലിവറി", "പണമടയ്ക്ക", "പേയ്മെന്റ്", "യുപിഐ"]) or re.search(r"\bcod\b", t):
         return "payment_query"
     if any(x in t for x in ["compare", "difference between", "which is better", "compare these"]):
         return "product_comparison"
-    if any(x in t for x in ["what material", "which fabric", "what fabric", "fabric type", "cotton or", "is this cotton", "details of this", "product details", "lining undo", "lining undoo", "has lining", "have lining", "is it lined", "with lining", "ഫാബ്രിക്", "മെറ്റീരിയൽ", "ലൈനിംഗ്", "തുണി ഏതാണ്"]):
+    if any(x in t for x in ["what material", "which fabric", "what fabric", "fabric type", "cotton or", "is this cotton", "details of this", "product details", "lining undo", "lining undoo", "has lining", "have lining", "is it lined", "with lining", "ഫാബ്രിക്", "മെറ്റീരിയൽ", "ലൈനിംഗ്", "തുണി ഏതാണ്", "കോട്ടൺ ആണോ", "കോട്ടണാണോ"]):
         return "product_details"
-    if any(x in t for x in ["working hours", "business hours", "opening hours", "opening time", "closing time", "what time do you open", "what time do you close", "when do you open", "when do you close", "when are you open", "when are you closed", "are you open today", "shop timing", "store timing", "shop time", "shop timings", "store hours", "open time", "close time", "കട എപ്പോഴാണ് തുറക്കുന്നത്", "കട എപ്പോഴാ തുറക്കുന്നത്", "കട എപ്പോഴാണ് അടയ്ക്കുന്നത്", "shop eppo thurakkum"]):
+    if any(x in t for x in ["working hours", "business hours", "opening hours", "opening time", "closing time", "what time do you open", "what time do you close", "when do you open", "when do you close", "when are you open", "when are you closed", "are you open today", "shop timing", "store timing", "shop time", "shop timings", "store hours", "open time", "close time", "കട എപ്പോഴാണ് തുറക്കുന്നത്", "കട എപ്പോഴാ തുറക്കുന്നത്", "കട എപ്പോഴാണ് അടയ്ക്കുന്നത്", "shop eppo thurakkum"]) or re.search(r"(?:കട|ഷോപ്പ്)\s+(?:ഇന്ന്\s+)?(?:തുറക്ക|അടയ്ക്ക)", t):
         return "business_hours_query"
     if any(x in t for x in ["location", "where are you", "evideya", "evide aanu", "shop evide", "കട എവിടെയാണ്", "കട എവിടെയാ", "ഷോപ്പ് എവിടെയാണ്", "കടയുടെ സ്ഥലം", "address"]):
         return "location_query"
     if any(x in t for x in ["how many days", "delivery time", "when will it arrive", "when will i receive", "how long for delivery", "ethra days", "എത്ര ദിവസം", "ethra divasam", "etra divasam", "how many working days", "how long does shipping take"]):
         return "delivery_time_query"
-    if re.search(r"എത്തിക്കുമോ|\bvare\s+(?:e(?:th|t){1,2}i\w*|ayakk\w*)\b", t):
+    if re.search(r"എത്തിക്കുമോ|(?:ലേക്ക്|ട്ടേക്ക്|ത്തേക്ക്)\s+അയച്ചു\s*തരുമോ|\bvare\s+(?:e(?:th|t){1,2}i\w*|ayakk\w*)\b", t):
         return "delivery_query"
     if any(x in t for x in ["delivery", "deliver", "shipping", "courier", "delivery undo", "delivery ethra", "ഡെലിവറി", "ഷിപ്പിംഗ്", "ship to"]):
         return "delivery_query"
-    if re.search(r"(?:offers?|offering)", t):
+    if re.search(r"\boffers\b|\b(?:an|any|current|special) offer\b|^offer[.? !]*$", t):
         return "discount_inquiry"
     if any(x in t for x in ["other design", "other designs", "vere design", "vere model", "vere item", "matte design", "വേറേ ഡിസൈൻ", "similar products", "another option", "vere colour design", "വേറെ ഡിസൈൻ", "മറ്റൊരു ഡിസൈൻ", "വേറെ മോഡൽ"]):
         return "product_alternatives"
     if any(x in t for x in ["link", "url", "send link", "link ayakk", "link onnu", "ലിങ്ക് അയക്കാമോ", "ലിങ്ക് തരാമോ"]):
         return "product_link"
-    if any(x in t for x in ["do you sell", "what products do you sell", "what all products", "which products do you sell", "what do you have", "ningal enthokke products", "enthokke products anu", "entha products", "products undo", "catalogue", "catalog", "show all products"]):
+    if is_broad_catalogue_query(t) or any(x in t for x in ("do you sell", "which products do you sell", "entha products", "products undo")):
         return "product_search"
     if any(x in t for x in ["interested in buying", "i am interested", "i want this", "i will take it", "yes i want", "venam", "vangan thalparyam", "vaangan thalparyam", "buy cheyyan", "edutholam"]):
         return "purchase_interest"
@@ -308,14 +331,15 @@ def _rule_intent(text: str) -> str:
         return "order_request"
     if clothing_category and (
         re.match(r"^(?:i (?:need|want|am looking for)|looking for)\s+", short_query)
-        or re.fullmatch(r"tshirts?\s+വേണം", short_query)
+        or re.search(r"\sവേണം$", short_query)
+        or _MALAYALAM_BUDGET.search(short_query)
     ):
         return "product_search"
     if re.search(r"\b(?:which|what|ethokke|enthokke|ethra) colou?rs?\b|\bcolou?r vere undo\b|\bavailable colou?rs\b", t):
         return "product_color"
-    if re.search(r"\b(?:what|which|ethokke|enthokke)\s+sizes?\b|ഏതൊക്കെ സൈസ്|സൈസ് ഏതൊക്കെ|അളവുകൾ എന്തൊക്കെ|\bsizes?\s+options\b", t):
+    if re.search(r"\b(?:what|which|ethokke|enthokke)\s+sizes?\b|ഏതൊക്കെ സൈസ[്ിു]|സൈസ് ഏതൊക്കെ|അളവുകൾ എന്തൊക്കെ|\bsizes?\s+options\b", t):
         return "product_size"
-    if re.search(r"ഏതൊക്കെ (?:നിറം|കളർ)|(?:നിറം|കളർ) ഏതൊക്കെ|(?:വേറെ|വേറേ) (?:നിറം|നിറങ്ങൾ|കളർ)", t):
+    if re.search(r"ഏതൊക്കെ (?:നിറം|നിറത്തില|കളർ)|(?:നിറം|കളർ) ഏതൊക്കെ|(?:വേറെ|വേറേ) (?:നിറം|നിറങ്ങൾ|കളർ)", t):
         return "product_color"
     if clothing_category and re.match(r"^(?:hi[,!]?\s+)?do you have\s+", t):
         return "product_availability"
