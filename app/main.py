@@ -10,6 +10,9 @@ from app.database.mongo import connect_db, close_db, ensure_indexes
 from app.api.routes import health, auth, clients, products, conversations, instagram, test_api, search, admin, catalogue_options, knowledge, ai_analytics
 
 logging.basicConfig(level=getattr(logging, settings.log_level.upper(), logging.INFO))
+# HTTPX request URLs can include Instagram OAuth credentials.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 
 @asynccontextmanager

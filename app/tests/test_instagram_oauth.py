@@ -266,3 +266,26 @@ async def test_shared_webhook_validates_signature_and_dispatches_to_tenant(monke
     assert result["ok"] is True
     assert routed[0][0] == "client-42"
     assert routed[0][1][0]["message_id"] == "mid-1"
+
+
+@pytest.mark.asyncio
+async def test_token_exchange_logs_meta_codes_without_echoing_credentials(caplog):
+    transport = httpx.MockTransport(lambda request: httpx.Response(
+        400,
+        json={"error": {
+            "code": 190,
+            "error_subcode": 463,
+            "message": "The access token expired: sensitive-token",
+        }},
+    ))
+
+    async with httpx.AsyncClient(transport=transport) as client:
+        with pytest.raises(HTTPException) as exc:
+            await oauth._request_json(
+                client, "GET", oauth.LONG_TOKEN_URL, "long-lived token exchange"
+            )
+
+    assert exc.value.status_code == 502
+    assert "status=400 meta_code=190 meta_subcode=463 reason=expired" in caplog.text
+    assert "sensitive-token" not in caplog.text
+    assert "sensitive-token" not in exc.value.detail
