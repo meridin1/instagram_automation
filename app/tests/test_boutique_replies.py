@@ -8,11 +8,15 @@ from app.services.intent import detect
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(("message", "item", "settings", "expected", "status"), [
-    ("Lining undo chechi?", {"name": "Baggy Jeans"}, {}, "doesn’t specify the lining", "automated"),
-    ("Lining undo chechi?", {"name": "Kurti", "lining": False}, {}, "has no lining", "automated"),
+    ("Lining undo chechi?", {"name": "Baggy Jeans"}, {}, "lining catalogue-il koduthittilla", "automated"),
+    ("Lining undo chechi?", {"name": "Kurti", "lining": False}, {}, "lining illa", "automated"),
     ("What fabric is this?", {"name": "Kurti", "fabric": "Cotton"}, {}, "Cotton", "automated"),
+    ("ഈ ഷർട്ട് കോട്ടൺ ആണോ?", {"name": "Shirt", "fabric": "Cotton"}, {}, "Cotton", "automated"),
+    ("നമസ്കാരം", None, {}, "എന്താണ് അന്വേഷിക്കുന്നത്?", "automated"),
+    ("ക്യാഷ് ഓൺ ഡെലിവറി ഉണ്ടോ?", None, {"payment_methods": "UPI only"}, "പണം അടയ്ക്കാനുള്ള മാർഗങ്ങൾ: UPI only", "automated"),
+    ("ഇന്ന് കട തുറക്കുമോ?", None, {"business_hours": "9-9"}, "കടയുടെ പ്രവർത്തന സമയം: 9 AM to 9 PM", "automated"),
     ("കട എവിടെയാണ്?", None, {"location": "MG Road, Kasaragod"}, "MG Road, Kasaragod", "automated"),
-    ("Kanhangad delivery ethra divasam edukkum?", None, {}, "don’t have a confirmed delivery estimate", "automated"),
+    ("Kanhangad delivery ethra divasam edukkum?", None, {}, "ivide urappichittilla", "automated"),
     ("Kanhangad delivery ethra divasam edukkum?", None, {"delivery_time": "2–3 working days"}, "2–3 working days", "automated"),
     ("I want to buy this", {"name": "Kurti"}, {}, "complete the purchase", "human"),
 ])
@@ -88,7 +92,7 @@ async def test_new_colour_replaces_stale_conversation_product(monkeypatch):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("message", ["Do you have baggy jeans", "Ningal baggy jeans vilkkarundo"])
+@pytest.mark.parametrize("message", ["Do you have baggy jeans", "Ningal baggy jeans vilkkarundo", "ബാഗി ജീൻസ് ഉണ്ടോ?"])
 async def test_baggy_jeans_availability_lists_only_in_stock_baggy_styles(monkeypatch, message):
     from app.services.intent_router import route_intent
     from app.services.semantic_search_service import _passes_filters
@@ -154,6 +158,40 @@ async def test_size_followup_uses_previous_search_and_filters_sold_out_variants(
     reply, status = await response_service.build_response("shop", detect(message), None, message, context=context)
 
     assert status == "automated"
-    assert "Available in size M" in reply
+    assert "M size-il available" in reply
     assert "Black Classic T-shirt — ₹899" in reply
     assert "Everyday" not in reply
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("message", "expected", "excluded"), [
+    ("ഗ്രേ ബാഗി ജീൻസ് ഇപ്പോൾ സ്റ്റോക്കിൽ ഉണ്ടോ?", "സ്റ്റോക്കിൽ കണ്ടെത്താനായില്ല", "Indigo Baggy Jeans"),
+    ("കറുത്ത ഷർട്ട് M സൈസിൽ ഉണ്ടോ?", "Black Oxford Shirt", "Indigo Baggy Jeans"),
+    ("ബ്ലാക്ക് ബാഗി ജീൻസ് waist size 32 ഉണ്ടോ?", "Black Baggy Jeans", "Indigo Baggy Jeans"),
+    ("വെള്ള ടി-ഷർട്ട് കിട്ടുമോ?", "White Classic T-shirt", "Indigo Baggy Jeans"),
+])
+async def test_live_malayalam_stock_replies_use_the_requested_item(monkeypatch, message, expected, excluded):
+    from app.services.intent_router import route_intent
+    from app.services.semantic_search_service import _passes_filters
+
+    previous = {"name": "Indigo Baggy Jeans", "colors": ["Blue"], "sizes": ["32"], "stock": True, "quantity": 2}
+    products = [
+        previous,
+        {"name": "Grey Baggy Jeans", "colors": ["Grey"], "sizes": ["32"], "stock": True, "quantity": 0},
+        {"name": "Black Baggy Jeans", "colors": ["Black"], "sizes": ["32"], "stock": True, "quantity": 2},
+        {"name": "Black Oxford Shirt", "colors": ["Black"], "sizes": ["M"], "stock": True, "quantity": 2},
+        {"name": "White Classic T-shirt", "colors": ["White"], "sizes": ["M"], "stock": True, "quantity": 2},
+    ]
+
+    async def search(client_id, query, entities, **kwargs):
+        return [product for product in products if _passes_filters(product, entities)]
+
+    monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(response_service, "automation_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(response_service, "search_products", search)
+    intent = await route_intent(message, previous, {}, False)
+    reply, status = await response_service.build_response("shop", intent, previous, message)
+
+    assert status == "automated"
+    assert expected in reply
+    assert excluded not in reply

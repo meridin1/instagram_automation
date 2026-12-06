@@ -48,6 +48,11 @@ async def reindex_client(client_id: str) -> int:
     return count
 
 
+def _color_key(value: str) -> str:
+    value = str(value).strip().casefold()
+    return "gray" if value == "grey" else value
+
+
 def in_stock_for_size(product: dict, size: str = "", color: str = "") -> bool:
     if not product.get("stock") or (product.get("quantity") or 0) <= 0:
         return False
@@ -65,7 +70,7 @@ def in_stock_for_size(product: dict, size: str = "", color: str = "") -> bool:
             sized_variants.append((variant_size, options.get("color") or options.get("colour"), variant))
     if sized_variants:
         return any(
-            listed_size == size.casefold() and (not color or not listed_color or listed_color == color.casefold())
+            listed_size == size.casefold() and (not color or not listed_color or _color_key(listed_color) == _color_key(color))
             and (variant.get("quantity") or 0) > 0
             for listed_size, listed_color, variant in sized_variants
         )
@@ -73,7 +78,7 @@ def in_stock_for_size(product: dict, size: str = "", color: str = "") -> bool:
 
 
 def _passes_filters(product: dict, entities: dict) -> bool:
-    color = str(entities.get("COLOR", "")).strip().lower()
+    color = _color_key(entities.get("COLOR", ""))
     size = str(entities.get("SIZE", "")).strip().upper()
     category = str(entities.get("CATEGORY", "")).strip().lower()
     brand = str(entities.get("BRAND", "")).strip().lower()
@@ -90,7 +95,7 @@ def _passes_filters(product: dict, entities: dict) -> bool:
         )).lower()
         if not re.search(rf"\b{re.escape(fit)}\b", fit_text):
             return False
-    if color and color not in [str(x).lower() for x in (product.get("colors", []) or [])]:
+    if color and color not in {_color_key(value) for value in product.get("colors") or []}:
         return False
     if size and not entities.get("IN_STOCK") and size not in [str(x).upper() for x in (product.get("sizes", []) or [])]:
         return False
