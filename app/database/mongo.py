@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 from app.core.config import settings
 
@@ -54,9 +55,25 @@ async def ensure_indexes():
         "size": ["XS", "S", "M", "L", "XL", "XXL", "28", "30", "32", "34", "36", "38", "40", "42"],
     }
     for kind, values in defaults.items():
-        if await database.catalogue_options.count_documents({"type": kind}) == 0:
-            now = datetime.now(timezone.utc)
-            await database.catalogue_options.insert_many([{"type": kind, "value": value, "value_key": value.casefold(), "parent": None, "active": True, "created_at": now, "updated_at": now} for value in values])
+        now = datetime.now(timezone.utc)
+        await database.catalogue_seed.update_one(
+            {"_id": kind},
+            {"$setOnInsert": {"created_at": now}},
+            upsert=True,
+        )
+        seed = await database.catalogue_seed.find_one({"_id": kind})
+        if seed.get("completed_at"):
+            continue
+        # Existing collections can have customized options. Preserve them on upgrade.
+        if not await database.catalogue_options.count_documents({"type": kind, "seeded_default": {"$ne": True}}):
+            for value in values:
+                await database.catalogue_options.update_one(
+                    {"type": kind, "value_key": value.casefold(), "active": True},
+                    {"$setOnInsert": {"value": value, "parent": None, "seeded_default": True,
+                                      "created_at": now, "updated_at": now}},
+                    upsert=True,
+                )
+        await database.catalogue_seed.update_one({"_id": kind}, {"$set": {"completed_at": now}})
     # Encrypt any legacy Instagram tokens that were stored in plaintext by older builds.
     from app.services.secret_service import encrypt_secret
     legacy_tokens = database.instagram_accounts.find({"access_token": {"$type": "string", "$ne": ""}, "access_token_encrypted": {"$exists": False}})
@@ -69,6 +86,12 @@ async def ensure_indexes():
     await database.messages.create_index([("client_id", 1), ("external_message_id", 1)], unique=True, partialFilterExpression={"external_message_id": {"$type": "string"}}, name="client_external_message_unique")
     await database.webhook_events.create_index([("client_id", 1), ("event_id", 1)], unique=True, name="client_webhook_event_unique")
     await database.webhook_events.create_index([("status", 1), ("created_at", 1)])
+    await database.webhook_events.create_index([("status", 1), ("retry_at", 1)])
+    await database.webhook_events.create_index([("status", 1), ("started_at", 1)])
+    await database.messages.create_index(
+        [("delivery_complete", 1), ("delivery_next_at", 1)],
+        partialFilterExpression={"delivery_complete": False},
+    )
     await database.instagram_text_batches.create_index(
         [("client_id", 1), ("sender_id", 1), ("recipient_id", 1)],
         unique=True, partialFilterExpression={"collecting": True}, name="one_collecting_text_batch",

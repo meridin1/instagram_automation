@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - phase-*
+      - fix/production-readiness
   pull_request:
     branches:
       - main
@@ -13,6 +14,16 @@ on:
 jobs:
   pytest:
     runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:7.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping: 1}).ok'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -26,6 +37,7 @@ jobs:
       - name: Run backend tests
         env:
           APP_ENV: test
+          MONGODB_TEST_URI: mongodb://localhost:27017
           JWT_SECRET: test-only-jwt-secret-not-for-production
           TOKEN_ENCRYPTION_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
         run: python -m pytest -q

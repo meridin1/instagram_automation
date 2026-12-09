@@ -15,7 +15,7 @@ def eligible(event: dict) -> bool:
     return bool(
         event.get("message_id") and event.get("text")
         and not event.get("is_echo")
-        and not event.get("attachment_type") and not event.get("image_url")
+        and not event.get("source_id") and not event.get("attachment_type") and not event.get("image_url")
         and not event["text"].startswith("[instagram_attachment:")
     )
 

@@ -43,7 +43,7 @@ Required:
 - `CORS_ORIGINS=https://ig-app.meridin.in,https://ig-admin.meridin.in,https://ig-api.meridin.in`
 - `MONGODB_URI` = existing production MongoDB connection string
 - `MONGODB_DB` = existing production database name
-- `JWT_SECRET` = preserve the existing production signing secret
+- `JWT_SECRET` = existing production signing secret, at least 32 bytes
 - `TOKEN_ENCRYPTION_KEY` = preserve the exact existing Fernet key
 - `ADMIN_EMAIL` = existing platform admin email
 - `ADMIN_PASSWORD` = existing secure platform admin password
@@ -63,22 +63,18 @@ Never put secret values in Git, source files, ZIP files, or chat. Do not regener
 - Vercel may create multiple function instances. Review MongoDB connection counts and Atlas limits under load.
 - Do not use local filesystem storage for customer uploads; use the configured R2 object storage.
 - Confirm the app starts successfully and that the MongoDB ping and index initialization complete in Vercel runtime logs.
-- Webhook processing must complete within the configured Vercel Function duration. Monitor function duration and Meta delivery retries.
-- If you later add long-running background jobs, persistent workers, or sustained queue consumers, use a worker-capable host rather than assuming a serverless function stays alive.
+- Webhooks record events in MongoDB before acknowledging Meta. The API attempts delivery immediately after acknowledgment. Run a persistent recovery worker so delayed events and deliveries survive serverless instance termination.
+- For Vercel, run `python -m app.services.instagram_recovery` on an always-on worker host using the same release, MongoDB database, production signing and encryption keys, and server-side integration settings. For an always-on Render web instance, `INSTAGRAM_RECOVERY_ENABLED=true` runs recovery in the API process.
+- Monitor authenticated `GET /health/delivery` with a Meridin admin token. A stale recovery heartbeat returns 503. Alert on webhook records entering `dead_letter` and outbound messages entering `failed`. The merchant Inbox also shows pending and failed sends. If Meta may already have received an interrupted send, check Instagram before resending.
+- Back up MongoDB and rehearse a restore to an isolated staging database. Store the encryption key securely alongside the backup procedure so the restored credentials can be decrypted. Keep staging isolated from production webhooks and disable production-directed recovery there.
+- Keep uploads at 4 MiB by default to fit the Vercel request size limit with multipart overhead. Confirm a storefront image can be uploaded to R2 and sent through Instagram.
+- Confirm the Vercel plan permits commercial use before running a paid pilot.
 
 ## Meta configuration after changing the API domain
 
-This code version generates each customer's webhook callback URL as:
+For central onboarding, use the shared `https://ig-api.meridin.in/webhooks/instagram` callback and the OAuth redirect URI documented in [Instagram Business Login setup](INSTAGRAM_BUSINESS_LOGIN_SETUP.md). Confirm Meta has approved the required permissions for merchants outside the app's roles.
 
-`https://ig-api.meridin.in/webhooks/instagram/{CLIENT_ID}`
-
-The actual client-specific URL is shown in that customer's dashboard → Instagram integration / Meta configuration section. Copy that exact URL into the customer's Meta Developer App → Webhooks → Instagram callback URL.
-
-- Keep each customer's existing Verify Token unchanged and make sure it matches the value saved in the Meridin client configuration.
-- If Meta requires webhook verification again after the URL change, verify the new callback using the same verify token.
-- The uploaded code uses customer-specific webhook callbacks and manual token configuration. It does not define an OAuth redirect URI in the inspected routes, so do not invent or register an OAuth redirect URI for this build.
-- Keep existing App IDs, App Secrets, access tokens, permissions, and subscriptions. Change only the callback URL where required.
-- Keep the old callback registered during migration if Meta allows it; remove it only after the new callback has been verified and real message delivery is confirmed.
+Existing manually configured clients still use the per-client callback shown in their dashboard. Preserve their existing credentials and verify live message delivery after any callback migration.
 
 ## Production verification
 
@@ -95,7 +91,8 @@ Then test:
 - Catalogue read/write and product image upload to R2.
 - Client Meta config displays the new `ig-api` webhook callback.
 - Meta webhook verification GET and real incoming DM POST.
-- Message response delivery and duplicate webhook handling.
+- Onboard a professional account outside the Meta app's test roles. Check that a shared post resolves to the right product and gives the actual size and colour variant price and stock.
+- Stop and restart the worker while a message is queued in staging. Confirm one text delivery, pending photos recover independently, and failed or uncertain delivery appears in the merchant Inbox.
 - Vercel function logs and MongoDB connectivity.
 
 A successful homepage or `/health` response alone does not establish production readiness.

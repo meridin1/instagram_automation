@@ -1,0 +1,203 @@
+import asyncio
+from datetime import timedelta
+import hashlib
+import hmac
+import json
+import os
+from unittest.mock import AsyncMock
+from uuid import uuid4
+
+from bson import ObjectId
+from cryptography.fernet import Fernet
+from fastapi import HTTPException
+from httpx import ASGITransport, AsyncClient, ReadTimeout
+import pytest
+import pytest_asyncio
+
+from app.core.config import Settings, settings
+from app.core.security import create_access_token
+from app.database.mongo import db, ensure_indexes
+from app.main import app
+from app.services import instagram_delivery, instagram_text_batch
+from app.services.conversation_service import get_or_create_conversation
+from app.services.secret_service import encrypt_secret
+from app.services.semantic_search_service import _passes_filters, in_stock_for_size
+
+
+def test_production_rejects_weak_signing_secret_and_missing_fernet_key():
+    jwt_secret = "test-value-" + uuid4().hex
+    fernet_key = Fernet.generate_key().decode()
+    with pytest.raises(RuntimeError, match="JWT_SECRET"):
+        Settings(app_env="production", jwt_secret="default", token_encryption_key=fernet_key)
+    with pytest.raises(RuntimeError, match="TOKEN_ENCRYPTION_KEY"):
+        Settings(app_env="production", jwt_secret=jwt_secret, token_encryption_key="")
+    assert Settings(app_env="production", jwt_secret=jwt_secret, token_encryption_key=fernet_key).jwt_secret == jwt_secret
+
+
+def test_stock_filter_respects_variant_combination_and_budget():
+    product = {"stock": False, "quantity": 0, "price": 999, "variants": [
+        {"options": {"Waist": "32", "Colour": "Black"}, "quantity": 4, "price": 1199},
+        {"options": {"Waist": "32", "Colour": "Blue"}, "quantity": 0, "price": 999},
+    ]}
+    assert in_stock_for_size(product, "32", "black")
+    assert not in_stock_for_size(product, "32", "blue")
+    assert _passes_filters(product, {"SIZE": "32", "COLOR": "black", "IN_STOCK": True, "MAX_PRICE": 1200})
+    assert not _passes_filters(product, {"SIZE": "32", "COLOR": "black", "IN_STOCK": True, "MAX_PRICE": 1000})
+
+
+@pytest_asyncio.fixture
+async def mongo_app(monkeypatch):
+    uri = os.getenv("MONGODB_TEST_URI")
+    if not uri:
+        pytest.skip("Set MONGODB_TEST_URI to run the MongoDB integration tests")
+    monkeypatch.setattr(settings, "mongodb_uri", uri)
+    monkeypatch.setattr(settings, "mongodb_db", f"readiness_test_{uuid4().hex}")
+    monkeypatch.setattr(settings, "admin_email", "")
+    monkeypatch.setattr(settings, "admin_password", "")
+    monkeypatch.setattr(settings, "instagram_app_secret", "fixture-meta-secret")
+    monkeypatch.setattr(settings, "instagram_recovery_enabled", False)
+    monkeypatch.setattr(instagram_text_batch, "QUIET_SECONDS", 0)
+    async with app.router.lifespan_context(app):
+        try:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+                yield db(), client
+        finally:
+            await db().client.drop_database(settings.mongodb_db)
+
+
+async def _tenant(database, name):
+    workspace = (await database.clients.insert_one({"name": name, "active": True})).inserted_id
+    user = (await database.users.insert_one({
+        "email": f"{name}@example.test", "client_id": str(workspace), "active": True, "role": "owner",
+    })).inserted_id
+    return str(workspace), {"Authorization": f"Bearer {create_access_token(str(user), str(workspace))}"}
+
+
+@pytest.mark.asyncio
+async def test_empty_database_bootstrap_and_tenant_isolation(mongo_app):
+    database, client = mongo_app
+    assert await database.catalogue_options.count_documents({"type": "size"}) > 0
+    count = await database.catalogue_options.count_documents({})
+    await asyncio.gather(ensure_indexes(), ensure_indexes())
+    assert await database.catalogue_options.count_documents({}) == count
+
+    store_a, owner_a = await _tenant(database, "first")
+    store_b, owner_b = await _tenant(database, "second")
+    item = await database.products.insert_one({"client_id": store_b, "name": "Second shop jeans", "price": 700})
+    thread = await get_or_create_conversation(store_b, "customer")
+    for path in [f"/api/products/{item.inserted_id}", f"/api/conversations/{thread['_id']}/messages"]:
+        assert (await client.get(path, headers=owner_a)).status_code == 404
+        assert (await client.get(path, headers=owner_b)).status_code == 200
+    assert (await client.get("/api/admin/clients", headers=owner_a)).status_code == 403
+    assert store_a != store_b
+
+
+@pytest.mark.asyncio
+async def test_shared_post_variant_price_and_duplicate_webhook(mongo_app, monkeypatch):
+    database, client = mongo_app
+    tenant, headers = await _tenant(database, "jeans")
+    await database.instagram_accounts.insert_one({
+        "client_id": tenant, "instagram_user_id": "shop", "active": True,
+        "access_token_encrypted": encrypt_secret("fixture-token"),
+    })
+    old = await database.products.insert_one({"client_id": tenant, "name": "Old Jeans", "price": 799})
+    await get_or_create_conversation(tenant, "buyer", str(old.inserted_id))
+    jeans = await database.products.insert_one({
+        "client_id": tenant, "active": True, "name": "New Jeans", "price": 999,
+        "quantity": 0, "stock": False, "category": "Jeans", "sizes": ["32"], "colors": ["Black"],
+        "variants": [{"options": {"Size": "32", "Color": "Black"}, "quantity": 4, "price": 1199}],
+    })
+    await database.product_mappings.insert_one({
+        "client_id": tenant, "instagram_media_id": "9876", "product_id": str(jeans.inserted_id),
+    })
+    catalogue = await client.get("/api/products?in_stock=true", headers=headers)
+    assert any(item["id"] == str(jeans.inserted_id) and item["quantity"] == 4 for item in catalogue.json())
+    send = AsyncMock(side_effect=[{"message_id": "meta-1"}, {"message_id": "meta-2"}])
+    monkeypatch.setattr(instagram_delivery.InstagramService, "send_text", send)
+
+    async def post(message):
+        data = json.dumps({"object": "instagram", "entry": [{"id": "shop", "messaging": [{
+            "sender": {"id": "buyer"}, "recipient": {"id": "shop"}, "message": message,
+        }]}]}).encode()
+        signature = hmac.new(b"fixture-meta-secret", data, hashlib.sha256).hexdigest()
+        response = await client.post("/webhooks/instagram", content=data,
+                                     headers={"x-hub-signature-256": f"sha256={signature}"})
+        assert response.status_code == 200
+
+    await post({"mid": "share", "attachments": [{"type": "ig_post", "payload": {"ig_post_media_id": "9876"}}]})
+    price = {"mid": "price", "text": "What is the price for black size 32?"}
+    await asyncio.gather(post(price), post(price))
+    replies = [call.args[3] for call in send.await_args_list]
+    assert "New Jeans" in replies[0]
+    assert "New Jeans" in replies[1] and "₹1199" in replies[1]
+    assert len(replies) == 2
+
+
+@pytest.mark.asyncio
+async def test_photo_retries_after_restart_without_resending_text(mongo_app, monkeypatch):
+    database, _ = mongo_app
+    tenant, _ = await _tenant(database, "retry")
+    account = (await database.instagram_accounts.insert_one({
+        "client_id": tenant, "instagram_user_id": "shop", "active": True,
+        "access_token_encrypted": encrypt_secret("fixture-token"),
+    })).inserted_id
+    current = instagram_delivery.now()
+    thread = await get_or_create_conversation(tenant, "buyer", instagram_account_id=str(account))
+    fields = {"client_id": tenant, "conversation_id": thread["_id"], "sender_id": "meridin",
+              "direction": "outbound", "delivery_status": "pending", "delivery_account_id": account,
+              "delivery_recipient_id": "buyer", "delivery_next_at": current}
+    photo = {**fields, "_id": ObjectId(), "text": "[instagram_attachment:image]",
+             "delivery_image_url": "https://example.test/jeans.jpg"}
+    reply = {**fields, "_id": ObjectId(), "text": "Here are the jeans.",
+             "delivery_complete": False, "delivery_photos": [photo]}
+    await database.messages.insert_one(reply)
+    send_text = AsyncMock(return_value={"message_id": "text-id"})
+    send_image = AsyncMock(side_effect=[
+        HTTPException(502, {"instagram_status": 429}), {"message_id": "image-id"},
+    ])
+    monkeypatch.setattr(instagram_delivery.InstagramService, "send_text", send_text)
+    monkeypatch.setattr(instagram_delivery.InstagramService, "send_image", send_image)
+    await asyncio.gather(instagram_delivery.deliver_reply(reply), instagram_delivery.deliver_reply(reply))
+    assert (await database.messages.find_one({"_id": photo["_id"]}))["delivery_status"] == "pending"
+    await database.messages.update_many({}, {"$set": {"delivery_next_at": current - timedelta(seconds=1)}})
+
+    await instagram_delivery.recover_deliveries()
+
+    assert (await database.messages.find_one({"_id": reply["_id"]}))["delivery_complete"] is True
+    assert (await database.messages.find_one({"_id": photo["_id"]}))["meta_message_id"] == "image-id"
+    assert send_text.await_count == 1 and send_image.await_count == 2
+
+
+def test_timeout_after_request_is_not_automatically_resent():
+    error = HTTPException(504, "Timed out")
+    error.__cause__ = ReadTimeout("response timeout")
+    retry, message = instagram_delivery._failure_state(error)
+    assert not retry and "before resending" in message
+
+
+@pytest.mark.asyncio
+async def test_acknowledged_event_is_recovered_without_the_request_task(mongo_app, monkeypatch):
+    from fastapi import BackgroundTasks
+    from app.api.routes import instagram
+
+    database, _ = mongo_app
+    tenant, _ = await _tenant(database, "recover")
+    await database.instagram_accounts.insert_one({
+        "client_id": tenant, "instagram_user_id": "shop", "active": True,
+        "access_token_encrypted": encrypt_secret("fixture-token"),
+    })
+    send = AsyncMock(return_value={"message_id": "meta-recovered"})
+    monkeypatch.setattr(instagram_delivery.InstagramService, "send_text", send)
+    event = {"message_id": "lost-task", "sender_id": "buyer", "recipient_id": "shop", "text": "Hello"}
+    await instagram._dispatch_events(tenant, [event], BackgroundTasks())
+    send.assert_not_awaited()
+    await database.webhook_events.update_one(
+        {"client_id": tenant, "event_id": "lost-task"},
+        {"$set": {"created_at": instagram_delivery.now() - timedelta(minutes=1)}},
+    )
+
+    await instagram.recover_instagram_events()
+    await instagram.recover_instagram_events()
+
+    assert (await database.webhook_events.find_one({"event_id": "lost-task"}))["status"] == "processed"
+    send.assert_awaited_once()

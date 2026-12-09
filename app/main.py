@@ -21,13 +21,17 @@ async def lifespan(app: FastAPI):
     await ensure_indexes()
     from app.services.admin_bootstrap import ensure_admin
     await ensure_admin()
-    recovery = asyncio.create_task(instagram.recover_text_batches())
+    recovery = None
+    if settings.instagram_recovery_enabled:
+        from app.services.instagram_recovery import run_recovery
+        recovery = asyncio.create_task(run_recovery())
     try:
         yield
     finally:
-        recovery.cancel()
-        with suppress(asyncio.CancelledError):
-            await recovery
+        if recovery:
+            recovery.cancel()
+            with suppress(asyncio.CancelledError):
+                await recovery
         await close_db()
 
 

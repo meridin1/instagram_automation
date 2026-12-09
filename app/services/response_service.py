@@ -4,11 +4,12 @@ from app.database.mongo import db
 from app.services.customer_language import customer_language, handoff_notice, matches_reply_language
 from app.services.reply_text import reply_text
 from app.services.intent import IntentResult, is_broad_catalogue_query, is_catalogue_availability_query, is_product_photo_request
-from app.services.semantic_search_service import _passes_filters, in_stock_for_size, search_products
+from app.services.semantic_search_service import (
+    _passes_filters, effective_prices, in_stock_for_size, matching_variants,
+    product_variants, search_products, variant_attributes, variant_quantity,
+)
 from app.core.config import settings as app_settings
 
-
-_RUPEE_AMOUNT = re.compile(r"₹\s*([0-9][0-9,]*(?:\.[0-9]+)?)")
 
 
 async def business_settings(client_id: str):
@@ -25,18 +26,35 @@ async def automation_settings(client_id: str):
     }
 
 
-def _display_price(product: dict, language: str) -> str:
+def _money(amount: float) -> str:
+    return f"₹{amount:.2f}".rstrip("0").rstrip(".")
+
+
+def _display_price(product: dict, language: str, entities: dict | None = None) -> str:
+    entities = entities or {}
+    if product_variants(product):
+        prices = effective_prices(product, entities.get("SIZE", ""), entities.get("COLOR", ""),
+                                  bool(entities.get("IN_STOCK")))
+        if entities.get("MIN_PRICE") is not None:
+            prices = [price for price in prices if price >= float(entities["MIN_PRICE"])]
+        maximum = entities.get("MAX_PRICE", entities.get("PRICE"))
+        if maximum is not None:
+            prices = [price for price in prices if price <= float(maximum)]
+        if not prices:
+            return reply_text(language, "variant_price_unknown")
+        return _money(prices[0]) if len(prices) == 1 else f"{_money(prices[0])}–{_money(prices[-1])}"
     sale = product.get("sale_price")
     if sale is not None:
-        return reply_text(language, "sale_price", sale=sale, price=product.get("price", 0))
-    return f"₹{product.get('price', 0):.0f}"
+        return reply_text(language, "sale_price", sale=_money(sale), price=_money(product.get("price", 0)))
+    return _money(product.get("price", 0))
 
 
-def _product_list(results: list[dict], heading: str, language: str) -> str:
+def _product_list(results: list[dict], heading: str, language: str, entities: dict | None = None) -> str:
+    entities = entities or {}
     lines = [heading]
     for product in results:
-        line = f"• {product.get('name', '')} — {_display_price(product, language)}"
-        if product.get("stock") is False or product.get("quantity") == 0:
+        line = f"• {product.get('name', '')} — {_display_price(product, language, entities)}"
+        if not in_stock_for_size(product, entities.get("SIZE", ""), entities.get("COLOR", "")):
             line += f" ({reply_text(language, 'out_of_stock_label')})"
         lines.append(line)
         if product.get("product_url"):
@@ -56,7 +74,7 @@ async def execute_tool(client_id: str, tool: str, args: dict):
         if not product:
             return None
         return {
-            "available": bool(product.get("stock")) and int(product.get("quantity", 0)) > 0,
+            "available": in_stock_for_size(product, args.get("size", ""), args.get("color", "")),
             "sizes": product.get("sizes", []),
             "colors": product.get("colors", []),
             "quantity": product.get("quantity", 0),
@@ -97,8 +115,8 @@ async def build_response(
     def tr(key: str, **values) -> str:
         return reply_text(language, key, **values)
 
-    def product_list(items: list[dict], heading: str | None = None) -> str:
-        return _product_list(items, heading or tr("matching_products"), language)
+    def product_list(items: list[dict], heading: str | None = None, entities: dict | None = None) -> str:
+        return _product_list(items, heading or tr("matching_products"), language, entities)
 
     def visual_target(items: list[dict]):
         if not items:
@@ -151,11 +169,13 @@ async def build_response(
         if visual_candidates:
             return product_list(visual_candidates[:3], tr("closest_photo_matches")) + "\n" + tr("choose_design"), "automated"
         return tr("photo_unmatched"), "automated"
+    if original_text == "[instagram_attachment:post]" and product:
+        return tr("mapped_post", name=product.get("name", "")), "automated"
     if original_text == "[instagram_attachment:audio]":
         return tr("voice"), "automated"
     if original_text == "[instagram_attachment:video]":
         return tr("video"), "automated"
-    if original_text == "[instagram_attachment:other]":
+    if original_text in {"[instagram_attachment:other]", "[instagram_attachment:post]"}:
         return tr("attachment"), "automated"
 
     settings = await business_settings(client_id)
@@ -178,34 +198,6 @@ async def build_response(
         except Exception:
             return fallback
         return generated if matches_reply_language(generated, language) else fallback
-
-    async def catalogue_reply(items: list[dict]) -> str:
-        fallback = outfit_question if needs_outfit_preference else product_list(items)
-        facts = [
-            {
-                "name": item.get("name", ""),
-                "listed_price": _display_price(item, language),
-                "listed_sizes": item.get("sizes") or [],
-                "listed_colours": item.get("colors") or [],
-                "in_stock": bool(item.get("stock") and (item.get("quantity") or 0) > 0),
-            }
-            for item in items[:3]
-        ]
-        # Preserve the filtered catalogue when model output is filler, incomplete,
-        # or introduces an amount that the catalogue does not supply.
-        answer = await grounded_reply(facts, fallback)
-        if answer == fallback:
-            return fallback
-        stated_amounts = {amount.replace(",", "") for amount in _RUPEE_AMOUNT.findall(answer)}
-        allowed_amounts = set(_RUPEE_AMOUNT.findall(" ".join(item["listed_price"] for item in facts)))
-        if not stated_amounts or not stated_amounts <= allowed_amounts:
-            return fallback
-        names = [item["name"].casefold() in answer.casefold() for item in facts]
-        if wants_outfit_advice:
-            return answer if any(names) else fallback
-        return answer if all(names) and all(
-            item["listed_price"].split()[0].removeprefix("₹") in stated_amounts for item in facts
-        ) else fallback
 
     async def shop_guidance(kind: str, value: str) -> str:
         fallback = tr(kind, value=value)
@@ -357,7 +349,7 @@ async def build_response(
             return tr("size_no_match", size=size), "automated"
 
     if intent.intent == "product_search" or catalogue_availability:
-        if needs_outfit_preference and not (automation.get("llm_enabled") or has_image):
+        if needs_outfit_preference and not has_image:
             return outfit_question, "automated"
         # Broad "what do you sell?" questions should list the shop's active catalogue,
         # not try to keyword-match generic words against the currently selected product.
@@ -392,7 +384,7 @@ async def build_response(
                 context["last_products"] = result_ids[:5] + [x for x in context.get("last_products", []) if x not in result_ids][:max(0, 5-len(result_ids))]
                 if len(results) == 1:
                     context["product_id"] = result_ids[0]
-            return await catalogue_reply(results), "automated"
+            return product_list(results, entities=search_entities), "automated"
         if is_more:
             context["last_search_offset"] = 0
             return tr("end_of_results"), "automated"
@@ -402,12 +394,17 @@ async def build_response(
             relaxed = {k: v for k, v in search_entities.items() if k not in {"MAX_PRICE", "PRICE"}}
             alternatives = await search_products(client_id, search_query, relaxed, limit=3)
             price_ceiling = float(max_price)
-            alternatives = [p for p in alternatives if float(p.get("sale_price") or p.get("price", 0) or 0) > price_ceiling]
+            size, color = relaxed.get("SIZE", ""), relaxed.get("COLOR", "")
+            in_stock = bool(relaxed.get("IN_STOCK"))
+            alternatives = [
+                item for item in alternatives
+                if min(effective_prices(item, size, color, in_stock), default=0) > price_ceiling
+            ]
             if alternatives:
                 context["last_search_query"] = search_query
                 context["last_search_entities"] = relaxed
                 context["last_search_offset"] = len(alternatives)
-                return (tr("budget_alternatives", price=price_ceiling) + "\n" + product_list(alternatives)), "automated"
+                return (tr("budget_alternatives", price=price_ceiling) + "\n" + product_list(alternatives, entities=relaxed)), "automated"
 
         if catalogue_availability:
             return tr("no_stock"), "automated"
@@ -438,6 +435,9 @@ async def build_response(
         identity_filters = {key: intent.entities[key] for key in ("CATEGORY", "COLOR", "BRAND", "FIT")
                             if intent.entities.get(key)}
         target = visual_target(visual_filtered_candidates) if has_image else product
+        if target and context.get("product_id") == str(target.get("_id")):
+            # For a selected item, colour is a variant request.
+            identity_filters.pop("COLOR", None)
         if target and not has_image and not _passes_filters(target, identity_filters):
             target = None
         if not target and has_image and visual_filtered_candidates:
@@ -480,32 +480,49 @@ async def build_response(
                 return (tr("lining_yes", name=name) if value else tr("lining_no", name=name)), "automated"
             return tr("detail_missing", detail=detail, name=name), "automated"
         if intent.intent == "product_price":
-            return tr("product_price", name=name, price=_display_price(target, language)), "automated"
+            return tr("product_price", name=name, price=_display_price(target, language, intent.entities)), "automated"
         if intent.intent in {"product_availability", "product_size"}:
-            available = bool(target.get("stock")) and int(target.get("quantity", 0)) > 0
+            color = str(intent.entities.get("COLOR") or "")
+            available = in_stock_for_size(target, color=color)
             size = intent.entities.get("SIZE")
             if size:
-                listed = in_stock_for_size(target, str(size), str(intent.entities.get("COLOR") or ""))
+                listed = in_stock_for_size(target, str(size), color)
                 return (tr("size_available", size=size.upper(), name=name) if listed else tr("size_unavailable", size=size.upper(), name=name), "automated")
-            if intent.intent == "product_size" and not target.get("sizes"):
-                return tr("sizes_unknown", name=name), "automated"
             if available:
                 details = []
-                if target.get("sizes"):
-                    details.append(tr("sizes_label", value=", ".join(str(x) for x in target["sizes"])))
-                if target.get("colors"):
-                    details.append(tr("colors_label", value=", ".join(str(x) for x in target["colors"])))
+                sizes = target.get("sizes") or []
+                colors = target.get("colors") or []
+                if product_variants(target):
+                    options = [variant_attributes(v) for v in matching_variants(target, color=color)
+                               if variant_quantity(v) > 0]
+                    sizes = list(dict.fromkeys(size for size, _ in options if size)) or sizes
+                    colors = list(dict.fromkeys(color for _, color in options if color)) or colors
+                if intent.intent == "product_size" and not sizes:
+                    return tr("sizes_unknown", name=name), "automated"
+                if sizes:
+                    details.append(tr("sizes_label", value=", ".join(str(x) for x in sizes)))
+                if colors:
+                    details.append(tr("colors_label", value=", ".join(str(x) for x in colors)))
                 suffix = (" " + "; ".join(details) + ".") if details else ""
-                availability = tr("item_in_stock", name=name, price=_display_price(target, language))
+                availability = tr("item_in_stock", name=name, price=_display_price(target, language, {**intent.entities, "IN_STOCK": True}))
                 return f"{availability}{suffix} {tr('offer_photo')}", "automated"
             return (tr("item_out_of_stock", name=name), "automated")
         if intent.intent == "product_color":
-            colors = target.get("colors", [])
+            colors = list(target.get("colors") or [])
+            variants = product_variants(target)
+            if variants:
+                variant_colors = [variant_attributes(v)[1] for v in variants]
+                if any(variant_colors):
+                    colors = list(dict.fromkeys(
+                        color for color in variant_colors if color and in_stock_for_size(target, color=color)
+                    ))
             requested_color = str(intent.entities.get("COLOR", "")).strip()
-            if has_image and requested_color:
-                has_requested_color = requested_color.lower() in [str(c).lower() for c in colors]
+            if requested_color:
+                has_requested_color = in_stock_for_size(target, color=requested_color)
                 if has_requested_color:
-                    return tr("visual_color_listed", name=name, color=requested_color, price=_display_price(target, language)), "automated"
+                    price = _display_price(target, language, {**intent.entities, "IN_STOCK": True})
+                    key = "visual_color_listed" if has_image else "item_in_stock"
+                    return tr(key, name=name, color=requested_color, price=price), "automated"
                 if colors:
                     return tr("visual_color_alternatives", name=name, color=requested_color, colors=', '.join(colors)), "automated"
                 return tr("colors_unknown", name=name), "automated"

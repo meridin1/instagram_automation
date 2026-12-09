@@ -1,4 +1,6 @@
 from functools import lru_cache
+from cryptography.fernet import Fernet
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,6 +18,7 @@ class Settings(BaseSettings):
     instagram_oauth_redirect_uri: str = ""
     instagram_webhook_verify_token: str = ""
     instagram_oauth_dashboard_url: str = "https://ig-app.meridin.in/dashboard/"
+    instagram_recovery_enabled: bool = False
     instagram_graph_version: str = "v24.0"
 
     jwt_secret: str = "change-me-in-production"
@@ -54,7 +57,7 @@ class Settings(BaseSettings):
     r2_secret_access_key: str = ""
     r2_bucket_name: str = ""
     r2_public_base_url: str = ""
-    product_image_max_bytes: int = 8 * 1024 * 1024
+    product_image_max_bytes: int = 4 * 1024 * 1024
 
     log_level: str = "INFO"
 
@@ -64,6 +67,19 @@ class Settings(BaseSettings):
         extra="ignore",
         case_sensitive=False,
     )
+
+    @model_validator(mode="after")
+    def validate_production_secrets(self):
+        if self.app_env.strip().casefold() != "production":
+            return self
+        # Do not include a configured secret in startup error messages.
+        if len(self.jwt_secret.strip().encode()) < 32 or self.jwt_secret == "test-only-jwt-secret-not-for-production":
+            raise RuntimeError("Production JWT_SECRET must be a unique secret of at least 32 bytes.")
+        try:
+            Fernet(self.token_encryption_key.strip().encode())
+        except ValueError:
+            raise RuntimeError("Production TOKEN_ENCRYPTION_KEY must be a valid Fernet key.") from None
+        return self
 
     @property
     def cors_list(self) -> list[str]:

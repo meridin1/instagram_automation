@@ -32,7 +32,7 @@ R2_ACCESS_KEY_ID=your_r2_access_key_id
 R2_SECRET_ACCESS_KEY=your_r2_secret_access_key
 R2_BUCKET_NAME=meridin-product-images
 R2_PUBLIC_BASE_URL=https://images.yourdomain.com
-PRODUCT_IMAGE_MAX_BYTES=8388608
+PRODUCT_IMAGE_MAX_BYTES=4194304
 ```
 
 Keep the access key and secret server-side. Never use them in frontend JavaScript, a Vite `VITE_` variable, Git, or a public screenshot. Add `.env` to `.gitignore` and rotate any key accidentally exposed.
@@ -44,7 +44,7 @@ python -m pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
-Sign in to the dashboard, open Catalogue → Add product, select a JPEG/PNG/WebP image (maximum 8 MB), and save the product. The UI uploads first and then saves the resulting URL with the product. Edit product allows selecting a replacement image; leaving the file picker empty keeps the current image.
+Sign in to the dashboard, open Catalogue → Add product, select a JPEG/PNG/WebP image (maximum 4 MiB), and save the product. The UI uploads first and then saves the resulting URL with the product. Edit product allows selecting a replacement image; leaving the file picker empty keeps the current image.
 
 ## 4. Configure Render
 
@@ -53,7 +53,7 @@ In Render → your Meridin web service → **Environment**, add the same five `R
 ## 5. Smoke test / troubleshooting
 
 - `POST /api/products/upload-image` requires the same authenticated client JWT as the product API and accepts multipart form field `file`.
-- Supported file types are JPEG, PNG and WebP; max size is 8 MiB.
+- Supported file types are JPEG, PNG and WebP; default maximum size is 4 MiB.
 - `503`: one or more R2 environment values are missing.
 - `502`: verify Account ID, bucket name, Access Key ID/Secret, and that the token has Object Read & Write permission for that bucket.
 - Upload succeeds but image does not display: check `R2_PUBLIC_BASE_URL`, custom-domain status, public read access, HTTPS, and that the URL opens in a private browser window.
