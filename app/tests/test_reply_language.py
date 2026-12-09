@@ -19,26 +19,23 @@ def test_customer_language_follows_the_message_or_short_follow_up(message, previ
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(("message", "language", "generated", "prefix"), [
-    ("ടി ഷർട്ട് ഉണ്ടോ?", "Malayalam", None, "നിങ്ങൾ ചോദിച്ചതിന്"),
-    ("T-shirt undo?", "Manglish", None, "Ningal chodichathinu"),
-    ("Do you have a T-shirt?", "English", None, "Yes"),
-    ("ടി ഷർട്ട് ഉണ്ടോ?", "Malayalam", "We have a blue T-shirt for ₹699.", "നിങ്ങൾ ചോദിച്ചതിന്"),
-    ("T-shirt undo?", "Manglish", "We have a blue T-shirt for ₹699.", "Ningal chodichathinu"),
-    ("ടി ഷർട്ട് ഉണ്ടോ?", "Malayalam", "അതെ, Blue T-shirt ₹699 വിലയ്ക്ക് ലഭ്യമാണ്.", "അതെ"),
-    ("T-shirt undo?", "Manglish", "Athe, Blue T-shirt ₹699-inu stock-il undu.", "Athe"),
+@pytest.mark.parametrize(("message", "language", "prefix"), [
+    ("ടി ഷർട്ട് ഉണ്ടോ?", "Malayalam", "നിങ്ങൾ ചോദിച്ചതിന്"),
+    ("T-shirt undo?", "Manglish", "Ningal chodichathinu"),
+    ("Do you have a T-shirt?", "English", "Yes"),
 ])
+@pytest.mark.parametrize("llm_enabled", [False, True])
 async def test_catalogue_replies_localize_with_or_without_the_llm(
-    monkeypatch, message, language, generated, prefix,
+    monkeypatch, message, language, prefix, llm_enabled,
 ):
     monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value={}))
     monkeypatch.setattr(response_service, "automation_settings", AsyncMock(
-        return_value={"llm_enabled": generated is not None, "language": "English"},
+        return_value={"llm_enabled": llm_enabled, "language": "English"},
     ))
     monkeypatch.setattr(response_service, "search_products", AsyncMock(return_value=[
         {"name": "Blue T-shirt", "price": 699, "stock": True, "quantity": 2},
     ]))
-    llm = AsyncMock(return_value=generated)
+    llm = AsyncMock()
     monkeypatch.setattr(response_generation_service, "generate_grounded_reply", llm)
     context = {}
 
@@ -50,11 +47,7 @@ async def test_catalogue_replies_localize_with_or_without_the_llm(
     assert reply.startswith(prefix)
     assert "Blue T-shirt" in reply and "₹699" in reply
     assert context["language"] == language
-    if generated:
-        assert llm.await_args.kwargs["language"] == language
-        assert llm.await_args.args[2][0]["listed_price"] == "₹699"
-    else:
-        llm.assert_not_awaited()
+    llm.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -123,9 +116,9 @@ async def test_grounded_model_requests_and_checks_the_reply_language(
     ("ബാഗി ജീൻസ് ഉണ്ടോ?", "ഇനി മറുപടി നൽകുന്നു.", "നിങ്ങൾ ചോദിച്ചതിന്"),
     ("Do you have baggy jeans in stock?", "Black Baggy Jeans costs ₹1599.", "Here are some matching"),
     ("Do you have baggy jeans in stock?", "Indigo Baggy Jeans ₹1299; Black Baggy Jeans ₹1599.", "Here are some matching"),
-    ("Do you have baggy jeans in stock?", "Indigo Baggy Jeans ₹1,499; Black Baggy Jeans ₹1,599.", "Indigo Baggy Jeans"),
+    ("Do you have baggy jeans in stock?", "Indigo Baggy Jeans ₹1,599; Black Baggy Jeans ₹1,499.", "Here are some matching"),
 ])
-async def test_catalogue_reply_keeps_the_list_when_the_model_omits_facts(
+async def test_catalogue_reply_keeps_correct_product_price_pairs(
     monkeypatch, message, model_reply, prefix,
 ):
     monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value={}))
@@ -140,5 +133,5 @@ async def test_catalogue_reply_keeps_the_list_when_the_model_omits_facts(
 
     assert status == "automated"
     assert reply.startswith(prefix)
-    assert "Indigo Baggy Jeans" in reply and "Black Baggy Jeans" in reply
-    assert "₹1499" in reply.replace(",", "") and "₹1599" in reply.replace(",", "")
+    assert "Indigo Baggy Jeans — ₹1499" in reply
+    assert "Black Baggy Jeans — ₹1599" in reply

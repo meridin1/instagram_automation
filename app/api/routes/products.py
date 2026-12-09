@@ -55,12 +55,18 @@ async def list_products(
         query["category"] = category
     if active is not None:
         query["active"] = active
-    if in_stock is not None:
-        query["stock"] = in_stock
-        if in_stock:
-            query["quantity"] = {"$gt": 0}
-    cursor = db().products.find(query).sort("created_at", -1).limit(500)
-    return [serialize(x) async for x in cursor]
+    cursor = db().products.find(query).sort("created_at", -1)
+    if in_stock is None:
+        return [serialize(product) async for product in cursor.limit(500)]
+    results = []
+    async for product in cursor:
+        item = serialize(product)
+        available = bool(item.get("stock") and (item.get("quantity") or 0) > 0)
+        if available == in_stock:
+            results.append(item)
+            if len(results) == 500:
+                break
+    return results
 
 
 @router.post("/visual-reindex")

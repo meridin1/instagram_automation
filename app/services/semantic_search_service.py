@@ -53,28 +53,63 @@ def _color_key(value: str) -> str:
     return "gray" if value == "grey" else value
 
 
-def in_stock_for_size(product: dict, size: str = "", color: str = "") -> bool:
-    if not product.get("stock") or (product.get("quantity") or 0) <= 0:
-        return False
-    if not size:
-        return True
+def product_variants(product: dict) -> list[dict]:
+    return [
+        variant for variant in (product.get("variants") or [])
+        if isinstance(variant, dict) and isinstance(variant.get("options"), dict)
+    ]
 
-    sized_variants = []
-    for variant in product.get("variants") or []:
-        if not isinstance(variant, dict) or not isinstance(variant.get("options"), dict):
-            continue
-        options = {str(key).strip().casefold(): str(value).strip().casefold()
-                   for key, value in variant["options"].items()}
-        variant_size = options.get("size") or options.get("waist") or options.get("waist size")
-        if variant_size:
-            sized_variants.append((variant_size, options.get("color") or options.get("colour"), variant))
-    if sized_variants:
-        return any(
-            listed_size == size.casefold() and (not color or not listed_color or _color_key(listed_color) == _color_key(color))
-            and (variant.get("quantity") or 0) > 0
-            for listed_size, listed_color, variant in sized_variants
-        )
-    return size.upper() in {str(value).upper() for value in product.get("sizes") or []}
+
+def variant_attributes(variant: dict) -> tuple[str, str]:
+    options = {str(key).strip().casefold(): str(value).strip()
+               for key, value in variant["options"].items()}
+    size = options.get("size") or options.get("waist") or options.get("waist size") or ""
+    color = options.get("color") or options.get("colour") or ""
+    return size, color
+
+
+def matching_variants(product: dict, size: str = "", color: str = "") -> list[dict]:
+    variants = product_variants(product)
+    sizes = {str(value).strip().casefold() for value in product.get("sizes") or []}
+    colors = {_color_key(value) for value in product.get("colors") or []}
+    return [
+        variant for variant in variants
+        for variant_size, variant_color in [variant_attributes(variant)]
+        if (not size or (size.strip().casefold() == variant_size.casefold() if variant_size else size.strip().casefold() in sizes))
+        and (not color or (_color_key(color) == _color_key(variant_color) if variant_color else _color_key(color) in colors))
+    ]
+
+
+def variant_quantity(variant: dict) -> int:
+    try:
+        return max(0, int(variant.get("quantity") or 0))
+    except (ValueError, TypeError, OverflowError):
+        return 0
+
+
+def in_stock_for_size(product: dict, size: str = "", color: str = "") -> bool:
+    if product.get("active") is False:
+        return False
+    if product_variants(product):
+        return any(variant_quantity(variant) > 0 for variant in matching_variants(product, size, color))
+    return (
+        bool(product.get("stock")) and (product.get("quantity") or 0) > 0
+        and (not size or size.casefold() in {str(value).casefold() for value in product.get("sizes") or []})
+        and (not color or _color_key(color) in {_color_key(value) for value in product.get("colors") or []})
+    )
+
+
+def effective_prices(product: dict, size: str = "", color: str = "", in_stock: bool = False) -> list[float]:
+    base = product.get("sale_price")
+    if base is None:
+        base = product.get("price", 0)
+    if not product_variants(product):
+        return [float(base or 0)]
+    return sorted({
+        float(variant["price"] if variant.get("price") is not None else base or 0)
+        for variant in matching_variants(product, size, color)
+        if not in_stock or variant_quantity(variant) > 0
+    })
 
 
 def _passes_filters(product: dict, entities: dict) -> bool:
@@ -95,10 +130,14 @@ def _passes_filters(product: dict, entities: dict) -> bool:
         )).lower()
         if not re.search(rf"\b{re.escape(fit)}\b", fit_text):
             return False
-    if color and color not in {_color_key(value) for value in product.get("colors") or []}:
-        return False
-    if size and not entities.get("IN_STOCK") and size not in [str(x).upper() for x in (product.get("sizes", []) or [])]:
-        return False
+    if product_variants(product):
+        if not matching_variants(product, size, color):
+            return False
+    else:
+        if color and color not in {_color_key(value) for value in product.get("colors") or []}:
+            return False
+        if size and size not in [str(x).upper() for x in (product.get("sizes", []) or [])]:
+            return False
     if category:
         category_text = " ".join(str(product.get(key, "") or "") for key in ("category", "subcategory", "product_type", "department", "name")).lower()
         category = normalize(category)
@@ -113,14 +152,16 @@ def _passes_filters(product: dict, entities: dict) -> bool:
             return False
     if brand and brand not in str(product.get("brand", "")).lower():
         return False
-    try:
-        price = float(product.get("sale_price") or product.get("price", 0) or 0)
-        if max_price is not None and price > float(max_price):
-            return False
-        if min_price is not None and price < float(min_price):
-            return False
-    except (TypeError, ValueError):
-        if max_price is not None or min_price is not None:
+    if max_price is not None or min_price is not None:
+        try:
+            prices = effective_prices(product, size, color, bool(entities.get("IN_STOCK")))
+            if not any(
+                (max_price is None or price <= float(max_price))
+                and (min_price is None or price >= float(min_price))
+                for price in prices
+            ):
+                return False
+        except (TypeError, ValueError):
             return False
     if product.get("active") is False:
         return False

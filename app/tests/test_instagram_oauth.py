@@ -221,6 +221,7 @@ async def test_shared_webhook_validates_signature_and_dispatches_to_tenant(monke
     configure_oauth(monkeypatch)
     monkeypatch.setattr(oauth.settings, "instagram_app_secret", "platform-secret")
     fake_db = FakeDatabase()
+    fake_db.webhook_events = FakeCollection()
     await fake_db.instagram_accounts.insert_one({
         "instagram_user_id": "ig-business",
         "client_id": "client-42",

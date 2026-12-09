@@ -1,11 +1,12 @@
+from datetime import datetime, timezone
+
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Query
 from app.core.security import get_client_id
 from app.database.mongo import db
-from app.models.schemas import HumanMessage, TestInbound
-from app.services.conversation_service import list_conversations, process_inbound
-from app.services.instagram_oauth_service import current_instagram_token
-from app.services.client_meta_config_service import get_client_meta_config
+from app.models.schemas import HumanMessage
+from app.services.conversation_service import list_conversations
+from app.services.instagram_delivery import deliver_reply
 from app.services.usage_service import record_message
 
 router = APIRouter(prefix="/api/conversations", tags=["conversations"])
@@ -25,8 +26,8 @@ async def messages(conversation_id: str, client_id: str = Depends(get_client_id)
     convo = await db().conversations.find_one({"_id": oid, "client_id": client_id})
     if not convo:
         raise HTTPException(404, "Conversation not found")
-    cursor = db().messages.find({"conversation_id": oid, "client_id": client_id}).sort("created_at", 1).limit(500)
-    return [
+    cursor = db().messages.find({"conversation_id": oid, "client_id": client_id}).sort("created_at", -1).limit(500)
+    latest = [
         {
             "id": str(m["_id"]),
             "direction": m["direction"],
@@ -41,6 +42,7 @@ async def messages(conversation_id: str, client_id: str = Depends(get_client_id)
         }
         async for m in cursor
     ]
+    return list(reversed(latest))
 
 
 @router.post("/{conversation_id}/takeover")
@@ -82,45 +84,32 @@ async def human_reply(conversation_id: str, payload: HumanMessage, client_id: st
     account = await db().instagram_accounts.find_one(account_query)
     if not account:
         raise HTTPException(400, "No active Instagram account")
-    from datetime import datetime, timezone
-    from app.services.instagram_service import InstagramService
-
     created_at = datetime.now(timezone.utc)
-    message_result = await db().messages.insert_one({
+    outbound = {
+        "_id": ObjectId(),
         "conversation_id": oid,
         "client_id": client_id,
         "direction": "outbound",
         "sender_id": "human",
         "text": payload.text,
         "delivery_status": "pending",
+        "delivery_complete": False,
+        "delivery_next_at": created_at,
+        "delivery_account_id": account["_id"],
+        "delivery_recipient_id": convo["sender_id"],
         "created_at": created_at,
-    })
-    # Sending a manual reply means a human is actively handling this thread.
+    }
+    # Pause automation as soon as the seller takes ownership of the thread.
     await db().conversations.update_one(
         {"_id": oid, "client_id": client_id},
         {"$set": {"status": "human", "automation_enabled": False, "updated_at": created_at}},
     )
-    try:
-        result = await InstagramService().send_text(
-            account["instagram_user_id"],
-            await current_instagram_token(account),
-            convo["sender_id"],
-            payload.text,
-            await get_client_meta_config(client_id),
-        )
-    except Exception as exc:
-        await db().messages.update_one(
-            {"_id": message_result.inserted_id, "client_id": client_id},
-            {"$set": {"delivery_status": "failed", "delivery_error": str(exc)[:500]}},
-        )
-        raise
-
-    await db().messages.update_one(
-        {"_id": message_result.inserted_id, "client_id": client_id},
-        {"$set": {
-            "delivery_status": "sent",
-            "meta_message_id": result.get("message_id") if isinstance(result, dict) else None,
-        }},
-    )
+    await db().messages.insert_one(outbound)
     await record_message(client_id, "outbound", payload.text)
-    return {"ok": True, "meta": result}
+    await deliver_reply(outbound)
+    saved = await db().messages.find_one({"_id": outbound["_id"], "client_id": client_id})
+    if saved["delivery_status"] == "failed":
+        raise HTTPException(502, saved["delivery_error"])
+    if saved["delivery_status"] != "sent":
+        return {"ok": True, "status": "pending"}
+    return {"ok": True, "status": "sent", "meta": {"message_id": saved["meta_message_id"]}}

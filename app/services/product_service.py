@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from bson import ObjectId
 from fastapi import HTTPException
 from app.database.mongo import db
+from app.services.semantic_search_service import product_variants, variant_quantity
 
 
 def now():
@@ -12,6 +13,10 @@ def serialize(doc: dict | None):
     if not doc:
         return None
     out = dict(doc)
+    variants = product_variants(doc)
+    if variants:
+        out["quantity"] = sum(variant_quantity(variant) for variant in variants)
+        out["stock"] = out["quantity"] > 0
     # Internal CLIP vectors are large and must never be sent to the dashboard/API.
     for private_field in ("visual_embedding", "embedding"):
         out.pop(private_field, None)

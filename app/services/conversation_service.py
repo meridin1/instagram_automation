@@ -11,9 +11,9 @@ from app.services.product_service import get_product
 from app.services.ai_orchestrator import understand
 from app.services.response_service import build_response
 from app.services.instagram_service import InstagramService
-from app.services.instagram_oauth_service import current_instagram_token
 from app.services.client_meta_config_service import get_client_meta_config
 from app.services.secret_service import account_access_token
+from app.services.instagram_delivery import deliver_reply
 from app.services.usage_service import record_message, reserve_message_rate, data_limit_reached
 
 logger = logging.getLogger(__name__)
@@ -57,7 +57,8 @@ async def _resolve_source_product(client_id: str, source_id: str | None):
     mapping = await db().product_mappings.find_one({"client_id": client_id, "instagram_media_id": source_id})
     if not mapping:
         return None
-    return await get_product(client_id, mapping["product_id"])
+    product = await get_product(client_id, mapping["product_id"])
+    return product if product and product.get("active") is not False else None
 
 
 async def _process_inbound_unlocked(
@@ -90,53 +91,6 @@ async def _process_inbound_unlocked(
                 "reply_to_external_message_id": external_message_id,
             })
             if previous_reply:
-                # Retry only an explicitly failed send. A pending send may have
-                # reached Meta before a network timeout, so retrying it blindly
-                # could send the customer a duplicate message.
-                if previous_reply.get("delivery_status") == "failed" and send_to_instagram:
-                    retry_convo = await database.conversations.find_one({
-                        "_id": existing.get("conversation_id"), "client_id": client_id,
-                    })
-                    retry_account_query = {"client_id": client_id, "active": True}
-                    if retry_convo and retry_convo.get("instagram_account_id"):
-                        try:
-                            retry_account_query["_id"] = ObjectId(retry_convo["instagram_account_id"])
-                        except Exception:
-                            retry_account_query["_id"] = None
-                    retry_account = await database.instagram_accounts.find_one(retry_account_query)
-                    if not retry_account or not retry_convo:
-                        raise RuntimeError("Cannot retry failed Instagram reply: active account or conversation is unavailable")
-                    if retry_account and retry_convo:
-                        reply_filter = {"_id": previous_reply["_id"], "client_id": client_id}
-                        await database.messages.update_one(
-                            reply_filter,
-                            {"$set": {"delivery_status": "pending", "delivery_updated_at": now()}},
-                        )
-                        try:
-                            retry_result = await InstagramService().send_text(
-                                retry_account["instagram_user_id"],
-                                await current_instagram_token(retry_account),
-                                retry_convo["sender_id"],
-                                previous_reply["text"],
-                                await get_client_meta_config(client_id),
-                            )
-                        except Exception as exc:
-                            await database.messages.update_one(
-                                reply_filter,
-                                {"$set": {"delivery_status": "failed", "delivery_error": str(exc)[:500],
-                                          "delivery_updated_at": now()}},
-                            )
-                            raise
-                        await database.messages.update_one(
-                            {"_id": previous_reply["_id"], "client_id": client_id},
-                            {"$set": {
-                                "delivery_status": "sent",
-                                "meta_message_id": retry_result.get("message_id") if isinstance(retry_result, dict) else None,
-                                "delivery_error": None,
-                                "delivery_updated_at": now(),
-                            }},
-                        )
-                        return {"status": "duplicate_retried", "reply": previous_reply["text"]}
                 return {"status": "duplicate", "reply": None}
             # An inbound event may have been stored before processing crashed.
             # Continue processing it; the unique external-message index protects
@@ -197,14 +151,22 @@ async def _process_inbound_unlocked(
         {"role": "customer" if m.get("direction") == "inbound" else "shop", "text": str(m.get("text", ""))[:500], "intent": m.get("intent")}
         for m in history
     ]
+    # A newly shared post without a mapping must not inherit a different product.
+    if source_type == "instagram_media" and source_product is None:
+        context.pop("product_id", None)
+        context.pop("last_products", None)
+        context.pop("last_search_query", None)
+        context.pop("last_search_entities", None)
+        context.pop("last_search_offset", None)
+
     # Reuse the last product selected in this conversation so short follow-ups
     # like "Price?", "image ayakuo", and "ithinte size?" do not require the
     # customer to repeat the product name in every message.
     last_products = context.get("last_products") or []
     context_product_id = (
         product_id
-        or context.get("product_id")
         or (str(source_product["_id"]) if source_product else None)
+        or context.get("product_id")
         or (str(last_products[0]) if last_products else None)
     )
     product = await get_product(client_id, context_product_id)
@@ -214,7 +176,7 @@ async def _process_inbound_unlocked(
     # Text understanding and image embedding run concurrently. The visual path is
     # CLIP similarity retrieval only; it does not ask an LLM to describe the image.
     visual_vector_task = None
-    if image_url:
+    if image_url and source_product is None:
         from app.services.visual_search_service import image_url_embedding
         visual_vector_task = image_url_embedding(image_url, meta_only=True)
 
@@ -277,7 +239,7 @@ async def _process_inbound_unlocked(
         client_id, intent, product, text,
         visual_candidates=visual_candidates,
         visual_filtered_candidates=visual_filtered_candidates,
-        has_image=bool(image_url),
+        has_image=bool(image_url and source_product is None),
         context=context,
     )
     # build_response may resolve a product through catalogue search. Reload it
@@ -312,7 +274,9 @@ async def _process_inbound_unlocked(
     if product:
         context["last_products"] = [str(product["_id"])] + [x for x in context.get("last_products", []) if x != str(product["_id"])][:4]
 
-    outbound_result = await database.messages.insert_one({
+    created_at = now()
+    outbound = {
+        "_id": ObjectId(),
         "conversation_id": convo["_id"],
         "client_id": client_id,
         "direction": "outbound",
@@ -320,9 +284,50 @@ async def _process_inbound_unlocked(
         "text": reply,
         "reply_to_external_message_id": external_message_id,
         "delivery_status": "pending" if send_to_instagram else "sent",
-        "created_at": now(),
-    })
-    outbound_message_id = outbound_result.inserted_id
+        "created_at": created_at,
+    }
+    if send_to_instagram:
+        account_id = instagram_account_id or convo.get("instagram_account_id")
+        if not account_id:
+            account = await database.instagram_accounts.find_one({"client_id": client_id, "active": True})
+            account_id = str(account["_id"]) if account else None
+        delivery = {
+            "client_id": client_id,
+            "conversation_id": convo["_id"],
+            "direction": "outbound",
+            "sender_id": "meridin",
+            "delivery_status": "pending",
+            "delivery_account_id": ObjectId(account_id) if account_id else None,
+            "delivery_recipient_id": sender_id,
+            "delivery_next_at": created_at,
+        }
+        photo_ids = context.pop("reply_product_ids", [])
+        send_photo = context.pop("send_product_image", False)
+        if send_photo and product and not photo_ids:
+            photo_ids = [str(product["_id"])]
+        if not photo_ids and image_url and not source_product and visual_filtered_candidates:
+            candidates = visual_filtered_candidates
+            top = candidates[0]
+            from app.core.config import settings
+            score = float(top.get("visual_similarity", 0))
+            runner_up = float(candidates[1].get("visual_similarity", 0)) if len(candidates) > 1 else 0
+            if score >= settings.visual_similarity_threshold and (
+                len(candidates) == 1 or score - runner_up >= settings.visual_match_margin
+            ):
+                photo_ids = [str(top["_id"])]
+        photos = []
+        for photo_id in (photo_ids[:3] if status != "human" else []):
+            candidate = product if product and str(product["_id"]) == photo_id else await get_product(client_id, photo_id)
+            if candidate and candidate.get("active") is not False and candidate.get("image_url"):
+                photos.append({
+                    **delivery, "_id": ObjectId(), "text": "[instagram_attachment:image]",
+                    "delivery_image_url": candidate["image_url"],
+                    "created_at": created_at + timedelta(microseconds=len(photos) + 1),
+                })
+        outbound.update(delivery, delivery_complete=False, delivery_photos=photos,
+                        delivery_on_handoff=status == "human")
+
+    await database.messages.insert_one(outbound)
     await record_message(client_id, "outbound", reply)
 
     await database.conversations.update_one(
@@ -353,119 +358,8 @@ async def _process_inbound_unlocked(
         "conversation_id": str(convo["_id"]),
     }
 
-    # Send the acknowledgement even when this reply triggers human handover.
-    # The conversation remains marked as human, but the customer still receives the message.
     if send_to_instagram:
-        account_query = {"client_id": client_id, "active": True}
-        if instagram_account_id:
-            try:
-                account_query["_id"] = ObjectId(instagram_account_id)
-            except Exception:
-                account_query["_id"] = None
-        account = await database.instagram_accounts.find_one(account_query)
-        if not account:
-            await database.messages.update_one(
-                {"_id": outbound_message_id, "client_id": client_id},
-                {"$set": {"delivery_status": "failed", "delivery_error": "No active Instagram account"}},
-            )
-            raise RuntimeError("No active Instagram account is connected for this client")
-        instagram_service = InstagramService()
-        meta_config = await get_client_meta_config(client_id)
-        try:
-            meta = await instagram_service.send_text(
-                account["instagram_user_id"],
-                await current_instagram_token(account),
-                sender_id,
-                reply,
-                meta_config,
-            )
-        except Exception as exc:
-            await database.messages.update_one(
-                {"_id": outbound_message_id, "client_id": client_id},
-                {"$set": {"delivery_status": "failed", "delivery_error": str(exc)[:500], "delivery_updated_at": now()}},
-            )
-            raise
-        await database.messages.update_one(
-            {"_id": outbound_message_id, "client_id": client_id},
-            {"$set": {
-                "delivery_status": "sent",
-                "meta_message_id": meta.get("message_id") if isinstance(meta, dict) else None,
-                "delivery_error": None,
-                "delivery_updated_at": now(),
-            }},
-        )
-        logger.info(
-            "Instagram reply sent: client_id=%s conversation_id=%s event_id=%s outcome=%s",
-            client_id, convo["_id"], external_message_id, status,
-        )
-        result["meta"] = meta
-        if status == "human":
-            return result
-
-        # Send the matched product photo after its text reply. Prefer a text-matched
-        # product; for image-only DMs, send a photo only for a confident visual match.
-        # For catalogue browsing, send up to three product photos after the text list.
-        # For a single product question/image request, send only the resolved product photo.
-        outgoing_products = []
-        # A single-product photo is sent only when response_service explicitly
-        # marked this turn as a photo request/confirmation. Catalogue search
-        # results may independently provide reply_product_ids for previews.
-        should_send_product_image = bool(context.pop("send_product_image", False))
-        reply_product_ids = context.pop("reply_product_ids", [])
-        if reply_product_ids:
-            for reply_product_id in reply_product_ids[:3]:
-                candidate = await get_product(client_id, reply_product_id)
-                if candidate and candidate.get("image_url"):
-                    outgoing_products.append(candidate)
-        elif should_send_product_image and product and product.get("image_url"):
-            outgoing_products = [product]
-        if not outgoing_products and image_url and visual_candidates:
-            from app.core.config import settings
-            top = visual_candidates[0]
-            second_score = float(visual_candidates[1].get("visual_similarity", 0)) if len(visual_candidates) > 1 else 0.0
-            top_score = float(top.get("visual_similarity", 0))
-            if top_score >= settings.visual_similarity_threshold and (len(visual_candidates) == 1 or top_score - second_score >= settings.visual_match_margin) and top.get("image_url"):
-                outgoing_products = [top]
-        if outgoing_products:
-            image_results = []
-            for outgoing_product in outgoing_products[:3]:
-                image_message = await database.messages.insert_one({
-                    "conversation_id": convo["_id"],
-                    "client_id": client_id,
-                    "direction": "outbound",
-                    "sender_id": "meridin",
-                    "text": "[instagram_attachment:image]",
-                    "delivery_status": "pending",
-                    "created_at": now(),
-                })
-                image_filter = {"_id": image_message.inserted_id, "client_id": client_id}
-                try:
-                    image_result = await instagram_service.send_image(
-                        account["instagram_user_id"],
-                        await current_instagram_token(account),
-                        sender_id,
-                        outgoing_product["image_url"],
-                        meta_config,
-                    )
-                except Exception as exc:
-                    await database.messages.update_one(
-                        image_filter,
-                        {"$set": {"delivery_status": "failed", "delivery_error": str(exc)[:500],
-                                  "delivery_updated_at": now()}},
-                    )
-                    logger.exception("Could not send product image: client_id=%s", client_id)
-                    image_results.append({"product_id": str(outgoing_product.get("_id")), "error": "image_send_failed"})
-                    continue
-                await database.messages.update_one(
-                    image_filter,
-                    {"$set": {"delivery_status": "sent",
-                              "meta_message_id": image_result.get("message_id") if isinstance(image_result, dict) else None,
-                              "delivery_updated_at": now()}},
-                )
-                image_results.append({"product_id": str(outgoing_product.get("_id")), "result": image_result})
-            result["meta_images"] = image_results
-            result["product_image_sent"] = any("error" not in item for item in image_results)
-
+        await deliver_reply(outbound)
     return result
 
 
@@ -589,7 +483,7 @@ async def process_inbound(*, client_id: str, sender_id: str, batch_id=None, **kw
                 },
                 {"$set": {
                     "owner": owner,
-                    "lease_until": current + __import__("datetime").timedelta(seconds=120),
+                    "lease_until": current + timedelta(seconds=180),
                     "updated_at": current,
                 }},
                 upsert=True,

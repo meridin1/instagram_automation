@@ -5,9 +5,19 @@ _LANGUAGE_INDEX = {"English": 0, "Malayalam": 1, "Manglish": 2}
 
 _TEXT = {
     "sale_price": (
-        '₹{sale:.0f} (was ₹{price:.0f})',
-        '₹{sale:.0f} (മുമ്പ് ₹{price:.0f})',
-        '₹{sale:.0f} (munpu ₹{price:.0f})',
+        '{sale} (was {price})',
+        '{sale} (മുമ്പ് {price})',
+        '{sale} (munpu {price})',
+    ),
+    "variant_price_unknown": (
+        "price unconfirmed for this option",
+        "ഈ ഓപ്ഷന്റെ വില സ്ഥിരീകരിച്ചിട്ടില്ല",
+        "Ee optionte vila confirm cheythittilla",
+    ),
+    "mapped_post": (
+        "You shared {name}. Would you like the price or available sizes?",
+        "നിങ്ങൾ പങ്കുവെച്ചത് {name} ആണ്. വിലയോ ലഭ്യമായ സൈസുകളോ അറിയണോ?",
+        "Ningal share cheythathu {name} aanu. Vilayo available sizes-o ariyano?",
     ),
     "matching_products": (
         'Here are some matching products:',
@@ -210,9 +220,9 @@ _TEXT = {
         '{size} size-il stock ulla item kandilla. Vere size nokkatte?',
     ),
     "budget_alternatives": (
-        "I couldn't find an exact match under ₹{price:.0f}. These options are above that budget, so you can decide whether to consider them:",
-        '₹{price:.0f}-ന് താഴെ യോജിക്കുന്ന ഇനം കിട്ടിയില്ല. ഇതിലും വില കൂടുതലുള്ള ചില ഇനങ്ങൾ:',
-        '₹{price:.0f}-inu thaazhe cherunna item kandilla. Aa budget-inu mukalilulla chila options:',
+        "I couldn't find an exact match under {price}. These options are above that budget, so you can decide whether to consider them:",
+        '{price}-ന് താഴെ യോജിക്കുന്ന ഇനം കിട്ടിയില്ല. ഇതിലും വില കൂടുതലുള്ള ചില ഇനങ്ങൾ:',
+        '{price}-inu thaazhe cherunna item kandilla. Aa budget-inu mukalilulla chila options:',
     ),
     "visual_color_unknown": (
         "I couldn't confidently match the photo to a catalogue design, so I can't confirm whether this style comes in {color}. Could you share a clearer photo or the product/post link? 😊",

@@ -85,7 +85,10 @@ async def test_webhook_routes_ordered_text_burst_to_catalogue_once(monkeypatch, 
         return {"status": status, "reply": reply}
 
     database = SimpleNamespace(
-        webhook_events=SimpleNamespace(find_one=AsyncMock(return_value=None), update_one=AsyncMock()),
+        webhook_events=SimpleNamespace(
+            find_one=AsyncMock(return_value=None), update_one=AsyncMock(),
+            find_one_and_update=AsyncMock(return_value={"attempts": 1}),
+        ),
         instagram_accounts=SimpleNamespace(find_one=AsyncMock(return_value={"_id": "account"})),
         conversation_locks=SimpleNamespace(find_one_and_update=acquire, delete_one=AsyncMock()),
         instagram_text_batches=SimpleNamespace(find_one=AsyncMock(side_effect=lambda *_: saved_result),
@@ -117,6 +120,7 @@ async def test_text_webhook_persists_before_ack_and_defers_processing(monkeypatc
 
     database = Mock()
     database.webhook_events.find_one = AsyncMock(return_value=None)
+    database.webhook_events.update_one = AsyncMock()
     queue = AsyncMock()
     process = AsyncMock()
     monkeypatch.setattr(instagram, "db", lambda: database)
@@ -125,6 +129,8 @@ async def test_text_webhook_persists_before_ack_and_defers_processing(monkeypatc
     events = [{"message_id": "a", "text": "I need", "sender_id": "buyer", "recipient_id": "shop"}]
     background = BackgroundTasks()
     result = await instagram._dispatch_events("client", events, background)
+    database.webhook_events.update_one.assert_awaited_once()
+    assert database.webhook_events.update_one.await_args.args[1]["$setOnInsert"]["event"] == events[0]
     queue.assert_awaited_once_with(database, "client", events[0])
     assert result["processed"] == 0
     process.assert_not_awaited()

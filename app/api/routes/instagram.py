@@ -1,5 +1,3 @@
-import asyncio
-
 import hashlib
 import json
 import logging
@@ -10,6 +8,8 @@ from typing import Any
 from bson import ObjectId
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
+from pymongo import ReturnDocument
+from pymongo.errors import DuplicateKeyError
 
 from app.core.config import settings
 from app.core.security import get_client_id
@@ -48,7 +48,7 @@ async def _record_instagram_echo(database, client_id: str, conversation_id, even
             "$or": [
                 {"meta_message_id": message_id},
                 {
-                    "delivery_status": "pending",
+                    "delivery_status": {"$in": ["pending", "sending"]},
                     "text": text,
                     "$or": [{"created_at": {"$gte": recent}}, {"delivery_updated_at": {"$gte": recent}}],
                 },
@@ -115,11 +115,22 @@ def _extract_message_events(payload: dict[str, Any]) -> list[dict[str, Any]]:
             text = message.get("text")
             attachments = message.get("attachments") or []
             image_url = None
+            source_ids = set()
+            reply_to = message.get("reply_to") or {}
+            story_id = (reply_to.get("story") or {}).get("id")
+            if story_id:
+                source_ids.add(str(story_id))
             attachment_type = None
             for attachment in attachments:
                 if not isinstance(attachment, dict):
                     continue
                 kind = str(attachment.get("type", "attachment")).lower()
+                attachment_payload = attachment.get("payload") or {}
+                media_id = attachment_payload.get("ig_post_media_id")
+                if kind == "ig_reel":
+                    media_id = media_id or attachment_payload.get("video_id")
+                if media_id:
+                    source_ids.add(str(media_id))
                 if kind == "image" and not image_url:
                     attachment_type = "image"
                     image_url = (attachment.get("payload") or {}).get("url")
@@ -135,7 +146,9 @@ def _extract_message_events(payload: dict[str, Any]) -> list[dict[str, Any]]:
                     if isinstance(item, dict)
                 }
 
-                if "image" in attachment_types:
+                if source_ids:
+                    text = "[instagram_attachment:post]"
+                elif "image" in attachment_types:
                     text = "[instagram_attachment:image]"
                 elif "audio" in attachment_types:
                     text = "[instagram_attachment:audio]"
@@ -162,6 +175,8 @@ def _extract_message_events(payload: dict[str, Any]) -> list[dict[str, Any]]:
                     "image_url": image_url,
                     "attachment_type": attachment_type,
                     "has_image": bool(image_url),
+                    "source_id": next(iter(source_ids)) if len(source_ids) == 1 else None,
+                    "source_type": "instagram_media" if source_ids else "dm",
                 }
             )
 
@@ -550,16 +565,35 @@ async def receive_webhook(client_id: str, request: Request, background_tasks: Ba
     return await _dispatch_events(client_id, events, background_tasks)
 
 
+async def _persist_events(client_id, events):
+    for event in events:
+        if not event.get("message_id"):
+            continue
+        key = {"client_id": client_id, "event_id": event["message_id"]}
+        try:
+            await db().webhook_events.update_one(
+                key,
+                {"$setOnInsert": {**key, "event": event, "status": "received",
+                                  "attempts": 0, "created_at": _utc_now()}},
+                upsert=True,
+            )
+        except DuplicateKeyError:
+            if not await db().webhook_events.find_one(key, {"_id": 1}):
+                raise
+
+
 async def _dispatch_events(client_id, events, background_tasks):
-    if background_tasks is None or not events or not all(eligible(event) for event in events):
+    await _persist_events(client_id, events)
+    if background_tasks is None:
         return await _process_webhook_events(client_id, events)
 
-    # Persist before acknowledging Meta. Waiting for the quiet window inside
-    # the HTTP request can prevent the next webhook from arriving in time.
+    # Queue fragments before acknowledging, so consecutive calls share a batch.
     for event in events:
+        if not eligible(event):
+            continue
         done = await db().webhook_events.find_one(
             {"client_id": client_id, "event_id": event["message_id"],
-             "status": {"$in": ["processed", "ignored"]}}, {"_id": 1},
+             "status": {"$in": ["processed", "ignored", "dead_letter"]}}, {"_id": 1},
         )
         if not done:
             await queue_text(db(), client_id, event)
@@ -567,26 +601,37 @@ async def _dispatch_events(client_id, events, background_tasks):
     return {"ok": True, "received": len(events), "processed": 0, "errors": 0, "skipped": 0}
 
 
-async def recover_text_batches():
-    while True:
+async def recover_instagram_events():
+    current = _utc_now()
+    # Recover queued fragments from the previous release, which could acknowledge
+    # a text batch before writing the individual events.
+    pending = db().instagram_text_batches.find({
+        "result_status": {"$exists": False}, "recovery_registered": {"$ne": True},
+        "hard_deadline": {"$lt": current - timedelta(minutes=3)},
+    }).limit(20)
+    async for batch in pending:
+        events = [
+            {"message_id": item["id"], "text": item["text"], "timestamp": item.get("timestamp"),
+             "sender_id": batch["sender_id"], "recipient_id": batch["recipient_id"]}
+            for item in batch["items"]
+        ]
+        await _persist_events(batch["client_id"], events)
+        await db().instagram_text_batches.update_one(
+            {"_id": batch["_id"]}, {"$set": {"recovery_registered": True}},
+        )
+
+    pending = db().webhook_events.find({"$or": [
+        {"status": "received", "created_at": {"$lt": current - timedelta(seconds=20)}},
+        {"status": "failed", "$or": [
+            {"retry_at": {"$lte": current}}, {"retry_at": {"$exists": False}},
+        ]},
+        {"status": "processing", "started_at": {"$lt": current - timedelta(minutes=3)}},
+    ]}).sort("created_at", 1).limit(20)
+    async for saved in pending:
         try:
-            pending = db().instagram_text_batches.find({
-                "result_status": {"$exists": False},
-                "hard_deadline": {"$lt": _utc_now() - timedelta(minutes=2)},
-            })
-            async for batch in pending:
-                events = [
-                    {"message_id": item["id"], "text": item["text"], "timestamp": item.get("timestamp"),
-                     "sender_id": batch["sender_id"], "recipient_id": batch["recipient_id"]}
-                    for item in batch["items"]
-                ]
-                try:
-                    await _process_webhook_events(batch["client_id"], events)
-                except Exception:
-                    logger.exception("Could not recover Instagram batch %s", batch["_id"])
+            await _process_webhook_events(saved["client_id"], [saved["event"]])
         except Exception:
-            logger.exception("Could not scan pending Instagram batches")
-        await asyncio.sleep(60)
+            logger.exception("Could not recover Instagram event %s", saved["_id"])
 
 
 async def _process_webhook_events(client_id: str, events: list[dict]) -> dict:
@@ -601,7 +646,7 @@ async def _process_webhook_events(client_id: str, events: list[dict]) -> dict:
             continue
         event_id = event["message_id"]
         already_done = await db().webhook_events.find_one(
-            {"client_id": client_id, "event_id": event_id, "status": {"$in": ["processed", "ignored"]}},
+            {"client_id": client_id, "event_id": event_id, "status": {"$in": ["processed", "ignored", "dead_letter"]}},
             {"_id": 1},
         )
         if not already_done:
@@ -613,29 +658,23 @@ async def _process_webhook_events(client_id: str, events: list[dict]) -> dict:
             skipped += 1
             continue
 
-        # Persist each Meta message event before processing. A failed event remains
-        # retryable when Meta redelivers the same message ID.
         event_filter = {"client_id": client_id, "event_id": message_id}
-        try:
-            await db().webhook_events.update_one(
-                event_filter,
-                {"$setOnInsert": {
-                    "client_id": client_id,
-                    "event_id": message_id,
-                    "event": event,
-                    "status": "received",
-                    "attempts": 0,
-                    "created_at": _utc_now(),
-                }},
-                upsert=True,
-            )
-        except Exception:
-            # A concurrent delivery may have inserted the unique event first.
-            if not await db().webhook_events.find_one(event_filter):
-                raise
-
-        stored_event = await db().webhook_events.find_one(event_filter)
-        if stored_event and stored_event.get("status") == "processed":
+        current = _utc_now()
+        stored_event = await db().webhook_events.find_one_and_update(
+            {**event_filter, "$or": [
+                {"status": "received"},
+                {"status": "failed", "$or": [
+                    {"retry_at": {"$lte": current}}, {"retry_at": {"$exists": False}},
+                ]},
+                {"status": "processing", "$or": [
+                    {"started_at": {"$lt": current - timedelta(minutes=3)}},
+                    {"started_at": {"$exists": False}},
+                ]},
+            ]},
+            {"$set": {"status": "processing", "started_at": current}, "$inc": {"attempts": 1}},
+            return_document=ReturnDocument.AFTER,
+        )
+        if not stored_event:
             skipped += 1
             continue
 
@@ -662,8 +701,7 @@ async def _process_webhook_events(client_id: str, events: list[dict]) -> dict:
                 echo_status = await _record_instagram_echo(db(), client_id, convo["_id"], event) if convo else "conversation_missing"
                 await db().webhook_events.update_one(
                     event_filter,
-                    {"$set": {"status": "processed", "processed_at": _utc_now(), "result_status": echo_status},
-                     "$inc": {"attempts": 1}},
+                    {"$set": {"status": "processed", "processed_at": _utc_now(), "result_status": echo_status}},
                 )
                 processed += 1
                 continue
@@ -687,11 +725,6 @@ async def _process_webhook_events(client_id: str, events: list[dict]) -> dict:
                 )
                 continue
 
-            await db().webhook_events.update_one(
-                event_filter,
-                {"$set": {"status": "processing", "started_at": _utc_now()},
-                 "$inc": {"attempts": 1}},
-            )
             batch_id = batch_ids.get(message_id)
             fragments = None
             if batch_id is not None:
@@ -711,6 +744,8 @@ async def _process_webhook_events(client_id: str, events: list[dict]) -> dict:
                 batch_id=batch_id,
                 fragments=fragments,
                 image_url=event.get("image_url"),
+                source_id=event.get("source_id"),
+                source_type=event.get("source_type") or "dm",
             )
             await db().webhook_events.update_one(
                 event_filter,
@@ -721,10 +756,12 @@ async def _process_webhook_events(client_id: str, events: list[dict]) -> dict:
 
         except Exception as exc:
             errors += 1
+            attempts = stored_event["attempts"]
             await db().webhook_events.update_one(
                 event_filter,
-                {"$set": {"status": "failed", "last_error": str(exc)[:500],
-                          "failed_at": _utc_now()}},
+                {"$set": {"status": "dead_letter" if attempts >= 5 else "failed",
+                          "last_error": type(exc).__name__, "failed_at": _utc_now(),
+                          "retry_at": _utc_now() + timedelta(seconds=10 * 2 ** min(attempts, 5))}},
             )
             logger.exception(
                 "Instagram webhook event processing failed: client_id=%s message_id=%s",
@@ -742,8 +779,7 @@ async def _process_webhook_events(client_id: str, events: list[dict]) -> dict:
         errors,
     )
 
-    # Return a non-2xx response when durable processing failed so Meta can
-    # redeliver the event. Successfully processed events are idempotent.
+    # The recovery worker also retries failures after the receipt is acknowledged.
     if errors:
         raise HTTPException(503, f"{errors} Instagram webhook event(s) could not be processed")
     return {

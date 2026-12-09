@@ -76,7 +76,7 @@ async def upload_product_image(client_id: str, file: UploadFile) -> dict:
             )
         raise HTTPException(
             502,
-            "Cloudflare R2 could not store the image. Check the Render logs for the R2 error code.",
+            "Cloudflare R2 could not store the image. Check the API logs for the R2 error code.",
         ) from exc
     base = settings.r2_public_base_url.rstrip("/")
     return {"url": f"{base}/{quote(key, safe='/')}", "key": key, "content_type": content_type, "size": len(data)}
