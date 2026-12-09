@@ -201,3 +201,63 @@ async def test_acknowledged_event_is_recovered_without_the_request_task(mongo_ap
 
     assert (await database.webhook_events.find_one({"event_id": "lost-task"}))["status"] == "processed"
     send.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("api_style", ["responses", "chat_completions"])
+async def test_full_history_reaches_provider_and_resumes_purchase(mongo_app, monkeypatch, api_style):
+    from app.services.conversation_service import process_inbound
+    from app.services.llm_service import LLMService
+
+    database, api = mongo_app
+    tenant, headers = await _tenant(database, "full-history")
+    other, other_headers = await _tenant(database, "other-history")
+    monkeypatch.setattr(settings, "llm_enabled", True)
+    monkeypatch.setattr(settings, "llm_api_key", "fake-provider-key")
+    monkeypatch.setattr(settings, "llm_api_style", api_style)
+    response = await api.patch("/api/clients/automation-settings", headers=headers, json={
+        "llm_enabled": True, "llm_history_mode": "full",
+    })
+    assert response.status_code == 200
+    assert (await api.get("/api/clients/automation-settings", headers=other_headers)).json()["llm_history_mode"] == "recent"
+
+    product = await database.products.insert_one({
+        "client_id": tenant, "active": True, "name": "Black Crewneck T-shirt", "price": 699,
+    })
+    thread = await get_or_create_conversation(tenant, "buyer", str(product.inserted_id))
+    another_thread = await get_or_create_conversation(tenant, "another-buyer")
+    start = instagram_delivery.now() - timedelta(days=365)
+    oldest = "I want the Black Crewneck T-shirt. " + "Details " * 100
+    history = [oldest, *[f"Earlier message {i}" for i in range(12)], "How can I order this?", "Which item?"]
+    await database.messages.insert_many([
+        {"client_id": tenant, "conversation_id": thread["_id"], "direction": "outbound" if index == len(history) - 1 else "inbound",
+         "text": message, "created_at": start + timedelta(seconds=index)}
+        for index, message in enumerate(history)
+    ])
+    await database.messages.insert_many([
+        {"client_id": tenant, "conversation_id": another_thread["_id"], "text": "Same store, different thread"},
+        {"client_id": other, "conversation_id": thread["_id"], "text": "Different store"},
+        {"client_id": tenant, "conversation_id": thread["_id"], "direction": "inbound",
+         "external_message_id": "current", "text": "I mean the T-shirt from earlier", "created_at": instagram_delivery.now()},
+    ])
+    sent_payload = []
+
+    async def fake_provider(self, url, payload, api_key):
+        raw = payload["input"] if api_style == "responses" else payload["messages"][-1]["content"]
+        sent_payload.append(json.loads(raw))
+        return {"intent": "order_request", "entities": {"PRODUCT": "Black Crewneck T-shirt"}, "confidence": 0.97}
+
+    monkeypatch.setattr(LLMService, "_post_and_parse", fake_provider)
+    result = await process_inbound(
+        client_id=tenant, sender_id="buyer", text="I mean the T-shirt from earlier", external_message_id="current",
+    )
+
+    assert result["status"] == "human"
+    assert result["intent_source"] == "tier2_full_history"
+    assert sent_payload[0]["message"] == "I mean the T-shirt from earlier"
+    context = sent_payload[0]["context"]
+    assert context["selected_product"] == "Black Crewneck T-shirt"
+    assert [message["text"] for message in context["conversation_history"]] == history
+    assert context["conversation_history"][-1]["role"] == "shop"
+    state = await database.conversations.find_one({"_id": thread["_id"]})
+    assert "conversation_history" not in state["context"] and "recent_messages" not in state["context"]

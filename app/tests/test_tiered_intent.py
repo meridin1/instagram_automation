@@ -149,3 +149,50 @@ async def test_incomplete_dm_does_not_trigger_a_human_handoff(monkeypatch):
 def test_shipping_offer_is_a_delivery_question():
     assert detect("What shipping do you offer?").intent == "delivery_query"
     assert detect("Do you have any offers?").intent == "discount_inquiry"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider_reply", [
+    {"intent": "order_request", "entities": {"PRODUCT": "Black Crewneck T-shirt"}, "confidence": 0.95},
+    None,
+])
+async def test_full_history_uses_model_even_when_local_rules_are_confident(monkeypatch, provider_reply):
+    from unittest.mock import AsyncMock
+
+    model = AsyncMock(return_value=provider_reply)
+    monkeypatch.setattr(intent_router, "classify_tier2", model)
+    monkeypatch.setattr(intent_router, "classify_tier1", lambda *_: IntentResult(
+        "product_search", 0.99, "rules", {"CATEGORY": "tshirt"},
+    ))
+    context = {"history_mode": "full", "conversation_history": [
+        {"role": "customer", "text": "How can I order this?"},
+        {"role": "shop", "text": "Which item?"},
+    ]}
+    message = "I mean the T-shirt from earlier"
+
+    result = await intent_router.route_intent(message, None, context, True, "store")
+
+    model.assert_awaited_once_with(message, context, client_id="store")
+    assert result.intent == ("order_request" if provider_reply else "product_search")
+    assert result.source == ("tier2_full_history" if provider_reply else "rules")
+
+
+@pytest.mark.asyncio
+async def test_history_can_return_to_an_older_product_without_quoting_current_item(monkeypatch):
+    from unittest.mock import AsyncMock
+    from app.services import response_service
+
+    monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(response_service, "automation_settings", AsyncMock(return_value={}))
+    previous = {"_id": "older", "name": "[QA Sample] Black Crewneck T-shirt", "price": 699}
+    current = {"_id": "current", "name": "Black Crewneck Sweatshirt", "price": 1199}
+    catalogue = AsyncMock(return_value=[current, previous])
+    monkeypatch.setattr(response_service, "search_products", catalogue)
+    intent = IntentResult("product_price", 0.95, "tier2_full_history", {"PRODUCT": "Black Crewneck T-shirt"})
+
+    reply, _ = await response_service.build_response(
+        "store", intent, current, "How much was the one from before?", context={"product_id": "current"},
+    )
+
+    assert "₹699" in reply and "₹1199" not in reply
+    assert catalogue.await_args.args[1] == "Black Crewneck T-shirt"

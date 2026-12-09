@@ -3,7 +3,7 @@ import re
 from app.database.mongo import db
 from app.services.customer_language import customer_language, handoff_notice, matches_reply_language
 from app.services.reply_text import reply_text
-from app.services.intent import IntentResult, is_broad_catalogue_query, is_catalogue_availability_query, is_product_photo_request
+from app.services.intent import IntentResult, is_broad_catalogue_query, is_catalogue_availability_query, is_product_photo_request, normalize
 from app.services.semantic_search_service import (
     _passes_filters, effective_prices, in_stock_for_size, matching_variants,
     product_variants, search_products, variant_attributes, variant_quantity,
@@ -24,6 +24,13 @@ async def automation_settings(client_id: str):
         "tone": "Friendly",
         "language": "English",
     }
+
+
+def _matches_product_name(reference: str, product: dict) -> bool:
+    # Compare whole words so a short reference cannot match inside a different name.
+    words = " ".join(re.sub(r"[()\[\].,_-]+", " ", normalize(reference)).split())
+    name = " ".join(re.sub(r"[()\[\].,_-]+", " ", normalize(str(product.get("name") or ""))).split())
+    return bool(words and f" {words} " in f" {name} ")
 
 
 def _money(amount: float) -> str:
@@ -138,11 +145,13 @@ async def build_response(
         {},
     )
     affirmative_photo_replies = {
-        "yes", "yes please", "yeah", "yep", "sure", "okay", "ok",
+        "yes", "yes please", "yeah", "yeah of course", "yeah ofcourse", "of course", "ofcourse",
+        "yep", "sure", "okay", "ok",
         "venam", "ayakku", "ayakuo", "send cheyyu", "വേണം", "അതെ", "അയക്കൂ", "അയച്ചോളൂ",
     }
+    normalized_ack = " ".join(re.sub(r"[,!.?]+", " ", original_text.casefold()).split())
     if (
-        (original_text or "").strip().casefold().strip(" .!?") in affirmative_photo_replies
+        normalized_ack in affirmative_photo_replies
         and any(
             reply_text(candidate, "offer_photo").casefold() in str(last_shop_message.get("text", "")).casefold()
             for candidate in ("English", "Malayalam", "Manglish")
@@ -435,6 +444,11 @@ async def build_response(
         identity_filters = {key: intent.entities[key] for key in ("CATEGORY", "COLOR", "BRAND", "FIT")
                             if intent.entities.get(key)}
         target = visual_target(visual_filtered_candidates) if has_image else product
+        historical_name = (
+            str(intent.entities.get("PRODUCT", "")) if intent.source == "tier2_full_history" and not has_image else ""
+        )
+        if historical_name and target and not _matches_product_name(historical_name, target):
+            target = None
         if target and context.get("product_id") == str(target.get("_id")):
             # For a selected item, colour is a variant request.
             identity_filters.pop("COLOR", None)
@@ -445,10 +459,12 @@ async def build_response(
         if not target:
             results = await search_products(
                 client_id,
-                original_text,
+                historical_name or original_text,
                 intent.entities,
                 limit=3,
             )
+            if historical_name:
+                results = [item for item in results if _matches_product_name(historical_name, item)]
             if intent.intent == "product_alternatives" and results:
                 target = results[0]
             elif len(results) == 1:

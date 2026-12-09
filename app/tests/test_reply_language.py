@@ -54,6 +54,7 @@ async def test_catalogue_replies_localize_with_or_without_the_llm(
 @pytest.mark.parametrize(("language", "prompt", "acknowledgement", "expected"), [
     ("Malayalam", "ഫോട്ടോ കാണണോ?", "അതെ", "ഫോട്ടോ"),
     ("Manglish", "Photo kaanano?", "yes", "Ithaa"),
+    ("English", "Would you like to see a photo?", "Yeah, ofcourse", "Sure"),
 ])
 async def test_localized_photo_offer_still_sends_the_attachment(
     monkeypatch, language, prompt, acknowledgement, expected,

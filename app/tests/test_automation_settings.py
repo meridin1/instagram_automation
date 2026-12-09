@@ -41,10 +41,22 @@ async def test_llm_provider_unavailable_is_reported_without_changing_preference(
     database.automation_settings.find_one.return_value = {"llm_enabled": False}
     client_id = "507f1f77bcf86cd799439011"
 
-    assert await clients.get_automation_settings(client_id) == {"llm_enabled": False, "llm_available": False}
+    assert await clients.get_automation_settings(client_id) == {"llm_history_mode": "recent", "llm_enabled": False, "llm_available": False}
     with pytest.raises(HTTPException) as error:
         await clients.update_automation_settings(AutomationSettingsUpdate(llm_enabled=True), client_id)
 
     assert error.value.status_code == 409
     database.automation_settings.update_one.assert_not_awaited()
     database.clients.update_one.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_history_mode_updates_only_the_current_store(database):
+    store_id = "507f1f77bcf86cd799439011"
+    await clients.update_automation_settings(AutomationSettingsUpdate(llm_history_mode="full"), store_id)
+
+    args = database.automation_settings.update_one.await_args.args
+    assert args[0] == {"client_id": store_id}
+    assert args[1]["$set"]["llm_history_mode"] == "full"
+    assert "llm_enabled" not in args[1]["$set"]
+    assert "llm_history_mode" not in database.clients.update_one.await_args.args[1]["$set"]

@@ -12,7 +12,8 @@ async def route_intent(text: str, product: dict | None, context: dict | None, ll
     if text.startswith("[instagram_attachment:"):
         return IntentResult(intent="unknown", confidence=1.0, source="rules", entities={})
 
-    if normalize(text).strip(" .!?…") in {"i need", "i want", "i am looking for", "looking for"}:
+    full_history = llm_enabled and (context or {}).get("history_mode") == "full"
+    if not full_history and normalize(text).strip(" .!?…") in {"i need", "i want", "i am looking for", "looking for"}:
         return IntentResult(intent="unknown", confidence=0.0, source="rules",
                             entities={}, clarification_required=True)
 
@@ -28,7 +29,7 @@ async def route_intent(text: str, product: dict | None, context: dict | None, ll
     # Tier 1 is sufficient unless intent is unresolved OR an explicitly mentioned feature was
     # detected only partially/missed. A merely-null field (e.g. no size mentioned) never triggers LLM.
     feature_gaps = find_explicit_feature_gaps(text, local.entities) if accepted_local else []
-    if accepted_local and not feature_gaps:
+    if accepted_local and not feature_gaps and not full_history:
         return local
     fallback = local
     if not accepted_local:
@@ -49,7 +50,7 @@ async def route_intent(text: str, product: dict | None, context: dict | None, ll
         return fallback
     tier2_intent, tier2_entities = validated
 
-    if accepted_local:
+    if accepted_local and not full_history:
         merged = merge_missing_entities(text, local.entities, tier2_entities, allowed_keys=feature_gaps)
         # If the model did not return any grounded feature that was missed, do not change the
         # accepted local intent or manufacture an intent uncertainty.
@@ -62,6 +63,8 @@ async def route_intent(text: str, product: dict | None, context: dict | None, ll
     clarification = bool(result.get("clarification_required", False))
     accepted = tier2_is_accepted(tier2_intent, confidence, clarification)
     if not accepted:
+        if full_history and accepted_local:
+            return fallback
         # Preserve useful, explicitly grounded entities for a clarification, but do not execute a guess.
         grounded = merge_missing_entities(text, {}, tier2_entities)
         return IntentResult(
@@ -70,7 +73,7 @@ async def route_intent(text: str, product: dict | None, context: dict | None, ll
             needs_context=bool(result.get("needs_context", False)), clarification_required=True,
         )
     return IntentResult(
-        intent=tier2_intent, confidence=confidence, source="tier2_llm", entities=tier2_entities,
+        intent=tier2_intent, confidence=confidence, source="tier2_full_history" if full_history else "tier2_llm", entities=tier2_entities,
         max_price=tier2_entities.get("MAX_PRICE", tier2_entities.get("PRICE")),
         secondary_intents=result.get("secondary_intents", []),
         needs_context=bool(result.get("needs_context", False)), clarification_required=clarification,

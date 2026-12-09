@@ -1,4 +1,4 @@
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 from pydantic import BaseModel, EmailStr, Field, ConfigDict, model_validator, field_validator
 
 
@@ -154,6 +154,7 @@ class BusinessSettingsUpdate(BaseModel):
 class AutomationSettingsUpdate(BaseModel):
     automation_enabled: bool = True
     llm_enabled: bool = False
+    llm_history_mode: Literal["recent", "full"] = "recent"
     language: str = "English"
     tone: str = "Friendly"
     human_handoff_on_unknown: bool = True
