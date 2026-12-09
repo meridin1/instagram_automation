@@ -1,6 +1,6 @@
 # Meridin three-tier intent and entity pipeline
 
-## Runtime behaviour
+## Default runtime behaviour
 
 1. **Tier 1** always runs first: deterministic rules, the shared local TF-IDF/Logistic Regression classifier, regex feature extraction, and the BIO entity extractor.
 2. **Tier 2 — full interpretation** runs only when Tier 1 cannot confidently resolve the intent and that client has LLM enabled. One structured call returns the primary intent, secondary intents, and extractable features.
@@ -8,6 +8,14 @@
 4. **Tier 3** handles unresolved/low-confidence/invalid interpretation using the existing clarification and human-handover policies. Missing fields that the customer never mentioned do not trigger an LLM call.
 
 The model interprets messages; it does not determine stock, prices, product policies, delivery promises, or working hours. Tenant-scoped catalogue and business settings remain the source of truth.
+
+## Full conversation history
+
+In the client dashboard, open **Settings → Automation**. Turn on **AI model**, select **Full history** under **AI conversation history**, and save changes. This preference belongs to the current client. Existing clients use **Recent history** by default.
+
+With Full history enabled, Meridin sends the current text and every saved turn in the current thread to the configured model in chronological order, including seller and bot replies. Media-only messages use the existing attachment flow, and earlier attachments appear as stored text placeholders. The model uses the transcript to identify the current intent, including clarifications that refer back to an earlier question. The backend uses the catalogue and business settings to build the reply.
+
+Full history sends customer messages to the configured provider and uses more input tokens. Provider availability, workspace quotas, and the model's context window still apply. If the provider rejects the request, Meridin falls back to local handling. The application does not trim the transcript and retry it as Full history.
 
 ## Shared intent taxonomy
 

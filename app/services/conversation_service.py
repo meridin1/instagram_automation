@@ -6,6 +6,7 @@ import uuid
 from bson import ObjectId
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError, PyMongoError
+from app.core.config import settings
 from app.database.mongo import db
 from app.services.product_service import get_product
 from app.services.ai_orchestrator import understand
@@ -59,6 +60,32 @@ async def _resolve_source_product(client_id: str, source_id: str | None):
         return None
     product = await get_product(client_id, mapping["product_id"])
     return product if product and product.get("active") is not False else None
+
+
+async def _conversation_history(database, client_id: str, conversation_id, current_ids: list[str], *, full: bool):
+    query = {"client_id": client_id, "conversation_id": conversation_id}
+    if current_ids:
+        # A retried inbound message may already be persisted. Send the current
+        # input once, through the model's message field.
+        query["external_message_id"] = {"$nin": current_ids}
+    cursor = database.messages.find(
+        query, {"direction": 1, "text": 1, "intent": 1, "created_at": 1},
+    )
+    order = 1 if full else -1
+    cursor = cursor.sort([("created_at", order), ("_id", order)])
+    if not full:
+        cursor = cursor.limit(8)
+    history = []
+    async for item in cursor:
+        message = str(item.get("text") or "")
+        history.append({
+            "role": "customer" if item.get("direction") == "inbound" else "shop",
+            "text": message if full else message[:500],
+            "intent": item.get("intent"),
+        })
+    if not full:
+        history.reverse()
+    return history
 
 
 async def _process_inbound_unlocked(
@@ -139,18 +166,6 @@ async def _process_inbound_unlocked(
     # cannot cause an image to be resent after a greeting or unrelated question.
     context.pop("send_product_image", None)
     context.pop("reply_product_ids", None)
-    # Add a short, tenant/conversation-scoped window so follow-ups like "what about blue?"
-    # can be interpreted without sending an unbounded conversation transcript.
-    history_cursor = database.messages.find(
-        {"client_id": client_id, "conversation_id": convo["_id"]},
-        {"direction": 1, "text": 1, "intent": 1, "created_at": 1},
-    ).sort("created_at", -1).limit(8)
-    history = [m async for m in history_cursor]
-    history.reverse()
-    context["recent_messages"] = [
-        {"role": "customer" if m.get("direction") == "inbound" else "shop", "text": str(m.get("text", ""))[:500], "intent": m.get("intent")}
-        for m in history
-    ]
     # A newly shared post without a mapping must not inherit a different product.
     if source_type == "instagram_media" and source_product is None:
         context.pop("product_id", None)
@@ -172,6 +187,27 @@ async def _process_inbound_unlocked(
     product = await get_product(client_id, context_product_id)
 
     automation = await database.automation_settings.find_one({"client_id": client_id}) or {}
+    llm_enabled = bool(automation.get("llm_enabled"))
+    full_history = (
+        llm_enabled and bool(client_doc.get("llm_enabled"))
+        and settings.llm_enabled and bool(settings.llm_api_key.strip())
+        and automation.get("llm_history_mode") == "full"
+        and not text.startswith("[instagram_attachment:")
+    )
+    current_ids = [fragment["id"] for fragment in fragments] if fragments else []
+    if external_message_id and not fragments:
+        current_ids = [external_message_id]
+    history = await _conversation_history(database, client_id, convo["_id"], current_ids, full=full_history)
+    context["recent_messages"] = [
+        {**item, "text": item["text"][:500]} for item in history[-8:]
+    ]
+    model_context = context
+    if full_history:
+        model_context = {
+            "history_mode": "full",
+            "conversation_history": history,
+            "selected_product": product.get("name") if product and product.get("active") is not False else None,
+        }
 
     # Text understanding and image embedding run concurrently. The visual path is
     # CLIP similarity retrieval only; it does not ask an LLM to describe the image.
@@ -183,11 +219,11 @@ async def _process_inbound_unlocked(
     inference_started = time.monotonic()
     if visual_vector_task is not None:
         intent, visual_vector = await asyncio.gather(
-            understand(text, product, context, bool(automation.get("llm_enabled", False)), client_id=client_id),
+            understand(text, product, model_context, llm_enabled, client_id=client_id),
             visual_vector_task,
         )
     else:
-        intent = await understand(text, product, context, bool(automation.get("llm_enabled", False)), client_id=client_id)
+        intent = await understand(text, product, model_context, llm_enabled, client_id=client_id)
         visual_vector = None
     inference_latency_ms = int((time.monotonic() - inference_started) * 1000)
 
@@ -267,6 +303,7 @@ async def _process_inbound_unlocked(
         # Telemetry must never prevent a valid customer reply from being sent.
         pass
 
+    context.pop("recent_messages", None)
     context["product_id"] = context_product_id
     context["last_intent"] = intent.intent
     context["last_entities"] = intent.entities
@@ -308,7 +345,6 @@ async def _process_inbound_unlocked(
         if not photo_ids and image_url and not source_product and visual_filtered_candidates:
             candidates = visual_filtered_candidates
             top = candidates[0]
-            from app.core.config import settings
             score = float(top.get("visual_similarity", 0))
             runner_up = float(candidates[1].get("visual_similarity", 0)) if len(candidates) > 1 else 0
             if score >= settings.visual_similarity_threshold and (
