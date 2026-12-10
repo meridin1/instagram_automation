@@ -29,13 +29,23 @@ async def queue_text(database, client_id: str, event: dict):
         "recipient_id": event["recipient_id"],
     }
     current = datetime.now(timezone.utc)
+    windows = {field: {"$gt": current} for field in ("quiet_until", "hard_deadline")}
     for _ in range(5):
         existing = await batches.find_one(event_key, {"_id": 1})
         if existing:
             return existing["_id"]
+        # The API process may be idle when a window ends. Close an expired
+        # batch before opening a slot for the new message.
+        await batches.update_one(
+            {**scope, "collecting": True, "$or": [
+                {"quiet_until": {"$lte": current}},
+                {"hard_deadline": {"$lte": current}},
+            ]},
+            {"$set": {"collecting": False}},
+        )
         try:
             batch = await batches.find_one_and_update(
-                {**scope, "collecting": True, "event_ids": {"$ne": event_id}},
+                {**scope, "collecting": True, **windows, "event_ids": {"$ne": event_id}},
                 {"$setOnInsert": {
                     "created_at": current,
                     "hard_deadline": current + timedelta(seconds=MAX_WAIT_SECONDS),

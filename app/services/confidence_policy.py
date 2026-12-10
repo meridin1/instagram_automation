@@ -2,8 +2,9 @@
 from app.core.config import settings
 
 
-def tier1_is_accepted(intent, confidence: float) -> bool:
-    return intent != "unknown" and confidence >= settings.tier1_confidence_threshold
+def tier1_is_accepted(intent, confidence: float, threshold: float | None = None) -> bool:
+    minimum = settings.tier1_confidence_threshold if threshold is None else threshold
+    return intent != "unknown" and confidence >= minimum
 
 
 def tier2_is_accepted(intent, confidence: float, clarification_required: bool = False) -> bool:

@@ -76,7 +76,12 @@ def _llm_available() -> bool:
 @router.get("/automation-settings")
 async def get_automation_settings(client_id: str = Depends(get_client_id)):
     saved = await db().automation_settings.find_one({"client_id": client_id}, {"_id": 0}) or {}
-    return {"llm_history_mode": "recent", **saved, "llm_available": _llm_available()}
+    return {
+        "llm_history_mode": "recent",
+        "low_confidence_threshold": settings.tier1_confidence_threshold,
+        **saved,
+        "llm_available": _llm_available(),
+    }
 
 
 @router.patch("/automation-settings")

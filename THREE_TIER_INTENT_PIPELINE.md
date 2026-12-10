@@ -23,7 +23,7 @@ Full history sends customer messages to the configured provider and uses more in
 
 ## Configure Tier 2
 
-Set server-side environment variables in Render or `.env`: `LLM_ENABLED=true`, `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_API_STYLE`, `LLM_MODEL`, `TIER1_CONFIDENCE_THRESHOLD` (default 0.65), and `TIER2_CONFIDENCE_THRESHOLD` (default 0.72). Each client must also enable LLM use and remain within its configured usage limits. No model weights are bundled. Keep LLM disabled for local-only operation.
+Set server-side environment variables in Render or `.env`: `LLM_ENABLED=true`, `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_API_STYLE`, `LLM_MODEL`, `TIER1_CONFIDENCE_THRESHOLD` (default 0.65), and `TIER2_CONFIDENCE_THRESHOLD` (default 0.72). Each client must also enable LLM use and remain within its configured usage limits. **Settings → Automation → Minimum local intent confidence** overrides the Tier 1 default for that workspace. The Tier 2 threshold remains server-configured. No model weights are bundled. Keep LLM disabled for local-only operation.
 
 ## Tests
 

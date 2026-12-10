@@ -41,7 +41,10 @@ async def test_llm_provider_unavailable_is_reported_without_changing_preference(
     database.automation_settings.find_one.return_value = {"llm_enabled": False}
     client_id = "507f1f77bcf86cd799439011"
 
-    assert await clients.get_automation_settings(client_id) == {"llm_history_mode": "recent", "llm_enabled": False, "llm_available": False}
+    assert await clients.get_automation_settings(client_id) == {
+        "llm_history_mode": "recent", "llm_enabled": False, "llm_available": False,
+        "low_confidence_threshold": clients.settings.tier1_confidence_threshold,
+    }
     with pytest.raises(HTTPException) as error:
         await clients.update_automation_settings(AutomationSettingsUpdate(llm_enabled=True), client_id)
 

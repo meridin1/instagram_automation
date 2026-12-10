@@ -7,7 +7,10 @@ from app.services.entity_validator import validate_prediction
 from app.services.feature_gap import find_explicit_feature_gaps, merge_missing_entities
 
 
-async def route_intent(text: str, product: dict | None, context: dict | None, llm_enabled: bool, client_id: str | None = None) -> IntentResult:
+async def route_intent(
+    text: str, product: dict | None, context: dict | None, llm_enabled: bool,
+    client_id: str | None = None, *, local_confidence_threshold: float | None = None,
+) -> IntentResult:
     # Media placeholders cannot be interpreted as ordinary text; preserve safe context handling.
     if text.startswith("[instagram_attachment:"):
         return IntentResult(intent="unknown", confidence=1.0, source="rules", entities={})
@@ -24,7 +27,7 @@ async def route_intent(text: str, product: dict | None, context: dict | None, ll
     local_valid = validate_prediction(local.intent, local.entities)
     if local_valid:
         local.intent, local.entities = local_valid
-    accepted_local = tier1_is_accepted(local.intent, local.confidence)
+    accepted_local = tier1_is_accepted(local.intent, local.confidence, local_confidence_threshold)
 
     # Tier 1 is sufficient unless intent is unresolved OR an explicitly mentioned feature was
     # detected only partially/missed. A merely-null field (e.g. no size mentioned) never triggers LLM.
