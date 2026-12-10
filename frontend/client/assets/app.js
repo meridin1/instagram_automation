@@ -490,7 +490,7 @@
               <small class="sub" id="llmHistoryHelp">With AI enabled, Full history sends all saved messages from the current Instagram chat to the configured AI provider. Provider limits can affect long chats.</small>
             </div>
             <div class="field"><label for="tone">Response tone</label><select class="select" id="tone">${options(['Friendly','Professional','Minimal','Warm','Casual'], automation.tone || business.tone)}</select></div>
-            <div class="field"><label for="threshold">Low confidence threshold</label><input class="input" id="threshold" type="number" min="0" max="1" step="0.01" value="${esc(automation.low_confidence_threshold ?? .55)}"></div>
+            <div class="field"><label for="threshold">Minimum local intent confidence</label><input class="input" id="threshold" type="number" min="0" max="1" step="0.01" value="${esc(automation.low_confidence_threshold ?? .65)}"></div>
           </div>
         </section>
       </div>`;

@@ -261,3 +261,58 @@ async def test_full_history_reaches_provider_and_resumes_purchase(mongo_app, mon
     assert context["conversation_history"][-1]["role"] == "shop"
     state = await database.conversations.find_one({"_id": thread["_id"]})
     assert "conversation_history" not in state["context"] and "recent_messages" not in state["context"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("expired_field", ["quiet_until", "hard_deadline"])
+async def test_batch_windows_split_late_messages_even_when_api_has_not_sealed(mongo_app, monkeypatch, expired_field):
+    database, _ = mongo_app
+    tenant, _ = await _tenant(database, "batch-window")
+    monkeypatch.setattr(instagram_text_batch, "QUIET_SECONDS", 5)
+    event = {"message_id": "first", "text": "I need", "sender_id": "buyer", "recipient_id": "shop"}
+    first_batch = await instagram_text_batch.queue_text(database, tenant, event)
+    second = {**event, "message_id": "second", "text": "black jeans"}
+    assert await instagram_text_batch.queue_text(database, tenant, second) == first_batch
+    await database.instagram_text_batches.update_one(
+        {"_id": first_batch},
+        {"$set": {expired_field: instagram_delivery.now() - timedelta(seconds=1)}},
+    )
+    third = {**event, "message_id": "third", "text": "how long does delivery take?"}
+    next_batch = await instagram_text_batch.queue_text(database, tenant, third)
+
+    assert next_batch != first_batch
+    assert await instagram_text_batch.queue_text(database, tenant, event) == first_batch
+    closed = await instagram_text_batch.seal_batch(database, first_batch)
+    assert [item["id"] for item in closed["items"]] == ["first", "second"]
+    current = await database.instagram_text_batches.find_one({"_id": next_batch})
+    assert current["event_ids"] == ["third"] and current["collecting"] is True
+
+
+@pytest.mark.asyncio
+async def test_saved_local_threshold_controls_fallback_per_store(mongo_app, monkeypatch):
+    from app.services import intent_router
+    from app.services.conversation_service import process_inbound
+    from app.services.intent import IntentResult
+
+    database, api = mongo_app
+    monkeypatch.setattr(settings, "llm_enabled", True)
+    monkeypatch.setattr(settings, "llm_api_key", "fixture-key")
+    shop_a, headers_a = await _tenant(database, "lower-threshold")
+    shop_b, headers_b = await _tenant(database, "higher-threshold")
+    for headers, threshold in [(headers_a, 0.65), (headers_b, 0.85)]:
+        response = await api.patch("/api/clients/automation-settings", headers=headers, json={
+            "llm_enabled": True, "low_confidence_threshold": threshold,
+        })
+        assert response.status_code == 200
+
+    monkeypatch.setattr(intent_router, "classify_tier1", lambda *_: IntentResult("thanks", 0.80, "ml", {}))
+    model = AsyncMock(return_value={"intent": "thanks", "entities": {}, "confidence": 0.93})
+    monkeypatch.setattr(intent_router, "classify_tier2", model)
+
+    local = await process_inbound(client_id=shop_a, sender_id="buyer", text="Much appreciated")
+    external = await process_inbound(client_id=shop_b, sender_id="buyer", text="Much appreciated")
+
+    assert local["intent_source"] == "ml"
+    assert external["intent_source"] == "tier2_llm"
+    assert model.await_count == 1
+    assert model.await_args.kwargs["client_id"] == shop_b

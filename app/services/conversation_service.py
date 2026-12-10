@@ -217,13 +217,14 @@ async def _process_inbound_unlocked(
         visual_vector_task = image_url_embedding(image_url, meta_only=True)
 
     inference_started = time.monotonic()
+    interpretation = understand(
+        text, product, model_context, llm_enabled, client_id=client_id,
+        local_confidence_threshold=automation.get("low_confidence_threshold"),
+    )
     if visual_vector_task is not None:
-        intent, visual_vector = await asyncio.gather(
-            understand(text, product, model_context, llm_enabled, client_id=client_id),
-            visual_vector_task,
-        )
+        intent, visual_vector = await asyncio.gather(interpretation, visual_vector_task)
     else:
-        intent = await understand(text, product, model_context, llm_enabled, client_id=client_id)
+        intent = await interpretation
         visual_vector = None
     inference_latency_ms = int((time.monotonic() - inference_started) * 1000)
 

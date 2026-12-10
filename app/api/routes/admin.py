@@ -3,6 +3,7 @@ from pydantic import BaseModel
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException
 from pymongo.errors import DuplicateKeyError
+from app.core.config import settings
 from app.core.security import get_admin_user, hash_password
 from app.database.mongo import db
 from app.models.schemas import AdminClientCreate, AdminClientUpdate
@@ -158,7 +159,7 @@ async def approve_signup_application(application_id: str, user=Depends(get_admin
                 "language": app_doc.get("language", "English"),
                 "tone": app_doc.get("tone", "Friendly"),
                 "human_handoff_on_unknown": True,
-                "low_confidence_threshold": 0.65,
+                "low_confidence_threshold": settings.tier1_confidence_threshold,
                 "updated_at": now,
             }, "$setOnInsert": {"created_at": now}}, upsert=True,
         )
@@ -235,7 +236,7 @@ async def create_client(payload: AdminClientCreate, user=Depends(get_admin_user)
         cr=await database.clients.insert_one(client); cid=str(cr.inserted_id)
         await database.users.insert_one({"client_id":cid,"email":email,"password_hash":hash_password(payload.password),"role":"owner","active":True,"created_at":now,"updated_at":now})
         await database.business_settings.update_one({"client_id":cid},{"$set":{"client_id":cid,"business_information":payload.business_information,"location":payload.location,"delivery_info":payload.delivery_information,"business_hours":payload.business_hours,"contact":"","language":payload.language,"tone":payload.tone,"updated_at":now},"$setOnInsert":{"created_at":now}},upsert=True)
-        await database.automation_settings.update_one({"client_id":cid},{"$set":{"client_id":cid,"automation_enabled":payload.automation_enabled,"llm_enabled":payload.llm_enabled,"language":payload.language,"tone":payload.tone,"human_handoff_on_unknown":True,"low_confidence_threshold":.65,"updated_at":now},"$setOnInsert":{"created_at":now}},upsert=True)
+        await database.automation_settings.update_one({"client_id":cid},{"$set":{"client_id":cid,"automation_enabled":payload.automation_enabled,"llm_enabled":payload.llm_enabled,"language":payload.language,"tone":payload.tone,"human_handoff_on_unknown":True,"low_confidence_threshold":settings.tier1_confidence_threshold,"updated_at":now},"$setOnInsert":{"created_at":now}},upsert=True)
     except DuplicateKeyError as exc: raise HTTPException(409,"Email or Instagram username already registered") from exc
     return {"ok":True,"client_id":cid,"email":email}
 
