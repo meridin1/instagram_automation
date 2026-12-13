@@ -38,6 +38,7 @@ async def list_products(
     active: bool | None = None,
     in_stock: bool | None = None,
     client_id: str = Depends(get_client_id),
+    list_view: bool = False,
 ):
     query = {"client_id": client_id}
     if q:
@@ -55,12 +56,24 @@ async def list_products(
         query["category"] = category
     if active is not None:
         query["active"] = active
-    cursor = db().products.find(query).sort("created_at", -1)
+    row_fields = (
+        "id", "name", "sku", "department", "category", "subcategory", "product_type",
+        "target_gender", "brand", "price", "sale_price", "stock", "quantity", "active",
+        "image_url", "instagram_post_id", "instagram_media_id",
+    )
+    projection = {field: 1 for field in (*row_fields, "variants")} if list_view else None
+    products = db().products
+    cursor = (products.find(query, projection) if list_view else products.find(query)).sort("created_at", -1)
+
+    def as_row(doc):
+        item = serialize(doc)
+        return {field: item[field] for field in row_fields if field in item} if list_view else item
+
     if in_stock is None:
-        return [serialize(product) async for product in cursor.limit(500)]
+        return [as_row(product) async for product in cursor.limit(500)]
     results = []
     async for product in cursor:
-        item = serialize(product)
+        item = as_row(product)
         available = bool(item.get("stock") and (item.get("quantity") or 0) > 0)
         if available == in_stock:
             results.append(item)

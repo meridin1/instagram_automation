@@ -10,7 +10,10 @@
     if(token()) headers.Authorization = `Bearer ${token()}`;
     const r = await fetch(path, {...opts, headers});
     let data={}; try { data=await r.json(); } catch {}
-    if(!r.ok) throw new Error(data.detail || data.message || `Request failed (${r.status})`);
+    if (!r.ok) {
+      const detail = Array.isArray(data.detail) ? data.detail.map(issue => issue.msg).filter(Boolean).join(' ') : data.detail;
+      throw new Error(detail || data.message || `Request failed (${r.status})`);
+    }
     return data;
   }
   let toastTimer;
@@ -142,20 +145,19 @@
 
   async function boot(){
     if(!token()) return renderLogin();
+    $('#app').innerHTML = '<div class="container" role="status">Loading workspace…</div>';
     try{
-      // Catalogue configuration is useful for the product editor but must never block sign-in.
-      // Fetch the essential workspace data separately from the optional shared taxonomy config.
-      const [c,b,a,p,cv,ac,co,mc] = await Promise.all([api('/api/clients/me'),api('/api/clients/business-settings'),api('/api/clients/automation-settings'),api('/api/products'),api('/api/conversations'),api('/api/instagram/accounts'),api('/api/catalogue-options'),api('/api/clients/meta-config')]);
-      state.client=c;state.business=b;state.automation=a;state.products=p;state.conversations=cv;state.accounts=ac;state.catalogueOptions=co;state.metaConfig=mc;state.selected=cv[0]?.id||null;if(!ac.length)state.tab='instagram';
-      try {
-        const cfg = await api('/api/catalogue-config');
-        if (cfg && cfg.taxonomy) apparelTaxonomy=cfg.taxonomy;
-        if (cfg && cfg.variant_presets) variantPresets=cfg.variant_presets;
-      } catch (catalogueError) {
-        console.warn('Shared catalogue config could not be loaded; using bundled defaults.', catalogueError);
-      }
-      renderShell(); render();
-    }catch(e){ if(/token|authentication|401|unauthorized/i.test(e.message)) {logout();return;} renderLogin(e.message); }
+      const [client,business,automation,products,conversations,accounts] = await Promise.all([
+        api('/api/clients/me'), api('/api/clients/business-settings'), api('/api/clients/automation-settings'),
+        api('/api/products?list_view=true'), api('/api/conversations'), api('/api/instagram/accounts'),
+      ]);
+      Object.assign(state, {client,business,automation,products,conversations,accounts,
+        selected: conversations[0]?.id || null});
+      if (!accounts.length) state.tab = 'instagram';
+      renderShell();
+      if (dataPages[state.tab]) await openDataPage(state.tab);
+      else render();
+    }catch(e){ if(/token|authentication|401|unauthorized/i.test(e.message)) {logout();return;} $('#app').innerHTML = `<div class="container"><p role="alert">Could not load the workspace. ${esc(e.message)}</p><button id="retryClientBoot" class="btn">Try again</button></div>`;$('#retryClientBoot').onclick=boot; }
   }
   const compactNavigation = window.matchMedia('(max-width: 900px)');
   function setNavigationOpen(open, restoreFocus = true) {
@@ -195,15 +197,17 @@
   }
   const dataPages = {
     ai: { title: 'AI quality & usage', load: loadAiAnalytics },
-    knowledge: { title: 'Knowledge base', load: loadKnowledge }
+    knowledge: { title: 'Knowledge base', load: loadKnowledge },
+    instagram: { title: 'Instagram connection', load: async () => { state.metaConfig = await api('/api/clients/meta-config'); } }
   };
-  async function openDataPage(tab) {
+  async function openDataPage(tab, force = false) {
     const page = dataPages[tab];
+    if (page.loaded && !force) { render(); return; }
     page.error = '';
     if (page.loading) { render(); return; }
     page.loading = true;
     render();
-    try { await page.load(); }
+    try { await page.load(); page.loaded = true; }
     catch (error) { page.error = error.message || 'Please try again.'; }
     finally {
       page.loading = false;
@@ -217,7 +221,7 @@
         <section class="card">${page.loading ? '<span role="status">Loading…</span>' :
           `<p role="alert">Could not load this page. ${esc(page.error)}</p><button class="btn" data-retry>Try again</button>`}</section>`;
       const retry = c.querySelector('[data-retry]');
-      if (retry) retry.onclick = () => openDataPage(state.tab);
+      if (retry) retry.onclick = () => openDataPage(state.tab, true);
       return;
     }
     if(state.tab==='dashboard')c.innerHTML=dashboard(); if(state.tab==='catalogue')c.innerHTML=catalogue(); if(state.tab==='conversations')c.innerHTML=inbox(); if(state.tab==='instagram')c.innerHTML=instagram(); if(state.tab==='settings')c.innerHTML=settings(); if(state.tab==='knowledge')c.innerHTML=knowledge(); if(state.tab==='ai')c.innerHTML=aiQuality(); bind(); }
@@ -262,12 +266,28 @@
       </div>`;
   }
 
+  const cataloguePageSize = 25;
+  let cataloguePage = 1;
+  let catalogueEditorRequest;
+
   function filteredCatalogue(){const q=(window.catalogueQuery||'').toLowerCase();return state.products.filter(p=>(p.name+' '+(p.sku||'')+' '+(p.category||'')+' '+(p.subcategory||'')+' '+(p.product_type||'')+' '+(p.department||'')+' '+(p.target_gender||'')).toLowerCase().includes(q));}
   function catalogueRows(ps){
-    return ps.map(p=>`<tr><td class="catalogue-product"><div class="product-cell">${p.image_url ? `<img class="thumb" alt="" loading="lazy" src="${esc(p.image_url)}">` : '<span class="thumb catalogue-placeholder" aria-hidden="true"></span>'}<div><strong>${esc(p.name)}</strong><div class="sub">${esc([p.department,p.category,p.subcategory,p.product_type].filter(Boolean).join(' / ')||'Uncategorised')} · ${esc(p.sku||'No SKU')}</div></div></div></td><td data-label="Price">${p.sale_price?`<strong>${money(p.sale_price)}</strong><div class="sub" style="text-decoration:line-through">${money(p.price)}</div>`:money(p.price)}</td><td data-label="Stock">${p.quantity}<div class="sub">${p.stock?'Available':'Out of stock'}</div></td><td data-label="Status"><span class="badge ${p.active?'green':'red'}">${p.active?'Active':'Paused'}</span></td><td data-label="Instagram">${p.instagram_media_id?'<span class="badge green">Mapped</span>':'<span class="badge">Not mapped</span>'}</td><td class="catalogue-actions"><button class="btn" data-edit="${p.id}">Edit</button></td></tr>`).join('')||'<tr><td colspan="6"><div class="empty">No products found.</div></td></tr>';
+    return ps.map(p=>`<tr><td class="catalogue-product"><div class="product-cell">${p.image_url ? `<img class="thumb" alt="" width="48" height="48" loading="lazy" decoding="async" src="${esc(p.image_url)}">` : '<span class="thumb catalogue-placeholder" aria-hidden="true"></span>'}<div><strong>${esc(p.name)}</strong><div class="sub">${esc([p.department,p.category,p.subcategory,p.product_type].filter(Boolean).join(' / ')||'Uncategorised')} · ${esc(p.sku||'No SKU')}</div></div></div></td><td data-label="Price">${p.sale_price?`<strong>${money(p.sale_price)}</strong><div class="sub" style="text-decoration:line-through">${money(p.price)}</div>`:money(p.price)}</td><td data-label="Stock">${p.quantity}<div class="sub">${p.stock?'Available':'Out of stock'}</div></td><td data-label="Status"><span class="badge ${p.active?'green':'red'}">${p.active?'Active':'Paused'}</span></td><td data-label="Instagram">${p.instagram_media_id?'<span class="badge green">Mapped</span>':'<span class="badge">Not mapped</span>'}</td><td class="catalogue-actions"><button class="btn" data-edit="${p.id}">Edit</button></td></tr>`).join('')||'<tr><td colspan="6"><div class="empty">No products found.</div></td></tr>';
   }
 
   function productCountLabel(count) { return count + (count === 1 ? ' product' : ' products'); }
+
+  function catalogueSlice(products) {
+    cataloguePage = Math.min(cataloguePage, Math.max(1, Math.ceil(products.length / cataloguePageSize)));
+    return products.slice((cataloguePage - 1) * cataloguePageSize, cataloguePage * cataloguePageSize);
+  }
+
+  function cataloguePager(products) {
+    const pages = Math.max(1, Math.ceil(products.length / cataloguePageSize));
+    return `<button class="btn" data-catalogue-page="-1" ${cataloguePage === 1 ? 'disabled' : ''}>Previous</button>
+      <span role="status">Page ${cataloguePage} of ${pages}</span>
+      <button class="btn" data-catalogue-page="1" ${cataloguePage === pages ? 'disabled' : ''}>Next</button>`;
+  }
 
   function catalogue() {
     const products = filteredCatalogue();
@@ -280,8 +300,9 @@
         </div>
         <div class="table-wrap"><table class="table catalogue-table" aria-label="Products">
           <thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Status</th><th>Instagram</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
-          <tbody id="catalogueRows">${catalogueRows(products)}</tbody>
+          <tbody id="catalogueRows">${catalogueRows(catalogueSlice(products))}</tbody>
         </table></div>
+        <nav class="workspace-pagination" id="cataloguePager" aria-label="Catalogue pages">${cataloguePager(products)}</nav>
       </section>`;
   }
 
@@ -541,7 +562,15 @@
     return `<div class="variant-builder"><div class="variant-options-list">${optionCards}</div><div class="variant-add-row">${opts.length<3?`<div class="variant-add-control"><label for="newVariantOption">Add another option</label><select class="select" id="newVariantOption"><option value="">Choose option.</option>${optionNames.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></div><button type="button" class="btn" data-add-variant-option ${opts.length>=3?'disabled':''}>+ Add option</button>`:'<div class="sub">You can add up to 3 options.</div>'}</div><div class="sub" style="margin-top:8px">${combos.length?`${combos.length} variant combination${combos.length===1?'':'s'} generated (up to 100 shown).`:'Add an option and select its values to create variants.'}</div>${combos.length?`<div class="variant-table-wrap"><table class="table variant-table"><thead><tr><th>Variant</th><th>SKU</th><th>Price (?)</th><th>Quantity</th></tr></thead><tbody>${variantRows}</tbody></table></div>`:''}</div>`;
   }
   async function openProductModal(product=null){
-    try{const cfg=await api('/api/catalogue-config');apparelTaxonomy=cfg.taxonomy||apparelTaxonomy;variantPresets=cfg.variant_presets||variantPresets;state.catalogueOptions=await api('/api/catalogue-options')}catch{}
+    if (!catalogueEditorRequest) {
+      catalogueEditorRequest = Promise.all([api('/api/catalogue-config'), api('/api/catalogue-options')])
+        .then(([cfg, options]) => {
+          apparelTaxonomy = cfg.taxonomy || apparelTaxonomy;
+          variantPresets = cfg.variant_presets || variantPresets;
+          state.catalogueOptions = options;
+        }).catch(() => { catalogueEditorRequest = null; });
+    }
+    await catalogueEditorRequest;
     const p=product||{};const m=document.createElement('div');m.className='modal-backdrop';
     const existingPath=Array.isArray(p.category_path)?p.category_path:[p.department,p.category,p.subcategory,p.product_type].filter(Boolean);
     const initialOptions=normalizeVariantOptions(p.variant_options?.length?p.variant_options:[...(p.sizes?.length?[{name:'Size',values:p.sizes}]:[]),...(p.colors?.length?[{name:'Color',values:p.colors}]:[])]);
@@ -593,12 +622,28 @@
     };
   }
 
-  async function loadMessages(id) {
+  const historyCache = new Map();
+  const historyPageSize = 50;
+
+  async function loadMessages(id, {older = false, force = false} = {}) {
     const box = $('#messages');
     if (!box) return;
     try {
-      const messages = await api('/api/conversations/' + id + '/messages');
-      box.innerHTML = messages.map(message => {
+      let history = historyCache.get(id);
+      if (!history || older || force || history.expires < Date.now()) {
+        const params = new URLSearchParams({limit: historyPageSize});
+        if (older && history?.messages.length) params.set('before', history.messages[0].id);
+        const page = await api('/api/conversations/' + id + '/messages?' + params);
+        history = {messages: older && history ? [...page, ...history.messages] : page,
+          more: page.length === historyPageSize, expires: Date.now() + 30000};
+      }
+      if (!box.isConnected || state.selected !== id) return;
+      historyCache.delete(id);
+      historyCache.set(id, history);
+      if (historyCache.size > 15) historyCache.delete(historyCache.keys().next().value);
+      const previousHeight = box.scrollHeight;
+      const previousTop = box.scrollTop;
+      box.innerHTML = (history.more ? '<button class="btn history-older" data-load-older>Load older messages</button>' : '') + (history.messages.map(message => {
         const incoming = message.direction === 'inbound';
         const human = message.sender_id === 'human';
         const author = incoming ? 'Customer' : human ? 'You' : 'Meridin';
@@ -611,10 +656,25 @@
           delivery = '<small>Delivery pending</small>';
         }
         return `<div class="bubble ${incoming ? 'in' : human ? 'human' : 'out'}">${esc(body)}<small>${author}${time}</small>${delivery}</div>`;
-      }).join('') || '<div class="empty">No messages yet.</div>';
-      box.scrollTop = box.scrollHeight;
+      }).join('') || '<div class="empty">No messages yet.</div>');
+      box.scrollTop = older ? previousTop + box.scrollHeight - previousHeight : box.scrollHeight;
+      const button = box.querySelector('[data-load-older]');
+      if (button) button.onclick = () => {
+        button.disabled = true;
+        button.textContent = 'Loading…';
+        loadMessages(id, {older: true});
+      };
     } catch (error) {
-      box.innerHTML = `<div class="error">${esc(error.message)}</div>`;
+      if (!box.isConnected || state.selected !== id) return;
+      const button = box.querySelector('[data-load-older]');
+      if (older && button) {
+        button.disabled = false;
+        button.textContent = 'Retry older messages';
+        toast(error.message);
+      } else {
+        box.innerHTML = `<div role="alert" class="error">Could not load messages. ${esc(error.message)}</div><button class="btn" data-history-retry>Try again</button>`;
+        box.querySelector('[data-history-retry]').onclick = () => loadMessages(id, {force: true});
+      }
     }
   }
 
@@ -626,21 +686,61 @@
         if (details.open) expandedAiSections.add(section);
         else expandedAiSections.delete(section);
       };
-    });const back=$('[data-inbox-back]');if(back)back.onclick=()=>{state.mobileThreadOpen=false;render();$('.conversation.selected')?.focus()};document.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>{state.tab=x.dataset.go;render()});document.querySelectorAll('[data-open-convo]').forEach(x=>x.onclick=()=>{state.selected=x.dataset.openConvo;state.mobileThreadOpen=true;state.tab='conversations';render()});const search=$('#productSearch');
+    });const back=$('[data-inbox-back]');if(back)back.onclick=()=>{state.mobileThreadOpen=false;render();$('.conversation.selected')?.focus()};document.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>{state.tab=x.dataset.go;if(dataPages[state.tab])openDataPage(state.tab);else render()});document.querySelectorAll('[data-open-convo]').forEach(x=>x.onclick=()=>{state.selected=x.dataset.openConvo;state.mobileThreadOpen=true;state.tab='conversations';render()});const search=$('#productSearch');
     const rows=$('#catalogueRows');
     if(search && rows){
-      search.oninput=()=>{
-        window.catalogueQuery=search.value;
-        const products=filteredCatalogue();
-        rows.innerHTML=catalogueRows(products);
-        $('#catalogueCount').textContent=productCountLabel(products.length);
+      const pager = $('#cataloguePager');
+      const update = () => {
+        const products = filteredCatalogue();
+        rows.innerHTML = catalogueRows(catalogueSlice(products));
+        pager.innerHTML = cataloguePager(products);
+        $('#catalogueCount').textContent = productCountLabel(products.length);
       };
-      rows.onclick=event=>{
-        const button=event.target.closest('[data-edit]');
-        if(button)openProductModal(state.products.find(product=>product.id===button.dataset.edit));
+      search.oninput = () => { window.catalogueQuery = search.value; cataloguePage = 1; update(); };
+      pager.onclick = event => {
+        const button = event.target.closest('[data-catalogue-page]');
+        if (!button || button.disabled) return;
+        cataloguePage += Number(button.dataset.cataloguePage);
+        update();
+        (pager.querySelector(`[data-catalogue-page="${button.dataset.cataloguePage}"]:not(:disabled)`) || pager.querySelector('button:not(:disabled)'))?.focus();
+      };
+      rows.onclick = async event => {
+        const button = event.target.closest('[data-edit]');
+        if (!button || button.disabled) return;
+        button.disabled = true;
+        try { await openProductModal(await api('/api/products/' + encodeURIComponent(button.dataset.edit))); }
+        catch (error) { toast(error.message); }
+        finally { button.disabled = false; }
       };
     }
-    document.querySelectorAll('[data-add-product]').forEach(x=>x.onclick=()=>openProductModal());document.querySelectorAll('[data-visual-reindex]').forEach(x=>x.onclick=async()=>{x.disabled=true;x.textContent='Indexing.';try{const r=await api('/api/products/visual-reindex',{method:'POST'});toast(`Image search index: ${r.indexed} indexed, ${r.failed} failed`)}catch(e){toast(e.message)}finally{x.disabled=false;x.textContent='Reindex image search'}});document.querySelectorAll('[data-refresh]').forEach(x=>x.onclick=async()=>{await refresh();render();toast('Data refreshed')});const toggle=$('[data-toggle-auto]');if(toggle)toggle.onclick=async()=>{try{await api('/api/clients/automation-settings',{method:'PATCH',body:JSON.stringify({automation_enabled:!state.automation.automation_enabled})});state.automation.automation_enabled=!state.automation.automation_enabled;render();toast('Automation updated')}catch(e){toast(e.message)}};document.querySelectorAll('[data-select-convo]').forEach(x=>x.onclick=()=>{state.selected=x.dataset.selectConvo;state.mobileThreadOpen=true;render();if(matchMedia('(max-width: 760px)').matches)$('[data-inbox-back]')?.focus()});document.querySelectorAll('[data-take]').forEach(x=>x.onclick=async()=>{await api('/api/conversations/'+x.dataset.take+'/takeover',{method:'POST'});await refresh();render();loadMessages(x.dataset.take);toast('Conversation handed to you')});document.querySelectorAll('[data-resume]').forEach(x=>x.onclick=async()=>{await api('/api/conversations/'+x.dataset.resume+'/resume',{method:'POST'});await refresh();render();loadMessages(x.dataset.resume);toast('Automation resumed')});const rf=$('#replyForm');if(rf)rf.onsubmit=async e=>{e.preventDefault();try{const delivery=await api('/api/conversations/'+state.selected+'/reply',{method:'POST',body:JSON.stringify({text:$('#replyText').value})});$('#replyText').value='';await loadMessages(state.selected);toast(delivery.status==='pending'?'Reply queued':'Reply sent')}catch(err){await loadMessages(state.selected);toast(err.message)}};if($('#messages')&&state.selected)loadMessages(state.selected);const mf=$('#clientMetaForm');if(mf)mf.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(mf));try{const saved=await api('/api/clients/meta-config',{method:'PUT',body:JSON.stringify(d)});state.metaConfig=saved;toast('Meta app settings saved securely. Configure the same webhook verify token in Meta.');await refresh();render()}catch(err){toast(err.message)}};const imf=$('#manualInstagramForm');if(imf)imf.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(imf));if(!String(d.access_token||'').trim())delete d.access_token;try{await api('/api/instagram/accounts',{method:'POST',body:JSON.stringify(d)});await refresh();render();toast('Instagram credentials saved securely. Enable messaging after checking the webhook setup.')}catch(err){toast(err.message)}};document.querySelectorAll('[data-instagram-oauth]').forEach(b=>b.onclick=async()=>{const popup=window.open('about:blank','meridin-instagram-oauth','popup,width=620,height=780');if(!popup){toast('Allow popups to connect your Instagram account.');return}b.disabled=true;try{const result=await api('/api/instagram/oauth/start',{method:'POST',body:'{}'});popup.location.href=result.authorization_url}catch(e){popup.close();toast(e.message)}finally{b.disabled=false}});if(!window.__meridinInstagramOAuthListener){window.__meridinInstagramOAuthListener=true;window.addEventListener('message',async e=>{const c=state.metaConfig||{};let expected='';try{expected=new URL(c.instagram_oauth_callback_url).origin}catch{}if(!expected||e.origin!==expected||e.data?.type!=='meridin-instagram-oauth')return;if(e.data.status==='connected'||e.data.status==='subscription_pending'){try{await refresh();renderShell();render();toast(e.data.status==='connected'?'Instagram connected and messaging enabled.':'Instagram connected; enable messaging to finish setup.')}catch(err){toast('Instagram connected. Refresh the dashboard to update its status.')}}else if(e.data.status==='cancelled'){toast('Instagram connection was cancelled.')}else if(e.data.status==='already_connected'){toast('This Instagram account is connected to another Meridin workspace.')}else{toast('Instagram could not be connected. Reopen the login flow and try again.')}})};document.querySelectorAll('[data-copy-meta-url]').forEach(b=>b.onclick=async()=>{const el=$('#metaWebhookUrl');try{await navigator.clipboard.writeText(el.value);toast('Webhook URL copied')}catch(e){el.select();toast('Select and copy the URL manually')}});document.querySelectorAll('[data-subscribe]').forEach(x=>x.onclick=async()=>{try{await api('/api/instagram/accounts/'+x.dataset.subscribe+'/subscribe',{method:'POST'});await refresh();render();toast('Instagram messaging enabled')}catch(e){toast(e.message)}});const map=$('[data-map]');if(map)map.onclick=async()=>{try{await api('/api/instagram/mappings',{method:'POST',body:JSON.stringify({instagram_media_id:$('#mapMedia').value,instagram_post_id:$('#mapPost').value,product_id:$('#mapProduct').value})});toast('Product mapping saved')}catch(e){toast(e.message)}};bindAutomationSwitch('#autoToggle','automation_enabled');bindAutomationSwitch('#llmToggle','llm_enabled');const kf=$('#knowledgeForm');if(kf)kf.onsubmit=async e=>{e.preventDefault();const fd=new FormData(kf);try{await api('/api/knowledge',{method:'POST',body:JSON.stringify({title:fd.get('title'),category:fd.get('category'),content:fd.get('content'),tags:String(fd.get('tags_text')||'').split(',').map(x=>x.trim()).filter(Boolean)})});await loadKnowledge();render();toast('Knowledge document saved')}catch(err){toast(err.message)}};document.querySelectorAll('[data-delete-knowledge]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this knowledge document?'))return;try{await api('/api/knowledge/'+b.dataset.deleteKnowledge,{method:'DELETE'});await loadKnowledge();render();toast('Document deleted')}catch(err){toast(err.message)}});const rk=$('[data-refresh-knowledge]');if(rk)rk.onclick=()=>openDataPage('knowledge');const ra=$('[data-refresh-ai]');if(ra)ra.onclick=()=>openDataPage('ai');document.querySelectorAll('[data-review-event]').forEach(b=>b.onclick=async()=>{try{await api('/api/ai/evaluations/'+b.dataset.reviewEvent+'/review',{method:'POST',body:JSON.stringify({intent_correct:b.dataset.reviewValue==='true'})});await loadAiAnalytics();render();toast('Evaluation review saved')}catch(err){toast(err.message)}});const save=$('[data-save-settings]');if(save)save.onclick=async()=>{try{await api('/api/clients/business-settings',{method:'PATCH',body:JSON.stringify({business_information:$('#businessInfo').value,location:$('#location').value,delivery_info:$('#delivery').value,business_hours:$('#hours').value,contact:$('#contact').value,language:$('#language').value,tone:$('#tone').value})});await api('/api/clients/automation-settings',{method:'PATCH',body:JSON.stringify({language:$('#language').value,tone:$('#tone').value,low_confidence_threshold:Number($('#threshold').value),llm_history_mode:$('#llmHistoryMode').value})});await refresh();render();toast('Settings saved')}catch(e){toast(e.message)}}}
-  async function refresh(){const [b,a,p,c,ac,mc,co]=await Promise.all([api('/api/clients/business-settings'),api('/api/clients/automation-settings'),api('/api/products'),api('/api/conversations'),api('/api/instagram/accounts'),api('/api/clients/meta-config'),api('/api/catalogue-options')]);state.business=b;state.automation=a;state.products=p;state.conversations=c;state.accounts=ac;state.metaConfig=mc;state.catalogueOptions=co;if(!state.selected&&c[0])state.selected=c[0].id;}
+    document.querySelectorAll('[data-add-product]').forEach(x=>x.onclick=()=>openProductModal());document.querySelectorAll('[data-visual-reindex]').forEach(x=>x.onclick=async()=>{x.disabled=true;x.textContent='Indexing.';try{const r=await api('/api/products/visual-reindex',{method:'POST'});toast(`Image search index: ${r.indexed} indexed, ${r.failed} failed`)}catch(e){toast(e.message)}finally{x.disabled=false;x.textContent='Reindex image search'}});document.querySelectorAll('[data-refresh]').forEach(x=>x.onclick=async()=>{x.disabled=true;try{await refresh(state.tab);render();toast('Data refreshed')}catch(e){toast(e.message)}finally{x.disabled=false}});const toggle=$('[data-toggle-auto]');if(toggle)toggle.onclick=async()=>{try{await api('/api/clients/automation-settings',{method:'PATCH',body:JSON.stringify({automation_enabled:!state.automation.automation_enabled})});state.automation.automation_enabled=!state.automation.automation_enabled;render();toast('Automation updated')}catch(e){toast(e.message)}};document.querySelectorAll('[data-select-convo]').forEach(x=>x.onclick=()=>{state.selected=x.dataset.selectConvo;state.mobileThreadOpen=true;render();if(matchMedia('(max-width: 760px)').matches)$('[data-inbox-back]')?.focus()});document.querySelectorAll('[data-take]').forEach(x=>x.onclick=async()=>{await changeConversation(x,'take','takeover','Conversation handed to you')});document.querySelectorAll('[data-resume]').forEach(x=>x.onclick=async()=>{await changeConversation(x,'resume','resume','Automation resumed')});const rf=$('#replyForm');if(rf)rf.onsubmit=async e=>{e.preventDefault();const id=state.selected,input=rf.querySelector('#replyText'),submit=rf.querySelector('button[type="submit"]');submit.disabled=true;try{const delivery=await api('/api/conversations/'+id+'/reply',{method:'POST',body:JSON.stringify({text:input.value})});input.value='';historyCache.delete(id);if(rf.isConnected)await loadMessages(id,{force:true});toast(delivery.status==='pending'?'Reply queued':'Reply sent')}catch(err){toast(err.message)}finally{submit.disabled=false}};if($('#messages')&&state.selected)loadMessages(state.selected);const mf=$('#clientMetaForm');if(mf)mf.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(mf));try{const saved=await api('/api/clients/meta-config',{method:'PUT',body:JSON.stringify(d)});state.metaConfig=saved;toast('Meta app settings saved securely. Configure the same webhook verify token in Meta.');await refresh('instagram');render()}catch(err){toast(err.message)}};const imf=$('#manualInstagramForm');if(imf)imf.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(imf));if(!String(d.access_token||'').trim())delete d.access_token;try{await api('/api/instagram/accounts',{method:'POST',body:JSON.stringify(d)});await refresh('instagram');render();toast('Instagram credentials saved securely. Enable messaging after checking the webhook setup.')}catch(err){toast(err.message)}};document.querySelectorAll('[data-instagram-oauth]').forEach(b=>b.onclick=async()=>{const popup=window.open('about:blank','meridin-instagram-oauth','popup,width=620,height=780');if(!popup){toast('Allow popups to connect your Instagram account.');return}b.disabled=true;try{const result=await api('/api/instagram/oauth/start',{method:'POST',body:'{}'});popup.location.href=result.authorization_url}catch(e){popup.close();toast(e.message)}finally{b.disabled=false}});if(!window.__meridinInstagramOAuthListener){window.__meridinInstagramOAuthListener=true;window.addEventListener('message',async e=>{const c=state.metaConfig||{};let expected='';try{expected=new URL(c.instagram_oauth_callback_url).origin}catch{}if(!expected||e.origin!==expected||e.data?.type!=='meridin-instagram-oauth')return;if(e.data.status==='connected'||e.data.status==='subscription_pending'){try{await refresh('instagram');renderShell();render();toast(e.data.status==='connected'?'Instagram connected and messaging enabled.':'Instagram connected; enable messaging to finish setup.')}catch(err){toast('Instagram connected. Refresh the dashboard to update its status.')}}else if(e.data.status==='cancelled'){toast('Instagram connection was cancelled.')}else if(e.data.status==='already_connected'){toast('This Instagram account is connected to another Meridin workspace.')}else{toast('Instagram could not be connected. Reopen the login flow and try again.')}})};document.querySelectorAll('[data-copy-meta-url]').forEach(b=>b.onclick=async()=>{const el=$('#metaWebhookUrl');try{await navigator.clipboard.writeText(el.value);toast('Webhook URL copied')}catch(e){el.select();toast('Select and copy the URL manually')}});document.querySelectorAll('[data-subscribe]').forEach(x=>x.onclick=async()=>{try{await api('/api/instagram/accounts/'+x.dataset.subscribe+'/subscribe',{method:'POST'});await refresh('instagram');render();toast('Instagram messaging enabled')}catch(e){toast(e.message)}});const map=$('[data-map]');if(map)map.onclick=async()=>{try{await api('/api/instagram/mappings',{method:'POST',body:JSON.stringify({instagram_media_id:$('#mapMedia').value,instagram_post_id:$('#mapPost').value,product_id:$('#mapProduct').value})});toast('Product mapping saved')}catch(e){toast(e.message)}};bindAutomationSwitch('#autoToggle','automation_enabled');bindAutomationSwitch('#llmToggle','llm_enabled');const kf=$('#knowledgeForm');if(kf)kf.onsubmit=async e=>{e.preventDefault();const fd=new FormData(kf);try{await api('/api/knowledge',{method:'POST',body:JSON.stringify({title:fd.get('title'),category:fd.get('category'),content:fd.get('content'),tags:String(fd.get('tags_text')||'').split(',').map(x=>x.trim()).filter(Boolean)})});await loadKnowledge();render();toast('Knowledge document saved')}catch(err){toast(err.message)}};document.querySelectorAll('[data-delete-knowledge]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this knowledge document?'))return;try{await api('/api/knowledge/'+b.dataset.deleteKnowledge,{method:'DELETE'});await loadKnowledge();render();toast('Document deleted')}catch(err){toast(err.message)}});const rk=$('[data-refresh-knowledge]');if(rk)rk.onclick=()=>openDataPage('knowledge', true);const ra=$('[data-refresh-ai]');if(ra)ra.onclick=()=>openDataPage('ai', true);document.querySelectorAll('[data-review-event]').forEach(b=>b.onclick=async()=>{try{await api('/api/ai/evaluations/'+b.dataset.reviewEvent+'/review',{method:'POST',body:JSON.stringify({intent_correct:b.dataset.reviewValue==='true'})});await loadAiAnalytics();render();toast('Evaluation review saved')}catch(err){toast(err.message)}});const save=$('[data-save-settings]');if(save)save.onclick=async()=>{try{await api('/api/clients/business-settings',{method:'PATCH',body:JSON.stringify({business_information:$('#businessInfo').value,location:$('#location').value,delivery_info:$('#delivery').value,business_hours:$('#hours').value,contact:$('#contact').value,language:$('#language').value,tone:$('#tone').value})});await api('/api/clients/automation-settings',{method:'PATCH',body:JSON.stringify({language:$('#language').value,tone:$('#tone').value,low_confidence_threshold:Number($('#threshold').value),llm_history_mode:$('#llmHistoryMode').value})});await refresh('settings');render();toast('Settings saved')}catch(e){toast(e.message)}}}
+  async function changeConversation(button, key, action, notice) {
+    const id = button.dataset[key];
+    button.disabled = true;
+    try {
+      const updated = await api('/api/conversations/' + id + '/' + action, {method:'POST'});
+      const conversation = state.conversations.find(item => item.id === id);
+      if (conversation) Object.assign(conversation, {automation_enabled: updated.automation_enabled, status: updated.status});
+      if (state.tab === 'conversations') render();
+      toast(notice);
+    } catch (error) { toast(error.message); }
+    finally { button.disabled = false; }
+  }
+
+  async function refresh(tab) {
+    if (tab === 'catalogue') state.products = await api('/api/products?list_view=true');
+    if (tab === 'conversations') {
+      state.conversations = await api('/api/conversations');
+      if (!state.conversations.some(item => item.id === state.selected)) state.selected = state.conversations[0]?.id || null;
+      historyCache.delete(state.selected);
+    }
+    if (tab === 'instagram') {
+      [state.accounts, state.metaConfig] = await Promise.all([api('/api/instagram/accounts'), api('/api/clients/meta-config')]);
+    }
+    if (tab === 'settings') {
+      [state.business, state.automation] = await Promise.all([api('/api/clients/business-settings'), api('/api/clients/automation-settings')]);
+    }
+  }
+
   boot();
 })();

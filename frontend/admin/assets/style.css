@@ -265,3 +265,14 @@ button { cursor: pointer; }
 .variant-value-add-form .btn{white-space:nowrap}
 .variant-save-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:18px;padding:14px 0 0;border-top:1px solid var(--meridin-line)}
 @media(max-width:600px){.catalogue-admin-card .variant-admin-add{grid-template-columns:1fr}.variant-admin-row{padding:13px}.variant-admin-head{align-items:flex-start}.variant-value-add-form{align-items:stretch;flex-direction:column}.variant-value-add-form .btn{width:100%}.variant-save-bar{align-items:stretch;flex-direction:column}.variant-save-bar .btn{width:100%}}
+
+.dashboard-pagination { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: .65rem; padding-top: .9rem; }
+.admin-shell .main, .admin-shell .card, .admin-shell .formgrid > * { min-width: 0; }
+.admin-shell .table-wrap { max-width: 100%; overflow-x: auto; }
+.admin-shell :is(.table td, .taxonomy-admin-row > div) { overflow-wrap: anywhere; }
+#taxonomySearch { width: min(100%, 28rem); }
+@media (max-width: 600px) {
+  .dashboard-pagination { justify-content: space-between; }
+  .admin-shell .toolbar :is(#search, #clientStatus) { flex: 1 1 100%; min-width: 0; }
+  .admin-shell .dashboard-pagination .btn { min-height: 44px; }
+}

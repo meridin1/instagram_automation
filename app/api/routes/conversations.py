@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from typing import Annotated
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -18,7 +19,12 @@ async def conversations(status: str | None = Query(default=None), client_id: str
 
 
 @router.get("/{conversation_id}/messages")
-async def messages(conversation_id: str, client_id: str = Depends(get_client_id)):
+async def messages(
+    conversation_id: str,
+    client_id: str = Depends(get_client_id),
+    limit: Annotated[int, Query(ge=1, le=500)] = 500,
+    before: str | None = None,
+):
     try:
         oid = ObjectId(conversation_id)
     except Exception:
@@ -26,7 +32,19 @@ async def messages(conversation_id: str, client_id: str = Depends(get_client_id)
     convo = await db().conversations.find_one({"_id": oid, "client_id": client_id})
     if not convo:
         raise HTTPException(404, "Conversation not found")
-    cursor = db().messages.find({"conversation_id": oid, "client_id": client_id}).sort("created_at", -1).limit(500)
+    scope = {"conversation_id": oid, "client_id": client_id}
+    message_collection = db().messages
+    if before is not None:
+        if not ObjectId.is_valid(before):
+            raise HTTPException(400, "Invalid message cursor")
+        anchor_id = ObjectId(before)
+        anchor = await message_collection.find_one({**scope, "_id": anchor_id}, {"created_at": 1})
+        if not anchor:
+            raise HTTPException(404, "Message cursor not found")
+        timestamp = anchor.get("created_at")
+        same_time = {"created_at": timestamp, "_id": {"$lt": anchor_id}}
+        scope["$or"] = [same_time, {"created_at": {"$lt": timestamp}}, {"created_at": None}] if timestamp else [same_time]
+    cursor = message_collection.find(scope).sort([("created_at", -1), ("_id", -1)]).limit(limit)
     latest = [
         {
             "id": str(m["_id"]),

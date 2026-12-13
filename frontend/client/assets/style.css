@@ -498,3 +498,16 @@ body{color:#202a22;background:#f1f4ef}
   .product-editor-modal { max-height: calc(100dvh - 24px); }
   .product-editor-modal :is(input,select,textarea) { min-width: 0; font-size: 1rem; }
 }
+
+.workspace-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .65rem; padding-top: .9rem; }
+.history-older { align-self: center; margin: .35rem auto .75rem; }
+.app-main :is(.catalogue-panel, .workspace-inbox, .connection-panel, .thread, .thread-contact) { min-width: 0; }
+.app-main .messages .bubble { overflow-wrap: anywhere; }
+.app-main .catalogue-table .thumb { flex-shrink: 0; }
+.app-main .table-wrap { overflow-x: auto; }
+@media (max-width: 480px) {
+  .workspace-pagination { justify-content: space-between; }
+  .app-main .connection-panel :is(.workspace-actions, .connection-actions) { flex-wrap: wrap; }
+  .app-main .inbox .composer { gap: .5rem; }
+  .app-main .inbox .composer textarea { min-width: 0; }
+}

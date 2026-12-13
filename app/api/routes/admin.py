@@ -1,3 +1,4 @@
+import asyncio
 from datetime import datetime, timezone
 from pydantic import BaseModel
 from bson import ObjectId
@@ -45,22 +46,33 @@ async def stats(user=Depends(get_admin_user)):
 
 @router.get("/clients")
 async def list_clients(user=Depends(get_admin_user)):
-    cursor = db().clients.find({"is_system": {"$ne": True}}).sort("created_at", -1)
-    result=[]
-    async for c in cursor:
-        item=_client(c)
-        item.pop("access_token", None)
-        users=[]
-        uc=db().users.find({"client_id": item["id"]}, {"password_hash":0})
-        async for u in uc:
-            u["id"]=str(u.pop("_id")); users.append(u)
-        item["users"]=users
-        item.pop("llm_api_key_encrypted", None)
-        item.pop("llm_api_key", None)
-        usage_month = datetime.now(timezone.utc).strftime("%Y-%m")
-        item["usage_monthly"] = await db().client_usage.find_one({"client_id": item["id"], "month": usage_month}, {"_id": 0}) or {"month": usage_month}
-        item["usage_lifetime"] = await db().client_usage_totals.find_one({"client_id": item["id"]}, {"_id": 0}) or {}
-        item["instagram_connected"]=await db().instagram_accounts.count_documents({"client_id":item["id"],"active":True})>0
+    database = db()
+    clients = await database.clients.find({"is_system": {"$ne": True}}).sort("created_at", -1).to_list(None)
+    if not clients:
+        return []
+    scope = {"client_id": {"$in": [str(client["_id"]) for client in clients]}}
+    month = _now().strftime("%Y-%m")
+    users, monthly, lifetime, connected = await asyncio.gather(
+        database.users.find(scope, {"password_hash": 0}).to_list(None),
+        database.client_usage.find({**scope, "month": month}, {"_id": 0}).to_list(None),
+        database.client_usage_totals.find(scope, {"_id": 0}).to_list(None),
+        database.instagram_accounts.distinct("client_id", {**scope, "active": True}),
+    )
+    owners_by_client = {}
+    for user_doc in users:
+        user_doc["id"] = str(user_doc.pop("_id"))
+        owners_by_client.setdefault(user_doc["client_id"], []).append(user_doc)
+    monthly_by_client = {doc["client_id"]: doc for doc in monthly}
+    lifetime_by_client = {doc["client_id"]: doc for doc in lifetime}
+    connected_ids = set(connected)
+    result = []
+    for client in clients:
+        item = _client(client)
+        client_id = item["id"]
+        item["users"] = owners_by_client.get(client_id, [])
+        item["usage_monthly"] = monthly_by_client.get(client_id, {"month": month})
+        item["usage_lifetime"] = lifetime_by_client.get(client_id, {})
+        item["instagram_connected"] = client_id in connected_ids
         result.append(item)
     return result
 
