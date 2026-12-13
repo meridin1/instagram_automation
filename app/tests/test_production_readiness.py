@@ -316,3 +316,51 @@ async def test_saved_local_threshold_controls_fallback_per_store(mongo_app, monk
     assert external["intent_source"] == "tier2_llm"
     assert model.await_count == 1
     assert model.await_args.kwargs["client_id"] == shop_b
+
+
+@pytest.mark.asyncio
+async def test_dashboard_history_cursor_orders_equal_timestamps_and_is_tenant_scoped(mongo_app):
+    from datetime import datetime, timezone
+
+    database, http = mongo_app
+    first, owner = await _tenant(database, "paging-first")
+    second, _ = await _tenant(database, "paging-second")
+    thread = await get_or_create_conversation(first, "paging-customer")
+    other = await get_or_create_conversation(second, "paging-customer")
+    timestamp = datetime.now(timezone.utc)
+    batch = await database.messages.insert_many([
+        {"client_id": first, "conversation_id": thread["_id"], "direction": "inbound",
+         "text": str(i), "created_at": timestamp}
+        for i in range(4)
+    ])
+    foreign = await database.messages.insert_one({
+        "client_id": second, "conversation_id": other["_id"], "direction": "inbound",
+        "text": "foreign", "created_at": timestamp,
+    })
+    path = f"/api/conversations/{thread['_id']}/messages"
+    first_page = await http.get(path, headers=owner, params={"limit": 2})
+    assert first_page.status_code == 200
+    assert [item["text"] for item in first_page.json()] == ["2", "3"]
+    older = await http.get(path, headers=owner, params={"limit": 2, "before": str(batch.inserted_ids[2])})
+    assert older.status_code == 200
+    assert [item["text"] for item in older.json()] == ["0", "1"]
+    denied = await http.get(path, headers=owner, params={"before": str(foreign.inserted_id)})
+    assert denied.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_catalogue_list_view_preserves_variant_stock_and_omits_editor_fields(mongo_app):
+    database, http = mongo_app
+    workspace, owner = await _tenant(database, "catalogue-list")
+    item = await database.products.insert_one({
+        "client_id": workspace, "name": "Variant shirt", "price": 699, "quantity": 0, "stock": False,
+        "description": "Editor description", "variants": [{"options": {"Size": "M"}, "quantity": 3}],
+    })
+    response = await http.get("/api/products", headers=owner, params={"list_view": "true"})
+    assert response.status_code == 200
+    [row] = response.json()
+    assert row["id"] == str(item.inserted_id)
+    assert row["quantity"] == 3 and row["stock"] is True
+    assert "description" not in row and "variants" not in row
+    full = await http.get(f"/api/products/{item.inserted_id}", headers=owner)
+    assert full.status_code == 200 and full.json()["description"] == "Editor description"
