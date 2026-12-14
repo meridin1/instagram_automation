@@ -175,14 +175,6 @@ class ProductMappingCreate(BaseModel):
     product_id: str = Field(min_length=1)
 
 
-class TestInbound(BaseModel):
-    sender_id: str = Field(min_length=1, max_length=200)
-    text: str = Field(min_length=1, max_length=4000)
-    product_id: Optional[str] = None
-    source_type: str = "dm"
-    source_id: Optional[str] = None
-
-
 class ProductSearchRequest(BaseModel):
     query: str = Field(min_length=1, max_length=1000)
     entities: dict[str, Any] = Field(default_factory=dict)

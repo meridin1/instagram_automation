@@ -100,7 +100,6 @@ Then test:
 - `GET /api/clients/me`
 - `GET /api/products`
 - `POST /api/products`
-- `POST /api/test/inbound`
 
 ## 7. Test product automation
 
@@ -123,16 +122,7 @@ Create:
 }
 ```
 
-Then call `POST /api/test/inbound` with:
-
-```json
-{
-  "sender_id": "customer_001",
-  "text": "ee dress inte price ethra?"
-}
-```
-
-The endpoint derives the `client_id` from the JWT. Do not put another client's ID in the request.
+In a dedicated QA workspace, connect a test Instagram account and send it a product question from a separate Instagram account. Use the Inbox to verify the incoming DM and the automated reply. For local verification without Instagram, run `python -m pytest -q app/tests`.
 
 ## Authentication contract
 

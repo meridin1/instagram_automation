@@ -33,15 +33,6 @@ If this flag is false, text automation still runs, but image matching is unavail
 - Full pytest suite: **not run successfully in this environment** because the runtime did not have project dependencies such as `motor`, `pymongo/bson`, and `pwdlib`, and package installation was unavailable due to network/DNS restrictions.
 - Live Instagram/Meta webhook, OAuth, MongoDB, outbound DM, and CLIP inference: not verified from this environment.
 
-## Safe test runner
+## Verification
 
-Use a dedicated test client and configure locally (do not commit credentials):
-
-```powershell
-$env:MERIDIN_API_BASE="https://your-api-host"
-$env:MERIDIN_API_EMAIL="test-client@example.com"
-$env:MERIDIN_API_PASSWORD="your-test-client-password"
-python scripts/live_api_test.py --confirm-write
-```
-
-The runner writes synthetic test conversations to the selected tenant's database but disables sending replies to Instagram customers. It does not test image uploads or real Instagram delivery.
+Use `python -m pytest -q app/tests` for local regression checks. Use a dedicated workspace and connected test Instagram account for live DM testing.
