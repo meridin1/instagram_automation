@@ -3,7 +3,10 @@ import re
 from app.database.mongo import db
 from app.services.customer_language import customer_language, handoff_notice, matches_reply_language
 from app.services.reply_text import reply_text
-from app.services.intent import IntentResult, is_broad_catalogue_query, is_catalogue_availability_query, is_product_photo_request, normalize
+from app.services.intent import (
+    IntentResult, is_broad_catalogue_query, is_catalogue_availability_query,
+    is_delivery_deadline_query, is_product_photo_request, normalize,
+)
 from app.services.semantic_search_service import (
     _passes_filters, effective_prices, in_stock_for_size, matching_variants,
     product_variants, search_products, variant_attributes, variant_quantity,
@@ -235,6 +238,15 @@ async def build_response(
             return tr("clarify_item"), "automated"
         return tr("clarify_goal"), "automated"
 
+    # Answer deadline questions with the shop's saved guidance and an explicit caveat.
+    if intent.intent == "delivery_time_query" and is_delivery_deadline_query(original_text):
+        estimate = settings.get("delivery_time") or settings.get("estimated_delivery")
+        if estimate:
+            return tr("delivery_estimate", value=estimate) + " " + tr("delivery_date_unconfirmed"), "automated"
+        if delivery:
+            return tr("delivery_info", value=delivery) + " " + tr("delivery_date_unconfirmed"), "automated"
+        return tr("delivery_estimate_missing"), "automated"
+
     # Tenant-scoped RAG: retrieve merchant FAQs/policies separately from structured catalogue facts.
     knowledge_intents = {"delivery_query", "delivery_time_query", "return_policy_query", "exchange_policy_query",
                          "payment_query", "location_query", "business_hours_query", "unknown", "product_details"}
@@ -306,7 +318,7 @@ async def build_response(
         methods = settings.get("payment_methods", "") or settings.get("payment_info", "")
         if methods:
             return tr("payment_options", value=methods), "automated"
-        return handoff_notice(language, "I'll connect you with our team to confirm the available payment methods. 😊")
+        return tr("payment_unconfirmed"), "automated"
     if intent.intent == "discount_inquiry":
         return handoff_notice(language, "I'll connect you with our team to confirm any current offers or discounts. 😊")
 

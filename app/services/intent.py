@@ -123,6 +123,7 @@ _MALAYALAM_COLORS = {
     "കറുത്ത": "black", "കറുപ്പ്": "black", "ബ്ലാക്ക്": "black",
     "വെള്ള": "white", "വെളുത്ത": "white", "വൈറ്റ്": "white",
     "ഗ്രേ": "gray", "ചാരനിറം": "gray",
+    "നീല": "blue", "നീലനിറം": "blue", "ബ്ലൂ": "blue",
 }
 _CATALOGUE_MODIFIER = "|".join((*_ENGLISH_COLORS, *_MALAYALAM_COLORS, "baggy", "ബാഗി"))
 _CATALOGUE_ITEM = rf"(?:(?:{_CATALOGUE_MODIFIER})\s+){{0,3}}(?:{_CATEGORY.pattern})"
@@ -153,7 +154,8 @@ _AVAILABILITY = re.compile(
     r"|\b(?:indoo?|stokk)\b|ഉണ്ടോ|ലഭ്യമാണോ|കിട്ടുമോ|സ്റ്റോക്കിലാണോ"
 )
 _PRICE_QUERY = re.compile(r"\b(?:price|prce|how much|rate|vila|e(?:th|t)ra(?:ya|yanu|aanu)?|cost)\b|₹|\brs\.|വില|റേറ്റ്|എത്ര")
-_SIZE = re.compile(r"\b(5xl|4xl|3xl|2xl|xxxl|xxl|xl|xs|s|m|l)\b")
+# Apostrophes inside contractions and possessives are not size separators.
+_SIZE = re.compile(r"(?<!\w['’])\b(5xl|4xl|3xl|2xl|xxxl|xxl|xl|xs|s|m|l)\b")
 _EXPLICIT_SIZE = re.compile(r"\b(?:size|waist)\s*[:=-]?\s*(\d{2})(?!\w|[.,]\d)")
 _HUMAN_REQUEST = re.compile(
     r"\b(?:talk|speak|chat|connect|put me in touch)\b[^.!?]{0,32}"
@@ -173,7 +175,7 @@ def _extract_entities(text: str, product: dict | None = None) -> dict:
     if not color:
         color = next((
             value for form, value in _MALAYALAM_COLORS.items()
-            if re.search(rf"(?<!\w){form}(?!\w)", lower)
+            if re.search(rf"(?<![\w\u0d00-\u0d7f]){form}(?![\w\u0d00-\u0d7f])", lower)
         ), None)
     if color:
         entities["COLOR"] = color
@@ -262,6 +264,23 @@ def is_product_photo_request(text: str) -> bool:
     )
 
 
+_ARRIVAL = re.compile(
+    r"\b(?:reach|arriv(?:e|al)|deliver(?:ed|y)?|kitt(?:umo|uo)|e(?:th|t){1,2}um(?:o)?|ethikkumo)\b"
+    r"|എത്തുമോ|എത്തിക്കുമോ|കിട്ടുമോ|ഡെലിവറി"
+)
+_DEADLINE = re.compile(
+    r"\b(?:(?:by|before|on)\s+(?:next\s+)?(?:mon|tues|wednes|thurs|fri|satur|sun)day"
+    r"|(?:by|before)\s+(?:today|tomorrow|this weekend|next week|\d{1,2}(?:st|nd|rd|th)?\b)"
+    r"|(?:mon|tues|wednes|thurs|fri|satur|sun)day(?:[- ]?(?:nu|kk|kku))?\s+(?:munpe?|munpu|ullil))\b"
+    r"|(?:ഇന്ന്|നാളെ|[\u0d00-\u0d7f]+ാഴ്ച)\s*(?:യ്ക്ക്|യ്ക്കുള്ളിൽ|യ്ക്കകം|ക്കകം|ക്കുള്ളിൽ|മുമ്പ്|മുൻപ്)?"
+)
+
+
+def is_delivery_deadline_query(text: str) -> bool:
+    text = normalize(text)
+    return bool(_ARRIVAL.search(text) and _DEADLINE.search(text))
+
+
 def _rule_intent(text: str) -> str:
     t = normalize(text)
     short_query = t.strip(" .!?")
@@ -322,6 +341,8 @@ def _rule_intent(text: str) -> str:
         return "business_hours_query"
     if any(x in t for x in ["location", "where are you", "evideya", "evide aanu", "shop evide", "കട എവിടെയാണ്", "കട എവിടെയാ", "ഷോപ്പ് എവിടെയാണ്", "കടയുടെ സ്ഥലം", "address"]):
         return "location_query"
+    if is_delivery_deadline_query(t):
+        return "delivery_time_query"
     if any(x in t for x in ["how many days", "delivery time", "when will it arrive", "when will i receive", "how long for delivery", "ethra days", "എത്ര ദിവസം", "ethra divasam", "etra divasam", "how many working days", "how long does shipping take"]):
         return "delivery_time_query"
     if re.search(r"എത്തിക്കുമോ|(?:ലേക്ക്|ട്ടേക്ക്|ത്തേക്ക്)\s+അയച്ചു\s*തരുമോ|\bvare\s+(?:e(?:th|t){1,2}i\w*|ayakk\w*)\b", t):

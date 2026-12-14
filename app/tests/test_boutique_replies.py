@@ -213,3 +213,43 @@ async def test_outfit_request_with_catalogue_word_asks_about_style(monkeypatch):
     assert status == "automated"
     assert "What type of outfit would you prefer" in reply
     database.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("payment_question", "expected"), [
+    ("Do you offer cash on delivery?", "I don’t have confirmed payment options"),
+    ("COD undo?", "Payment options ippol confirm cheythittilla"),
+    ("ക്യാഷ് ഓൺ ഡെലിവറി ഉണ്ടോ?", "പണം അടയ്ക്കാനുള്ള മാർഗങ്ങൾ ഇപ്പോൾ സ്ഥിരീകരിച്ചിട്ടില്ല"),
+])
+async def test_unconfirmed_payment_keeps_automation_available(monkeypatch, payment_question, expected):
+    monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(response_service, "automation_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr("app.services.knowledge_service.retrieve_knowledge", AsyncMock(return_value=[]))
+
+    reply, status = await response_service.build_response("shop", detect(payment_question), None, payment_question)
+    assert expected in reply
+    assert status == "automated"
+
+    buy = "How do I order the black one in L?"
+    _, status = await response_service.build_response("shop", detect(buy), None, buy)
+    assert status == "human"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("settings", "expected"), [
+    ({"delivery_time": "2–3 working days"}, "2–3 working days"),
+    ({"delivery_info": "We deliver across Kerala."}, "We deliver across Kerala."),
+    ({}, "I don’t have a confirmed delivery estimate."),
+])
+async def test_deadline_reply_uses_saved_guidance_without_promising_a_date(monkeypatch, settings, expected):
+    monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value=settings))
+    monkeypatch.setattr(response_service, "automation_settings", AsyncMock(return_value={"llm_enabled": True}))
+    knowledge = AsyncMock()
+    monkeypatch.setattr("app.services.knowledge_service.retrieve_knowledge", knowledge)
+    question = "Would it reach Kochi by Friday?"
+    reply, status = await response_service.build_response("shop", detect(question), None, question)
+    assert status == "automated"
+    assert expected in reply
+    if settings:
+        assert "confirm delivery by your requested date" in reply
+    knowledge.assert_not_awaited()

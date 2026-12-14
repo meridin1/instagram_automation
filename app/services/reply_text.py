@@ -99,6 +99,11 @@ _TEXT = {
         'കടയുടെ സ്ഥലം ഇവിടെ ചേർത്തിട്ടില്ല. കടയിലെ ടീമിനോട് ചോദിച്ച് ഉറപ്പാക്കാം.',
         'Shop evideyaanennu ivide add cheythittilla. Shop teaminodu chodichu urappaakkaam.',
     ),
+    "delivery_date_unconfirmed": (
+        "Please check with the shop team to confirm delivery by your requested date.",
+        "നിങ്ങൾ ചോദിച്ച തീയതിക്കുള്ളിൽ എത്തുമോ എന്ന് കടയിലെ ടീമിനോട് ചോദിച്ച് ഉറപ്പാക്കാം.",
+        "Ningal chodicha date-inullil ethumo ennu shop teaminodu chodichu urappaakkaam.",
+    ),
     "delivery_estimate_missing": (
         'I don’t have a confirmed delivery estimate. You can ask our team to check it for your area.',
         'ഡെലിവറിക്ക് എത്ര ദിവസം എടുക്കുമെന്ന് ഇവിടെ ഉറപ്പിച്ചിട്ടില്ല. നിങ്ങളുടെ സ്ഥലത്തേക്കുള്ള സമയം കടയിലെ ടീമിനോട് ചോദിക്കാം.',
@@ -343,6 +348,11 @@ _TEXT = {
         'Our working hours are {value}. 😊',
         'കടയുടെ പ്രവർത്തന സമയം: {value}. 😊',
         'Shopinte working hours {value} aanu 😊',
+    ),
+    "payment_unconfirmed": (
+        "I don’t have confirmed payment options. You can ask the shop team to check, and I can still help with products, sizes or prices here.",
+        "പണം അടയ്ക്കാനുള്ള മാർഗങ്ങൾ ഇപ്പോൾ സ്ഥിരീകരിച്ചിട്ടില്ല. അത് കടയിലെ ടീമിനോട് ചോദിക്കാം. ഉൽപ്പന്നം, സൈസ്, വില എന്നിവ ഇവിടെ നോക്കിത്തരാം.",
+        "Payment options ippol confirm cheythittilla. Athu shop teaminodu chodikkaam. Product, size, vila enniva ivide nokki tharaam.",
     ),
     "payment_options": (
         'Our listed payment options are: {value}',
