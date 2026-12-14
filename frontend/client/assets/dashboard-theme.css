@@ -1,16 +1,14 @@
 .app-shell, .admin-shell {
-  --workspace-rail: #291b3e;
-  --workspace-rail-muted: #d9cae9;
+  --workspace-rail: #241936;
+  --workspace-rail-muted: #ded5ea;
   --workspace-rail-active: #493365;
+  --workspace-shadow: 0 1px 2px #27144006, 0 5px 16px #27144005;
   background:
-    radial-gradient(ellipse 38rem 16rem at 87% -2rem, transparent 99%, #ffffff9c 99.4%, transparent 100%),
-    radial-gradient(ellipse 42rem 19rem at 86% -2rem, transparent 99%, #ffffff70 99.4%, transparent 100%),
-    radial-gradient(ellipse 49rem 22rem at 85% -2rem, transparent 99%, #ffffff70 99.4%, transparent 100%),
-    radial-gradient(ellipse 110% 27rem at 92% 0%, #dac7fa 0%, #ede4fc 55%, transparent 100%),
-    var(--meridin-canvas);
+    radial-gradient(ellipse 62rem 23rem at 95% 0, #e7dbfc, transparent),
+    linear-gradient(#f6f3fc, var(--meridin-canvas) 24rem);
 }
 .app-shell .app-sidebar, .admin-shell .side {
-  background: var(--workspace-rail);
+  background: linear-gradient(165deg, #33204f, var(--workspace-rail) 52%);
   border-color: var(--workspace-rail);
 }
 .app-sidebar .sidebar-logo img, .sidebar-head > img {
@@ -27,8 +25,9 @@
   color: #fff;
   background: var(--workspace-rail-active);
 }
-.app-shell .app-sidebar button.active, .admin-shell .side button.active {
-  box-shadow: inset 3px 0 #c9a2ff;
+.app-shell .app-sidebar .nav button.active, .admin-shell .side nav button.active:not(.admin-close) {
+  background: linear-gradient(105deg, #7142bd, #573590);
+  box-shadow: inset 0 0 0 1px #ffffff26;
 }
 :is(.app-sidebar,.side) button:focus-visible { outline-color: #d5bbff; }
 
@@ -38,14 +37,14 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  margin: 5px 0 22px;
+  margin: 0 0 16px;
 }
 .overview-heading h1 {
   margin: 0;
   color: var(--meridin-ink);
-  font-size: clamp(1.8rem, 3.3vw, 2.65rem);
+  font-size: clamp(1.45rem, 2.5vw, 2rem);
   line-height: 1.08;
-  letter-spacing: -.05em;
+  letter-spacing: -.035em;
 }
 .overview-heading .btn, .overview-panel .btn {
   min-height: 44px;
@@ -59,18 +58,13 @@
 }
 :is(.app-shell,.admin-shell) .overview-metrics .card {
   min-width: 0;
-  min-height: 142px;
-  padding: clamp(13px, 1.8vw, 21px);
+  min-height: 124px;
+  padding: clamp(12px, 1.4vw, 17px);
   border-radius: 16px;
-  background: linear-gradient(140deg, #fff, #f1e8ff);
-  box-shadow: 0 5px 18px #211a3008;
+  background: var(--meridin-surface);
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--workspace-shadow);
   overflow-wrap: anywhere;
-}
-:is(.app-shell,.admin-shell) .overview-metrics .card:nth-child(3) {
-  background: linear-gradient(140deg, #fff, #ecebfb);
-}
-:is(.app-shell,.admin-shell) .overview-metrics .card:nth-child(4) {
-  background: linear-gradient(140deg, #fff, #f7e9f8);
 }
 .kpis :is(.kpi-label,.klabel) {
   color: var(--meridin-muted);
@@ -85,13 +79,13 @@
   letter-spacing: -.04em;
 }
 .overview-metrics :is(.kpi-value,.kvalue) {
-  font-size: clamp(1.65rem, 2.8vw, 2.35rem);
+  font-size: clamp(1.55rem, 2.5vw, 2rem);
 }
 :is(.app-shell,.admin-shell) .overview-metrics .metric-primary {
   background:
     radial-gradient(circle 5.2rem at 98% 8%, transparent 98%, #e5d2ff5c 99%, transparent 100%),
     radial-gradient(circle 6.6rem at 98% 8%, transparent 98%, #e5d2ff40 99%, transparent 100%),
-    linear-gradient(125deg, #382051 10%, #6735a3 90%);
+    linear-gradient(118deg, #432477, #7035c9);
   border-color: #6d4997;
 }
 .overview-metrics .metric-link {
@@ -160,7 +154,7 @@
   min-width: 0;
   padding: clamp(14px, 2.1vw, 22px);
   border-radius: 17px;
-  box-shadow: 0 5px 18px #211a3008;
+  box-shadow: var(--workspace-shadow);
 }
 :is(.app-shell,.admin-shell) .overview-controls {
   background: linear-gradient(132deg, var(--meridin-surface), #f4edff);
@@ -207,7 +201,7 @@
   flex: 0 0 34px;
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: 50%;
   background: var(--meridin-accent-soft);
   color: var(--meridin-accent-ink);
   font-size: .8125rem;
@@ -239,7 +233,7 @@
     grid-template-columns: repeat(2,minmax(0,1fr));
     gap: 9px;
   }
-  :is(.app-shell,.admin-shell) .overview-metrics .card { min-height: 130px; }
+  :is(.app-shell,.admin-shell) .overview-metrics .card { min-height: 116px; }
   .overview-panels { gap: 12px; margin-top: 13px; }
 }
 .app-main .channel-status {
@@ -291,7 +285,7 @@
   border: 1px solid var(--meridin-line);
   border-radius: 17px;
   background: var(--meridin-surface);
-  box-shadow: 0 5px 18px #211a3008;
+  box-shadow: var(--workspace-shadow);
 }
 .workspace-panel-head {
   padding: 17px clamp(14px, 2vw, 22px);
@@ -403,14 +397,25 @@
   color: var(--meridin-ink);
   overflow-wrap: anywhere;
 }
-.workspace-inbox .conversation-preview { color: var(--meridin-muted); }
+.workspace-inbox .conversation-preview { color: var(--meridin-muted); font-size: .78125rem; }
+.workspace-inbox .conversation-top { flex-wrap: wrap; gap: 4px 8px; }
+.app-shell .workspace-inbox .conversation.selected {
+  background: #f2ecff;
+  box-shadow: inset 3px 0 var(--meridin-accent);
+}
+.workspace-inbox .selected .overview-avatar {
+  color: white;
+  background: var(--meridin-accent-ink);
+}
 .workspace-inbox .thread-status {
+  padding: 2px 6px;
+  border-radius: 6px;
   font-size: .6875rem;
   font-weight: 650;
   color: var(--meridin-muted);
 }
-.workspace-inbox .thread-status.automatic { color: #216644; }
-.workspace-inbox .thread-status.manual { color: #80520d; }
+.workspace-inbox .thread-status.automatic { color: #216644; background: #e5f6ee; }
+.workspace-inbox .thread-status.manual { color: #80520d; background: #fff0d8; }
 
 .app-shell .workspace-inbox .thread { min-height: 440px; height: clamp(440px, 72dvh, 740px); }
 .workspace-inbox .thread-head, .workspace-inbox .composer {
@@ -572,7 +577,7 @@ body:has(.app-shell) .toast {
 .connection-facts dd { margin: 5px 0 0; font-weight: 650; color: var(--meridin-ink); }
 
 :is(.app-shell,.admin-shell) {
-  --workspace-panel-wash: linear-gradient(110deg, #fdfbff, #eee3fb);
+  --workspace-panel-wash: linear-gradient(110deg, #fcfbff, #f5f1fc);
 }
 .app-shell :is(.catalogue-toolbar,.conversation-list-head,.thread-head,.workspace-panel-head),
 .admin-shell .main .card :is(.toolbar,thead),
@@ -581,7 +586,7 @@ body:has(.app-shell) .toast {
 }
 .admin-shell .main > .card,
 .app-shell :is(.workspace-panel,.conversation-list,.thread) {
-  box-shadow: 0 6px 22px #4221610d;
+  box-shadow: var(--workspace-shadow);
 }
 .admin-shell .catalogue-admin-card > .head { padding: 12px; border-radius: 10px; }
 .admin-shell .kpis:not(.overview-metrics) .card {
@@ -624,3 +629,52 @@ body:has(.app-shell) .toast {
   overflow-wrap: anywhere;
 }
 .ai-breakdown { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 16px; }
+
+/* Shared navigation and list controls */
+:is(.app-sidebar,.side) .sidebar-head {
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 0 6px 14px;
+  border-bottom: 1px solid #ffffff1c;
+}
+.sidebar-head .workspace-name {
+  color: white;
+  font-size: 1.125rem;
+  letter-spacing: -.035em;
+  font-weight: 700;
+}
+.sidebar-head :is(.workspace-close,.admin-close) { margin-inline-start: auto; }
+.app-shell .app-sidebar .sidebar-logo { height: 44px; flex: none; }
+:is(.app-shell,.admin-shell) :is(.table,.overview-count,.ai-metrics) {
+  font-variant-numeric: tabular-nums;
+}
+:is(.app-shell,.admin-shell) .table tbody tr:focus-within,
+.app-shell .overview-conversation:focus-visible { background: #f6f2ff; }
+@media (hover: hover) {
+  :is(.app-shell,.admin-shell) .table tbody tr:hover,
+  .app-shell .overview-conversation:hover { background: #f8f5ff; }
+  .metric-link:hover .metric-arrow {
+    background: var(--meridin-accent);
+    color: white;
+  }
+}
+.app-shell .catalogue-panel .workspace-pagination:not(:empty) {
+  padding: 12px 16px;
+  border-top: 1px solid var(--meridin-line);
+}
+:is(.app-shell,.admin-shell) :is(.workspace-pagination,.dashboard-pagination) button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+@media (max-width: 480px) {
+  .overview-heading { gap: 8px; margin-bottom: 12px; }
+  .metric-arrow { inset: 10px 9px auto auto; width: 20px; height: 20px; }
+  .metric-arrow::after { top: 5px; right: 5px; }
+  .overview-metrics .metric-link :is(.kpi-label,.klabel) { padding-inline-end: 20px; }
+  .overview-heading .btn { padding-inline: 12px; }
+  :is(.app-shell,.admin-shell) .toolbar :is(input,select),
+  .app-shell .catalogue-search .input { font-size: 1rem; }
+}
+@media (max-width: 360px) {
+  .sidebar-head .workspace-name { display: none; }
+}
