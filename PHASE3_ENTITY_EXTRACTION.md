@@ -1,5 +1,7 @@
 # Meridin Instagram Phase 3 — Entity Extraction
 
+> Historical implementation notes. The synthetic inbound endpoint described below has been retired. Run `python -m pytest -q app/tests` for local verification.
+
 Phase 3 adds a hybrid entity layer on top of Phase 2.
 
 ## Entities

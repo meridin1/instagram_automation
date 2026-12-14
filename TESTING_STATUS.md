@@ -2,7 +2,7 @@
 
 ## Checks completed in the packaging environment
 
-- Python source compilation: PASS (`python -m compileall -q app scripts`).
+- Python source compilation: PASS (`python -m compileall -q app`).
 - Python AST parse across `app/**/*.py`: PASS.
 - Client dashboard JavaScript syntax: PASS (`node --check frontend/client/assets/app.js`).
 - Admin dashboard JavaScript syntax: PASS (`node --check frontend/admin/assets/app.js`).
@@ -23,7 +23,6 @@ python -m compileall -q app scripts
 node --check frontend/client/assets/app.js
 node --check frontend/admin/assets/app.js
 pytest -q app/tests
-python scripts/smoke_test.py
 ```
 
 If a test fails, capture the complete traceback and send it back before attempting real Instagram connection. Then follow `INSTAGRAM_REAL_ACCOUNT_TESTING.md` for the live integration phase.

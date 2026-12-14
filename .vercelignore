@@ -1,0 +1,17 @@
+# Verification files stay in GitHub CI and are excluded from the Vercel deployment.
+/app/tests/
+/app/ml/data/test_intents.csv
+/app/ml/entity_data/test_entities.json
+/app/ml/evaluate_intent.py
+/app/ml/evaluate_entities.py
+/requirements-dev.txt
+/.github/
+
+# Local test output, virtual environments, and secrets.
+**/__pycache__/
+**/.pytest_cache/
+/.venv/
+/.venv312/
+/venv/
+.env
+.env.*

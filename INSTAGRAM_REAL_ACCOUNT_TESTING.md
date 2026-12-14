@@ -28,11 +28,10 @@ Keep `TOKEN_ENCRYPTION_KEY` unchanged after tokens have been saved. If it change
 Run from the project root:
 
 ```powershell
-python -m compileall -q app scripts
+python -m compileall -q app
 node --check frontend/client/assets/app.js
 node --check frontend/admin/assets/app.js
 pytest -q app/tests
-python scripts/smoke_test.py
 ```
 
 The full suite needs the dependencies in `requirements.txt`. These checks do not prove Meta connectivity; the real account flow in section E is separate.
@@ -47,7 +46,7 @@ The full suite needs the dependencies in `requirements.txt`. These checks do not
 6. Edit that product and confirm the same row changes rather than adding another row.
 7. Configure business information and delivery policy in Settings, save, refresh, and confirm the values persist.
 8. Use `/docs` to authorize with the same email/password and verify `/api/auth/me`, `/api/clients/me`, `/api/products`, and `/api/conversations`.
-9. Test `/api/test/inbound` with a JWT and messages such as `ee dress inte price ethra?`, `black colour undo XL?`, `show me something under 1500`, and `I want to talk to a human`.
+9. From a separate Instagram account, send the connected test account messages such as `ee dress inte price ethra?`, `black colour undo XL?`, `show me something under 1500`, and `I want to talk to a human`.
 10. Confirm price/stock/size replies come from the catalogue; unknown or order/return requests are handed to a human according to settings.
 
 ## D. Meta developer dashboard setup

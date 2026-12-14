@@ -1,5 +1,7 @@
 # Meridin Instagram Automation — Phase 2 Complete
 
+> Historical implementation notes. The synthetic inbound endpoint described below has been retired. Run `python -m pytest -q app/tests` for local verification.
+
 Phase 2 adds a hybrid ML intent-classification layer while preserving the deterministic Phase 1 rules.
 
 ## What Phase 2 contains

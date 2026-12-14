@@ -1,5 +1,7 @@
 # Meridin Instagram Phase 2 — ML Intent Classifier
 
+> Historical implementation notes. The synthetic inbound endpoint described below has been retired. Run `python -m pytest -q app/tests` for local verification.
+
 This is a drop-in upgrade for Phase 1.
 
 ## Files added

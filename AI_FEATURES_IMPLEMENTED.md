@@ -63,7 +63,7 @@ Sign in to the client dashboard, add merchant documents through the API, and tes
 - `POST /api/knowledge` with a FAQ/policy document
 - `GET /api/knowledge`
 - `GET /api/ai/analytics`
-- `POST /api/test/inbound` with delivery/return questions, product searches, and `show more`
+- From a separate Instagram account, DM the connected test account with delivery and return questions, product searches, and `show more`.
 
 The knowledge endpoints require the same authenticated client bearer token as the rest of the client API. RAG documents are not currently editable through a dedicated dashboard UI; the API is ready for that UI to be added separately.
 

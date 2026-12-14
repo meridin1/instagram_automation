@@ -1,5 +1,7 @@
 # Phase 4 — Semantic Product Search
 
+> Historical implementation notes. The synthetic inbound endpoint described below has been retired. Run `python -m pytest -q app/tests` for local verification.
+
 Phase 4 adds local semantic product search using sentence-transformers embeddings.
 MongoDB remains the catalog source of truth.
 
