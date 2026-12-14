@@ -60,3 +60,42 @@ def _boutique_regression_cases():
 @pytest.mark.parametrize(("message", "expected"), _boutique_regression_cases())
 def test_malayalam_and_manglish_regressions(message, expected):
     assert detect(message).intent == expected
+
+
+@pytest.mark.parametrize("text", [
+    "Hi, I’m looking for a black T-shirt for everyday wear. What do you have?",
+    "I'm looking for a black T-shirt",
+    "What's the price?",
+])
+def test_contractions_do_not_supply_a_size(text):
+    assert "SIZE" not in detect(text).entities
+
+
+def test_a_real_size_after_a_contraction_is_kept():
+    assert detect("I'm looking for a black T-shirt in L").entities["SIZE"] == "L"
+
+
+def test_malayalam_blue_baggy_jeans_keep_the_colour_filter():
+    result = detect("നീല ബാഗി ജീൻസ് ഉണ്ടോ?")
+    assert result.intent == "product_availability"
+    assert result.entities["COLOR"] == "blue"
+    assert result.entities["FIT"] == "baggy"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("text", [
+    "Would it reach Kochi by Friday?",
+    "Friday nu munpu Kochiyil kittumo?",
+    "വെള്ളിയാഴ്ചയ്ക്കുള്ളിൽ കൊച്ചിയിൽ എത്തുമോ?",
+])
+async def test_delivery_deadline_resolves_with_full_history(text, monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from app.services import intent_router
+
+    llm = AsyncMock()
+    monkeypatch.setattr(intent_router, "classify_tier2", llm)
+    result = await intent_router.route_intent(text, None, {"history_mode": "full"}, True)
+    assert result.intent == "delivery_time_query"
+    assert "COLOR" not in result.entities
+    llm.assert_not_awaited()

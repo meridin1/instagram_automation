@@ -1,5 +1,5 @@
 """Three-tier cascade: local interpretation -> targeted LLM enrichment -> safe fallback."""
-from app.services.intent import IntentResult, normalize
+from app.services.intent import IntentResult, is_delivery_deadline_query, normalize
 from app.services.tier1_classifier import classify_tier1
 from app.services.tier2_llm_classifier import classify_tier2
 from app.services.confidence_policy import tier1_is_accepted, tier2_is_accepted
@@ -28,6 +28,9 @@ async def route_intent(
     if local_valid:
         local.intent, local.entities = local_valid
     accepted_local = tier1_is_accepted(local.intent, local.confidence, local_confidence_threshold)
+
+    if accepted_local and local.intent == "delivery_time_query" and is_delivery_deadline_query(text):
+        return local
 
     # Tier 1 is sufficient unless intent is unresolved OR an explicitly mentioned feature was
     # detected only partially/missed. A merely-null field (e.g. no size mentioned) never triggers LLM.
