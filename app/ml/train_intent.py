@@ -8,7 +8,7 @@ import csv
 import joblib
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.pipeline import Pipeline
+from sklearn.pipeline import Pipeline, FeatureUnion
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import classification_report, accuracy_score
 
@@ -37,12 +37,15 @@ def main():
         raise RuntimeError("Not enough training examples. Add more examples to app/ml/data/intents.csv")
 
     pipeline = Pipeline([
-        ("tfidf", TfidfVectorizer(
-            lowercase=True,
-            ngram_range=(1, 2),
-            sublinear_tf=True,
-            min_df=1,
-        )),
+        ("features", FeatureUnion([
+            ("word", TfidfVectorizer(
+                lowercase=True, ngram_range=(1, 2), sublinear_tf=True, min_df=1,
+            )),
+            ("char", TfidfVectorizer(
+                analyzer="char", lowercase=True, ngram_range=(2, 5),
+                sublinear_tf=True, min_df=2,
+            )),
+        ])),
         ("classifier", LogisticRegression(
             max_iter=2000,
             class_weight="balanced",
@@ -50,9 +53,9 @@ def main():
         )),
     ])
 
-    # The dataset is intentionally small for Phase 2 development. A holdout split
-    # is used only as a development signal; real production quality requires real
-    # customer examples and a separate evaluation set.
+    # Synthetic templates can occur on both sides of a random holdout split.
+    # Treat this score as a development signal, not independent production accuracy.
+    # Evaluate separately on messages unseen during template generation.
     x_train, x_test, y_train, y_test = train_test_split(
         texts,
         labels,
