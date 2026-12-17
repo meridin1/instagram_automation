@@ -4,6 +4,7 @@ from bson import ObjectId
 from pydantic import BaseModel, Field, field_validator
 from typing import Literal
 import re
+import unicodedata
 from app.services.intent import INTENTS
 from app.core.security import get_client_id
 from app.database.mongo import db
@@ -67,7 +68,10 @@ async def review_event(event_id: str, payload: ReviewInput, client_id: str = Dep
     except Exception: raise HTTPException(400, "Invalid evaluation event id")
     updates = {k: v for k, v in payload.model_dump().items() if v is not None}
     updates["reviewed_at"] = datetime.now(timezone.utc)
-    result = await db().ai_evaluation_events.update_one({"_id": oid, "client_id": client_id, "event": "message_processed"}, {"$set": updates})
+    operation = {"$set": updates}
+    if payload.intent_correct is True:
+        operation["$unset"] = {"training_approved": "", "training_text": "", "corrected_intent": ""}
+    result = await db().ai_evaluation_events.update_one({"_id": oid, "client_id": client_id, "event": "message_processed"}, operation)
     if not result.matched_count: raise HTTPException(404, "Evaluation event not found")
     return {"ok": True, "reviewed": True}
 
@@ -130,5 +134,35 @@ async def training_candidates(limit: int = Query(default=50, ge=1, le=100),
          "intent_correct": False},
         {"training_text": 1, "corrected_intent": 1, "reviewed_at": 1},
     ).sort("reviewed_at", -1).limit(limit)
-    return [{"id": str(row["_id"]), "text": row.get("training_text", ""),
-             "intent": row.get("corrected_intent")} async for row in cursor]
+    return approved_training_rows([row async for row in cursor])
+
+
+def approved_training_rows(rows):
+    """Collapse equivalent reviewed examples and omit conflicting labels."""
+    groups = {}
+    for row in rows:
+        try:
+            item = TrainingCorrectionInput(corrected_intent=row.get("corrected_intent"),
+                                           anonymized_text=row.get("training_text"), approved=True)
+        except ValueError:
+            continue
+        key = unicodedata.normalize("NFKC", item.anonymized_text).casefold()
+        key = " ".join("".join(" " if unicodedata.category(c)[0] in "PS" else c for c in key).split())
+        if not key:
+            continue
+        groups.setdefault(key, []).append({"id": str(row["_id"]), "text": item.anonymized_text,
+                                          "intent": item.corrected_intent})
+    return [items[0] for items in groups.values() if len({item["intent"] for item in items}) == 1]
+
+
+@router.delete("/evaluations/{event_id}/training-correction")
+async def revoke_training_correction(event_id: str, client_id: str = Depends(get_client_id)):
+    if not ObjectId.is_valid(event_id):
+        raise HTTPException(400, "Invalid evaluation event id")
+    result = await db().ai_evaluation_events.update_one(
+        {"_id": ObjectId(event_id), "client_id": client_id, "event": "message_processed"},
+        {"$unset": {"training_approved": "", "training_text": "", "corrected_intent": ""}},
+    )
+    if not result.matched_count:
+        raise HTTPException(404, "Evaluation event not found")
+    return {"ok": True}

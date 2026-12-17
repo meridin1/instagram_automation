@@ -225,3 +225,15 @@ async def test_purchase_creates_draft_but_remains_human_handoff(monkeypatch):
     assert status == "human"
     assert context["order_draft"]["subtotal"] == "600.00"
     assert context["order_draft"]["payment_confirmed"] is False
+
+
+def test_approved_training_queue_deduplicates_and_rejects_conflicts():
+    from app.api.routes.ai_analytics import approved_training_rows
+    rows = [
+        {"_id": "1", "training_text": "Price please?", "corrected_intent": "product_price"},
+        {"_id": "2", "training_text": "PRICE PLEASE", "corrected_intent": "product_price"},
+        {"_id": "3", "training_text": "Which one", "corrected_intent": "product_inquiry"},
+        {"_id": "4", "training_text": "Which one?", "corrected_intent": "product_color"},
+        {"_id": "5", "training_text": "Call 9876543210", "corrected_intent": "human_handoff"},
+    ]
+    assert approved_training_rows(rows) == [{"id": "1", "text": "Price please?", "intent": "product_price"}]
