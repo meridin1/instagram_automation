@@ -22,7 +22,7 @@ COLORS = {
     "navy", "wine", "mustard", "magenta", "lavender", "teal", "olive", "rust",
 }
 SIZES = ("XXXL", "3XL", "XXL", "2XL", "XL", "XS", "S", "M", "L")
-TOKEN_RE = re.compile(r"₹\s*[\d,]+|\b(?:rs\.?|inr)\s*[\d,]+|[A-Za-z0-9]+(?:[-'][A-Za-z0-9]+)*|\d+(?:\.\d+)?")
+TOKEN_RE = re.compile(r"₹\s*[\d,]+|\b(?:rs\.?|inr)\s*[\d,]+|[A-Za-z0-9\u0d00-\u0d7f]+(?:[-'][A-Za-z0-9\u0d00-\u0d7f]+)*|\d+(?:\.\d+)?")
 
 
 def tokenize(text: str):
@@ -113,7 +113,7 @@ def _ml_entities(text: str, entities: list[dict]):
     def flush():
         nonlocal current_type, current_start, current_end, current_tokens, current_conf
         if current_type:
-            value = " ".join(current_tokens)
+            value = text[current_start:current_end]
             _add(entities, current_type, value, "ml", sum(current_conf) / len(current_conf), current_start, current_end)
         current_type = None
         current_start = None
