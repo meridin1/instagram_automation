@@ -361,6 +361,23 @@ def _rule_intent(text: str) -> str:
     specific = _specific_intent(t)
     if specific != "unknown":
         return specific
+    # Intent-specific phrases should not be swallowed by generic words such as
+    # "want", "undo", "price" or "size". Keep the rules bounded and require
+    # the actual action or question cue rather than a product name alone.
+    if re.fullmatch(r"(?:(?:a (?:very )?)?good (?:morning|afternoon|evening)(?: to you)?|(?:morning|evening) to you|greetings(?: to (?:you|everyone|the team))?|salaam(?: aleikum)?|(?:hi+|hai+|hello+|helo|hey+|heya|hlo)(?: (?:there|everyone|folks|team|dear|chechi+|chetta+))?|namaskaar?am|നമസ്കാരം|ഹായ്(?: എല്ലാവർക്കും)?|ഹലോ(?: എല്ലാവർക്കും)?|സുപ്രഭാതം|നല്ലൊരു പ്രഭാതം|സായാഹ്ന വന്ദനം)[.!?\s😊🙂]*", t):
+        return "greeting"
+    if re.search(r"\b(?:return|refund)\s+(?:window|period|eligibility|time limit)\b|\b(?:how long|until when)\b[^.!?]{0,45}\b(?:return|send back)\b|\bthirichu?\s+(?:kodukkan|tharaan)\w*[^.!?]{0,35}\b(?:rules|time|limit|niyam\w*)\b|തിരികെ\s+നൽകാനുള്ള\s+(?:കാലാവധി|നിബന്ധന)|തിരിച്ചു\s+നൽകാനുള്ള\s+വ്യവസ്ഥ", t):
+        return "return_policy_query"
+    if re.search(r"\b(?:story|reel|clip|video)(?:il)?\b[^.!?]{0,70}\b(?:what (?:is it|item)|which (?:listing|catalogue|product|item)|item name|peru entha|identify)\b|\bwhich\b[^.!?]{0,60}\b(?:listing|product|item)\b[^.!?]{0,70}\b(?:story|reel|clip|video)\b|(?:സ്റ്റോറിയിൽ|റീലിൽ|വീഡിയോയിൽ)[^.!?]{0,70}(?:ഏത് ഉൽപ്പന്ന|പേര് എന്ത്|ഏത് മോഡൽ)", t):
+        return "media_product_identification"
+    if re.search(r"\b(?:considering buying|interested in (?:that|this|buying)|keen on (?:buying|taking)|thinking of buying|vangan interest|vaangan thalparyam)\b|വാങ്ങാൻ\s+താൽപ്പര്യമുണ്ട്|എടുക്കാൻ\s+താൽപര്യമുണ്ട്", t) and not re.search(r"\b(?:not interested|no interest|don't want)\b", t):
+        return "purchase_interest"
+    if re.search(r"\b(?:collection|range|product line)\b|ശേഖര|കളക്ഷൻ", t) and re.search(r"\b(?:know more|discuss|more information|more details|vivaram|kurich|sambandhich\w*)\b|സംബന്ധിച്ച വിവര|നെക്കുറിച്ച് അറിയ", t) and not re.search(r"\b(?:price|size|color|colour|delivery|stock|discount)\b", t):
+        return "product_inquiry"
+    if re.search(r"\b(?:browse|find something suitable|help me find|help me choose|show (?:me )?(?:some|your) options|options kanich\w*|collection onnu nokk\w*)\b|കണ്ടെത്താമോ|തിരഞ്ഞെടുക്കാൻ സഹായ|മോഡലുകൾ ഒന്ന് നോക്കണം", t):
+        return "product_search"
+    if re.search(r"\b(?:sold out|restock(?:ed)?|still got|still available|left in stock|kayyil baaki|kayyil indo\w*)\b|സ്റ്റോക്ക് കഴിഞ്ഞോ|ബാക്കിയുണ്ടോ", t):
+        return "product_availability"
     # Follow-up pagination is treated as a catalogue continuation request.
     if any(x in t for x in ["show more", "more products", "more designs", "see more", "next page", "vere items", "kurach koodi", "more options"]):
         return "product_search"

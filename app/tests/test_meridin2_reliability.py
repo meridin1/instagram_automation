@@ -237,3 +237,18 @@ def test_approved_training_queue_deduplicates_and_rejects_conflicts():
         {"_id": "5", "training_text": "Call 9876543210", "corrected_intent": "human_handoff"},
     ]
     assert approved_training_rows(rows) == [{"id": "1", "text": "Price please?", "intent": "product_price"}]
+
+
+@pytest.mark.parametrize(("text", "label"), [
+    ("Greetings to you!", "greeting"),
+    ("Hey chechi, jeans undo?", "product_availability"),
+    ("Can we discuss your summer collection?", "product_inquiry"),
+    ("How long is the return period for this blouse?", "return_policy_query"),
+    ("I'm considering buying this outfit, not sure yet", "purchase_interest"),
+    ("Could I browse your linen collection?", "product_search"),
+    ("Is the new shirt sold out already?", "product_availability"),
+    ("Which product was shown in your clip?", "media_product_identification"),
+])
+def test_specific_question_cues_do_not_get_swallowed_by_generic_rules(text, label):
+    from app.services.intent import detect
+    assert detect(text).intent == label
