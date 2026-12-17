@@ -43,10 +43,29 @@ def remember_turn(context, intent, product_id, status):
     context["product_preferences"] = previous
     if status == "human":
         context["pending_action"] = "human_review"
-    elif intent.clarification_required:
-        context["pending_action"] = "clarify"
     elif context.get("presented_product_ids"):
         context["pending_action"] = "select_product"
+    elif intent.clarification_required:
+        context["pending_action"] = "clarify"
     else:
         context.pop("pending_action", None)
     return context
+
+
+def short_product_followup(text, product_id):
+    """Resolve only explicit variant shorthand against an already selected item."""
+    if not product_id:
+        return None
+    from app.services.intent import IntentResult, _extract_entities, normalize
+    value = normalize(text).strip(" .!?")
+    if re.fullmatch(r"(?:size\s+)?(?:[2-5]xl|xxxl|xxl|xl|xs|s|m|l)", value):
+        size = value.split()[-1].upper()
+        return IntentResult("product_size", .99, "rules", {"SIZE": size})
+    if re.fullmatch(r"(?:size|waist)\s+(?:2[468]|3[02468]|4[02468]|50)", value):
+        return IntentResult("product_size", .99, "rules", {"SIZE": value.split()[-1]})
+    # A bare colour is an explicit variant request, not consent to order.
+    entities = _extract_entities(value)
+    color = entities.get("COLOR")
+    if color and (value == color or re.fullmatch(r"(?:color|colour)\s+" + re.escape(color), value)):
+        return IntentResult("product_color", .99, "rules", {"COLOR": color})
+    return None
