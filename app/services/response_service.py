@@ -62,8 +62,8 @@ def _display_price(product: dict, language: str, entities: dict | None = None) -
 def _product_list(results: list[dict], heading: str, language: str, entities: dict | None = None) -> str:
     entities = entities or {}
     lines = [heading]
-    for product in results:
-        line = f"• {product.get('name', '')} — {_display_price(product, language, entities)}"
+    for index, product in enumerate(results, 1):
+        line = f"{index}. {product.get('name', '')} — {_display_price(product, language, entities)}"
         if not in_stock_for_size(product, entities.get("SIZE", ""), entities.get("COLOR", "")):
             line += f" ({reply_text(language, 'out_of_stock_label')})"
         lines.append(line)
@@ -101,7 +101,7 @@ async def execute_tool(client_id: str, tool: str, args: dict):
     return None
 
 
-async def build_response(
+async def _build_single_response(
     client_id: str,
     intent: IntentResult,
     product: dict | None,
@@ -127,6 +127,12 @@ async def build_response(
         return reply_text(language, key, **values)
 
     def product_list(items: list[dict], heading: str | None = None, entities: dict | None = None) -> str:
+        ids = [str(item["_id"]) for item in items if item.get("_id")]
+        if len(ids) == len(items) and len(ids) > 1:
+            context["presented_product_ids"] = ids
+            context["product_id"] = None
+        else:
+            context.pop("presented_product_ids", None)
         return _product_list(items, heading or tr("matching_products"), language, entities)
 
     def visual_target(items: list[dict]):
@@ -565,3 +571,49 @@ async def build_response(
     if automation.get("human_handoff_on_unknown", True):
         return handoff_notice(language, "I'm not fully sure about that. I'll connect you with our team so you get the correct answer.")
     return tr("unknown"), "automated"
+
+
+async def build_response(client_id, intent, product, original_text="", *, visual_candidates=None,
+                         visual_filtered_candidates=None, has_image=False, context=None):
+    """Answer explicit read-only secondary questions when a product is resolved.
+    Never execute secondary purchases, cancellations, or other side effects.
+    """
+    from dataclasses import replace
+    context = {} if context is None else context
+    reply, status = await _build_single_response(
+        client_id, intent, product, original_text,
+        visual_candidates=visual_candidates, visual_filtered_candidates=visual_filtered_candidates,
+        has_image=has_image, context=context,
+    )
+    if status != "automated" or intent.clarification_required or has_image or original_text.startswith("[instagram_attachment:"):
+        return reply, status
+    read_only = {"product_price", "product_availability", "product_size", "product_color", "product_link",
+                 "delivery_query", "delivery_time_query", "payment_query"}
+    if intent.intent not in read_only:
+        return reply, status
+    # The primary response may have resolved a new catalogue item. Never use the
+    # previous product if the current result is a list or an unrelated selection.
+    target_id = context.get("product_id")
+    if context.get("presented_product_ids") and not target_id:
+        return reply, status
+    if target_id and (not product or str(product.get("_id", "")) != str(target_id)):
+        from app.services.product_service import get_product
+        product = await get_product(client_id, target_id)
+    answers = [reply] if reply else []
+    for secondary in list(dict.fromkeys(intent.secondary_intents))[:3]:
+        if secondary == intent.intent or secondary not in read_only:
+            continue
+        if secondary.startswith("product_") and not product:
+            continue
+        # Availability without a size already supplies a verified price.
+        if secondary == "product_price" and intent.intent == "product_availability" and not intent.entities.get("SIZE"):
+            continue
+        secondary_reply, secondary_status = await _build_single_response(
+            client_id, replace(intent, intent=secondary, secondary_intents=[]),
+            product, original_text, context=dict(context),
+        )
+        if secondary_status == "human":
+            return "\n".join(answers + ([secondary_reply] if secondary_reply else [])), "human"
+        if secondary_reply and secondary_reply not in answers:
+            answers.append(secondary_reply)
+    return "\n".join(answers), status

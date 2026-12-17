@@ -21,3 +21,33 @@ def test_grounded_response_rejects_invented_numbers_and_urls():
     assert not grounded_tokens_valid("₹799", facts)
     assert not grounded_tokens_valid("https://evil.example/item", facts)
     assert not grounded_tokens_valid("Delivery in 1 day", facts)
+
+
+from app.services.context_manager import product_choice
+from app.services.intent import detect
+
+def test_numbered_selection_uses_current_list_only():
+    assert product_choice("2nd one", ["a", "b", "c"]) == (True, "b")
+    assert product_choice("option 5", ["a", "b"]) == (True, None)
+    assert product_choice("size 32", ["a", "b"]) == (False, None)
+    assert product_choice("2nd one", []) == (False, None)
+
+def test_explicit_compound_intent_detects_read_only_questions():
+    result = detect("Is this kurti available? What is the price? Do you deliver to Kannur?")
+    intents = {result.intent, *result.secondary_intents}
+    assert {"product_price", "delivery_query"} <= intents
+
+@pytest.mark.asyncio
+async def test_read_only_secondary_reply_without_transaction(monkeypatch):
+    from app.services import response_service as service
+    from app.services.intent import IntentResult
+    calls = []
+    async def fake(client_id, intent, product, text, **kwargs):
+        calls.append(intent.intent)
+        return intent.intent, "automated"
+    monkeypatch.setattr(service, "_build_single_response", fake)
+    intent = IntentResult("product_size", .99, "rules", {}, secondary_intents=["product_price", "delivery_query", "cancel_order"])
+    reply, status = await service.build_response("shop", intent, {"_id": "a"}, "size, price and delivery?")
+    assert calls == ["product_size", "product_price", "delivery_query"]
+    assert status == "automated"
+    assert reply == "product_size\nproduct_price\ndelivery_query"

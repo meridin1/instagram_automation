@@ -170,6 +170,7 @@ async def _process_inbound_unlocked(
     if source_type == "instagram_media" and source_product is None:
         context.pop("product_id", None)
         context.pop("last_products", None)
+        context.pop("presented_product_ids", None)
         context.pop("last_search_query", None)
         context.pop("last_search_entities", None)
         context.pop("last_search_offset", None)
@@ -177,12 +178,19 @@ async def _process_inbound_unlocked(
     # Reuse the last product selected in this conversation so short follow-ups
     # like "Price?", "image ayakuo", and "ithinte size?" do not require the
     # customer to repeat the product name in every message.
+    from app.services.context_manager import product_choice
     last_products = context.get("last_products") or []
+    presented = context.get("presented_product_ids") or []
+    # Explicit new source takes priority over old list choices.
+    choosing, selected = product_choice(text, presented) if not (product_id or source_product or image_url) else (False, None)
+    if choosing:
+        context["product_id"] = selected
+        context.pop("presented_product_ids", None)
     context_product_id = (
         product_id
         or (str(source_product["_id"]) if source_product else None)
         or context.get("product_id")
-        or (str(last_products[0]) if last_products else None)
+        or (str(last_products[0]) if len(last_products) == 1 and not choosing and not presented else None)
     )
     product = await get_product(client_id, context_product_id)
 
@@ -226,6 +234,12 @@ async def _process_inbound_unlocked(
     else:
         intent = await interpretation
         visual_vector = None
+    if choosing:
+        from app.services.intent import IntentResult
+        if product and product.get("active") is not False:
+            intent = IntentResult("product_availability", 0.99, "rules", {})
+        else:
+            intent = IntentResult("unknown", 0.0, "rules", {}, clarification_required=True)
     inference_latency_ms = int((time.monotonic() - inference_started) * 1000)
 
     visual_candidates = []
@@ -281,7 +295,9 @@ async def _process_inbound_unlocked(
     )
     # build_response may resolve a product through catalogue search. Reload it
     # from the conversation context so a requested photo can be sent after text.
-    context_product_id = context.get("product_id") or context_product_id
+    context_product_id = context.get("product_id", context_product_id)
+    if context.get("presented_product_ids") and not context_product_id:
+        product = None
     if context_product_id and (not product or str(product.get("_id")) != str(context_product_id)):
         product = await get_product(client_id, context_product_id)
     response_latency_ms = int((time.monotonic() - response_started) * 1000)

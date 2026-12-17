@@ -430,6 +430,14 @@ def detect(text: str, product: dict | None = None) -> IntentResult:
             secondary.append("greeting")
         if rule == "product_availability" and _PRICE_QUERY.search(normalized):
             secondary.append("product_price")
+        # Only explicit clauses are considered. No secondary transactional action is inferred.
+        for clause in re.split(r"[,;?]+|\b(?:and|also|pinne|koodathe)\b|കൂടാതെ", normalized):
+            clause = clause.strip()
+            if not clause:
+                continue
+            candidate = _rule_intent(clause)
+            if candidate != rule and candidate in {"product_price", "product_size", "product_color", "delivery_query", "delivery_time_query", "payment_query", "product_link"} and candidate not in secondary:
+                secondary.append(candidate)
         return IntentResult(
             intent=rule,
             confidence=0.99,
