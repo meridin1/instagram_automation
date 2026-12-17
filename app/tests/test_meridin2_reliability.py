@@ -89,3 +89,30 @@ async def test_unimplemented_transactions_are_handed_to_staff(monkeypatch, kind)
     monkeypatch.setattr(service, "automation_settings", AsyncMock(return_value={}))
     _, status = await service.build_response("shop", IntentResult(kind, .99, "rules", {}), None, "request")
     assert status == "human"
+
+
+def test_visual_match_near_threshold_runner_up_is_ambiguous():
+    candidates = [{"visual_similarity": .725}, {"visual_similarity": .719}]
+    assert confident_visual_target(candidates, .72, .035) is None
+
+
+@pytest.mark.asyncio
+async def test_photo_near_threshold_does_not_quote_single_product():
+    from app.services.response_service import build_response
+    from app.services.intent import IntentResult
+    from app.core.config import settings
+    threshold = settings.visual_similarity_threshold
+    epsilon = min(settings.visual_match_margin / 4, threshold / 2, (1 - threshold) / 2)
+    candidates = [
+        {"_id": "a", "name": "First design", "price": 900, "visual_similarity": threshold + epsilon},
+        {"_id": "b", "name": "Second design", "price": 1200, "visual_similarity": threshold - epsilon},
+    ]
+    context = {}
+    reply, status = await build_response(
+        "shop", IntentResult("unknown", 1.0, "rules", {}),
+        None, "[instagram_attachment:image]", visual_candidates=candidates,
+        has_image=True, context=context,
+    )
+    assert status == "automated"
+    assert not context.get("product_id")
+    assert "Which design" in reply
