@@ -52,12 +52,47 @@ jobs:
           import csv
           from pathlib import Path
           from collections import Counter
+          import unicodedata
+          import os
+          def normalize(text):
+              text = unicodedata.normalize('NFKC', text).lower()
+              return ' '.join(''.join(' ' if unicodedata.category(c)[0] in 'PS' else c for c in text).split())
+          datasets = {}
           for name in ("intents.csv", "test_intents.csv", "boutique_routing_eval.csv"):
               with (Path("app/ml/data") / name).open(encoding="utf-8", newline="") as f:
                   rows = [r for r in csv.DictReader(f) if r["text"].strip() and r["intent"].strip()]
               print(name, "rows:", len(rows), "unique texts:", len({r["text"].strip().casefold() for r in rows}))
               print(Counter(r["intent"] for r in rows))
+              datasets[name] = [normalize(r["text"]) for r in rows]
+          if os.environ.get("GITHUB_REF_NAME") == "feature/meridin-2.0-intelligence":
+              train = datasets["intents.csv"]
+              assert len(train) == 5000, "Expected exactly 5000 training examples"
+              assert len(set(train)) == len(train), "Duplicate training messages"
+              for name in ("test_intents.csv", "boutique_routing_eval.csv"):
+                  assert not set(train).intersection(datasets[name]), f"Training/evaluation overlap: {name}"
           PY
       - name: Evaluate current committed ML model
         if: always()
         run: python -m app.ml.evaluate_intent
+
+      - name: Train candidate on expanded dataset
+        if: github.ref_name == 'feature/meridin-2.0-intelligence'
+        run: python -m app.ml.train_intent
+      - name: Evaluate candidate model
+        if: github.ref_name == 'feature/meridin-2.0-intelligence'
+        run: python -m app.ml.evaluate_intent
+      - name: Run regression tests with candidate model
+        if: github.ref_name == 'feature/meridin-2.0-intelligence'
+        env:
+          APP_ENV: test
+          MONGODB_TEST_URI: mongodb://localhost:27017
+          JWT_SECRET: test-only-jwt-secret-not-for-production
+          TOKEN_ENCRYPTION_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+        run: python -m pytest -q
+      - name: Upload candidate model (not deployed)
+        if: github.ref_name == 'feature/meridin-2.0-intelligence'
+        uses: actions/upload-artifact@v4
+        with:
+          name: meridin-2-intent-candidate
+          path: app/ml/models/intent_classifier.joblib
+          if-no-files-found: error
