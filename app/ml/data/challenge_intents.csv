@@ -1,0 +1,2001 @@
+text,intent
+"formal pants inu enthu amount varum",product_price
+"embroidered kurta ഇനി വാങ്ങാൻ ലഭിക്കുമോ",product_availability
+"tunic il mustard shade kittan chance undo",product_color
+"Need to know if the linen trousers runs in 32",product_size
+"Onam ചടങ്ങിന് പറ്റിയ embroidered kurta കണ്ടെത്താമോ",product_search
+"linen trousers നോട് സാമ്യമുള്ള മറ്റേതെങ്കിലും മോഡൽ കാണിക്കൂ",product_alternatives
+"kaftan ഓൺലൈനിൽ വാങ്ങുന്ന പേജിന്റെ വിലാസം വേണം",product_link
+"Does your sleeveless top use jacquard cloth?",product_details
+"Can we discuss your linen trousers range?",product_inquiry
+"oversized tee യുടെ jacquard മോഡലും സാധാരണ മോഡലും തമ്മിൽ വ്യത്യാസമെന്ത്",product_comparison
+"I saw a formal pants in your video; identify that listing please",media_product_identification
+"Would the courier cover Tirur for a kids kurta?",delivery_query
+"Kuthuparamba വരെ സാധനം എത്തുന്ന സമയമെത്ര",delivery_time_query
+"Kalpetta ഭാഗത്ത് നിങ്ങളുടെ കടയുടെ വിലാസം എന്ത്",location_query
+"Please look up the progress of reference MD-8114",order_status
+"Stop order reference MD-8123 before dispatch please",cancel_order
+"The seam on the formal pants came apart immediately",complaint
+"Shipment MD-8136 is stuck and overdue",delivery_issue
+"kids kurta nte amount kurachu tharumo",discount_inquiry
+"Is UPI QR a supported way to settle the bill?",payment_query
+"wide leg jeans തിരിച്ചു നൽകാനുള്ള വ്യവസ്ഥകൾ എന്താണ്",return_policy_query
+"Under what conditions may I swap my knitted cardigan for XS?",exchange_policy_query
+"Could a staff member take over this chat about printed saree?",human_handoff
+"chikan kurta 40 order edukkanam",order_request
+"polo shirt വാങ്ങാൻ താൽപ്പര്യമുണ്ട്, ഇതുവരെ ഉറപ്പിച്ചിട്ടില്ല",purchase_interest
+"Please start a return for my jeggings",return_request
+"Please swap the cargo shorts I bought for size 40",exchange_request
+"At what hour does the Ramanattukara branch open?",business_hours_query
+"Are you a clothing boutique or a wholesaler?",store_intro
+"നല്ലൊരു പ്രഭാതം",greeting
+"That helped, much obliged",thanks
+"Signing off now",goodbye
+"Can you teach me algebra?",unknown
+"Could you quote the amount for your cargo shorts?",product_price
+"Are there any tunic left for sale?",product_availability
+"cotton pants il mustard shade kittan chance undo",product_color
+"cotton pants 44 അളവിൽ വാങ്ങാൻ കഴിയുമോ",product_size
+"Find something suitable from your crop top selection for engagement",product_search
+"Could you show a different take on that denim skirt?",product_alternatives
+"Where can I click to shop the rain jacket online?",product_link
+"crop top യുടെ തുണി khadi ആണോ എന്ന് അറിയണം",product_details
+"maxi skirt collection sambandhichu kurachu vivaram venam",product_inquiry
+"Help me compare the jacquard and standard versions of straight cut kurti",product_comparison
+"I saw a polo shirt in your video; identify that listing please",media_product_identification
+"Would the courier cover Varkala for a long sleeve shirt?",delivery_query
+"Periya vare parcel ethunna divasam ariyanam",delivery_time_query
+"Neyyattinkara side il ningade shop address etha",location_query
+"Has reference MD-8109 left your warehouse yet?",order_status
+"MD-8121 booking venda niruthane",cancel_order
+"There is a defect in the formal pants you delivered",complaint
+"Tracking for MD-8116 says delivered but nothing came",delivery_issue
+"Any promotional code for the linen trousers?",discount_inquiry
+"bank deposit വഴി തുക അടയ്ക്കാൻ സാധിക്കുമോ",payment_query
+"crop top തിരിച്ചു നൽകാനുള്ള വ്യവസ്ഥകൾ എന്താണ്",return_policy_query
+"Under what conditions may I swap my maxi skirt for 32?",exchange_policy_query
+"I'd prefer to discuss the floral dress with an actual employee",human_handoff
+"embroidered kurta 44 order edukkanam",order_request
+"I'm considering buying the organza saree, not ready to confirm",purchase_interest
+"I want to send back the rain jacket I received",return_request
+"I need to exchange my chikan kurta for 42",exchange_request
+"Will your outlet near Feroke be open at 6 pm?",business_hours_query
+"What is your store about?",store_intro
+"Salaam aleikum",greeting
+"സഹായിച്ചതിന് ഒരുപാട് നന്ദിയുണ്ട്",thanks
+"ഇനി പിന്നീട് സംസാരിക്കാം",goodbye
+"What are tomorrow's train timings?",unknown
+"knitted cardigan inu enthu amount varum",product_price
+"Are there any linen trousers left for sale?",product_availability
+"Could I choose a shade like olive for the maternity dress?",product_color
+"chikan kurta inte 30 measurement stock undo",product_size
+"Onam nu idaan cargo shorts options kanichu tharane",product_search
+"Could you show a different take on that formal pants?",product_alternatives
+"formal pants online edukkaan ulla url tharane",product_link
+"linen trousers യുടെ തുണി poplin ആണോ എന്ന് അറിയണം",product_details
+"Can we discuss your floral dress range?",product_inquiry
+"straight cut kurti യുടെ jute മോഡലും സാധാരണ മോഡലും തമ്മിൽ വ്യത്യാസമെന്ത്",product_comparison
+"Which catalogue listing matches the anarkali shown in your story?",media_product_identification
+"Would the courier cover Uppala for a anarkali?",delivery_query
+"Estimated arrival duration for Koyilandy pls",delivery_time_query
+"Ramanattukara side il ningade shop address etha",location_query
+"Has reference MD-8106 left your warehouse yet?",order_status
+"MD-8101 എന്ന ഓർഡർ അയയ്ക്കുന്നതിന് മുമ്പ് റദ്ദാക്കൂ",cancel_order
+"There is a defect in the crop top you delivered",complaint
+"Shipment MD-8101 is stuck and overdue",delivery_issue
+"kaftan nte amount kurachu tharumo",discount_inquiry
+"BHIM use cheythu amount adakkan kazhiyuo",payment_query
+"polo shirt തിരിച്ചു നൽകാനുള്ള വ്യവസ്ഥകൾ എന്താണ്",return_policy_query
+"maxi skirt 42 സൈസിലേക്ക് മാറ്റാനുള്ള വ്യവസ്ഥകൾ പറയാമോ",exchange_policy_query
+"silk blouse കാര്യം കടയിലെ ഒരാളോട് നേരിട്ട് സംസാരിക്കണം",human_handoff
+"kids kurta 38 സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"cotton dupatta വാങ്ങാൻ താൽപ്പര്യമുണ്ട്, ഇതുവരെ ഉറപ്പിച്ചിട്ടില്ല",purchase_interest
+"കിട്ടിയ formal pants തിരിച്ചു നൽകണം",return_request
+"vangiya polo shirt 36 size aakki maatti tharanam",exchange_request
+"Muvattupuzha ലെ കട എത്ര മണി വരെ തുറക്കും",business_hours_query
+"ningalude shop enthinaanu",store_intro
+"A very good morning",greeting
+"nanni und ketto",thanks
+"ഇവിടെ നിർത്തുന്നു ബൈ",goodbye
+"exam result eppo varum",unknown
+"organza saree വാങ്ങാൻ എത്ര പണം നൽകണം",product_price
+"Are there any polo shirt left for sale?",product_availability
+"cargo shorts wine നിറത്തിൽ തിരഞ്ഞെടുക്കാൻ പറ്റുമോ",product_color
+"Would oversized tee be sold in a 30 fitting?",product_size
+"I need to browse maxi skirt costing at most 649",product_search
+"wide leg jeans pole ulla mattoru style kanatte",product_alternatives
+"Drop the checkout page for formal pants please",product_link
+"tunic thuni jute aanennu urappaano",product_details
+"Can we discuss your tunic range?",product_inquiry
+"Help me compare the twill and standard versions of wide leg jeans",product_comparison
+"I saw a kids kurta in your video; identify that listing please",media_product_identification
+"Would the courier cover Varkala for a anarkali?",delivery_query
+"Mattannur വരെ സാധനം എത്തുന്ന സമയമെത്ര",delivery_time_query
+"Changanassery ഭാഗത്ത് നിങ്ങളുടെ കടയുടെ വിലാസം എന്ത്",location_query
+"Please look up the progress of reference MD-8104",order_status
+"MD-8140 booking venda niruthane",cancel_order
+"cotton dupatta vangiyappol stitching mosham aayirunnu",complaint
+"MD-8113 എത്തിച്ചെന്ന് കാണിക്കുന്നു എന്നാൽ കിട്ടിയില്ല",delivery_issue
+"Could you take anything off the marked price of linen trousers?",discount_inquiry
+"Is international card a supported way to settle the bill?",payment_query
+"maxi skirt തിരിച്ചു നൽകാനുള്ള വ്യവസ്ഥകൾ എന്താണ്",return_policy_query
+"cotton dupatta vere 28 size aakki maattan rules entha",exchange_policy_query
+"jeggings കാര്യം കടയിലെ ഒരാളോട് നേരിട്ട് സംസാരിക്കണം",human_handoff
+"Please book one wide leg jeans in 30 for me",order_request
+"printed saree vangan interest undu but confirm aayittilla",purchase_interest
+"കിട്ടിയ linen trousers തിരിച്ചു നൽകണം",return_request
+"vangiya knitted cardigan 36 size aakki maatti tharanam",exchange_request
+"At what hour does the Uppala branch open?",business_hours_query
+"Is this an apparel business?",store_intro
+"Morning to you!",greeting
+"Really grateful for the reply",thanks
+"Have a lovely evening",goodbye
+"Who directed that film?",unknown
+"cotton pants inu enthu amount varum",product_price
+"Still selling the maternity dress or all gone?",product_availability
+"maternity dress rust നിറത്തിൽ തിരഞ്ഞെടുക്കാൻ പറ്റുമോ",product_color
+"wide leg jeans inte 28 measurement stock undo",product_size
+"vacation nu idaan embroidered kurta options kanichu tharane",product_search
+"Got another style that resembles the maternity dress?",product_alternatives
+"cotton pants ഓൺലൈനിൽ വാങ്ങുന്ന പേജിന്റെ വിലാസം വേണം",product_link
+"printed saree യുടെ തുണി twill ആണോ എന്ന് അറിയണം",product_details
+"I'd like to know more regarding that jeggings range",product_inquiry
+"Which cotton pants variant is better than the tencel version?",product_comparison
+"Storyil itta floral dress item nte peru entha",media_product_identification
+"Attingal വരെ സാധനം അയച്ചു തരാൻ പറ്റുമോ",delivery_query
+"Pala വരെ സാധനം എത്തുന്ന സമയമെത്ര",delivery_time_query
+"Periya side il ningade shop address etha",location_query
+"MD-8142 order evide vare aayi",order_status
+"I'd like to withdraw order MD-8118",cancel_order
+"There is a defect in the linen trousers you delivered",complaint
+"MD-8132 parcel kittathe delivery complete ennu vannu",delivery_issue
+"Could you take anything off the marked price of maxi skirt?",discount_inquiry
+"Is cash on delivery a supported way to settle the bill?",payment_query
+"formal pants thirichu kodukkanulla rules entha",return_policy_query
+"jeggings 28 സൈസിലേക്ക് മാറ്റാനുള്ള വ്യവസ്ഥകൾ പറയാമോ",exchange_policy_query
+"linen trousers കാര്യം കടയിലെ ഒരാളോട് നേരിട്ട് സംസാരിക്കണം",human_handoff
+"maxi skirt 42 സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"cotton pants vangan interest undu but confirm aayittilla",purchase_interest
+"I want to send back the straight cut kurti I received",return_request
+"I need to exchange my polo shirt for 36",exchange_request
+"Varkala ലെ കട എത്ര മണി വരെ തുറക്കും",business_hours_query
+"What kind of business is this?",store_intro
+"ഹലോ എല്ലാവർക്കും",greeting
+"Very helpful, thank you",thanks
+"Until next time",goodbye
+"Translate this Hindi poem",unknown
+"price tag of the silk blouse pls",product_price
+"polo shirt ippol kayyil indavo",product_availability
+"sleeveless top lavender നിറത്തിൽ തിരഞ്ഞെടുക്കാൻ പറ്റുമോ",product_color
+"Need to know if the silk blouse runs in 38",product_size
+"Find something suitable from your cotton dupatta selection for family function",product_search
+"Got another style that resembles the knitted cardigan?",product_alternatives
+"Where can I click to shop the party gown online?",product_link
+"Does your silk blouse use jute cloth?",product_details
+"Can we discuss your straight cut kurti range?",product_inquiry
+"Help me compare the poplin and standard versions of maxi skirt",product_comparison
+"I saw a anarkali in your video; identify that listing please",media_product_identification
+"Would the courier cover Chandragiri for a tunic?",delivery_query
+"Koyilandy vare parcel ethunna divasam ariyanam",delivery_time_query
+"Karunagappally ഭാഗത്ത് നിങ്ങളുടെ കടയുടെ വിലാസം എന്ത്",location_query
+"Please look up the progress of reference MD-8108",order_status
+"Stop order reference MD-8130 before dispatch please",cancel_order
+"The seam on the sleeveless top came apart immediately",complaint
+"Tracking for MD-8114 says delivered but nothing came",delivery_issue
+"Could you take anything off the marked price of cotton pants?",discount_inquiry
+"Would payment through bank deposit be possible at your shop?",payment_query
+"polo shirt thirichu kodukkanulla rules entha",return_policy_query
+"Is there an exchange window for the printed saree?",exchange_policy_query
+"Could a staff member take over this chat about kids kurta?",human_handoff
+"Please book one linen trousers in 34 for me",order_request
+"I'm considering buying the maternity dress, not ready to confirm",purchase_interest
+"kittiya cargo shorts return cheyyanam",return_request
+"vangiya tunic 30 size aakki maatti tharanam",exchange_request
+"Will your outlet near Aluva be open at 6 pm?",business_hours_query
+"ningal enthu business aanu cheyyunnathu",store_intro
+"Greetings to the team",greeting
+"വിവരം തന്നതിന് നന്ദി",thanks
+"pinne nokkam bye",goodbye
+"phone battery engane maattam",unknown
+"silk blouse വാങ്ങാൻ എത്ര പണം നൽകണം",product_price
+"floral dress ippol kayyil indavo",product_availability
+"Could I choose a shade like magenta for the maxi skirt?",product_color
+"Would polo shirt be sold in a 30 fitting?",product_size
+"I need to browse chikan kurta costing at most 549",product_search
+"Could you show a different take on that maxi skirt?",product_alternatives
+"Drop the checkout page for chikan kurta please",product_link
+"silk blouse യുടെ തുണി jute ആണോ എന്ന് അറിയണം",product_details
+"jeggings collection sambandhichu kurachu vivaram venam",product_inquiry
+"Which school trousers variant is better than the twill version?",product_comparison
+"I saw a crop top in your video; identify that listing please",media_product_identification
+"Would the courier cover Feroke for a knitted cardigan?",delivery_query
+"Sulthan Bathery vare parcel ethunna divasam ariyanam",delivery_time_query
+"Taliparamba side il ningade shop address etha",location_query
+"MD-8118 order evide vare aayi",order_status
+"MD-8119 എന്ന ഓർഡർ അയയ്ക്കുന്നതിന് മുമ്പ് റദ്ദാക്കൂ",cancel_order
+"കിട്ടിയ school trousers യുടെ തുന്നൽ പൊളിഞ്ഞു പോയി",complaint
+"MD-8116 എത്തിച്ചെന്ന് കാണിക്കുന്നു എന്നാൽ കിട്ടിയില്ല",delivery_issue
+"school trousers nte amount kurachu tharumo",discount_inquiry
+"Would payment through UPI QR be possible at your shop?",payment_query
+"embroidered kurta thirichu kodukkanulla rules entha",return_policy_query
+"anarkali vere 30 size aakki maattan rules entha",exchange_policy_query
+"Could a staff member take over this chat about linen trousers?",human_handoff
+"floral dress XS സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"I'm considering buying the rain jacket, not ready to confirm",purchase_interest
+"I want to send back the formal pants I received",return_request
+"vangiya printed saree 42 size aakki maatti tharanam",exchange_request
+"Mukkam shop ethra manikku close aavum",business_hours_query
+"Tell me what your business does",store_intro
+"Hai chettaa",greeting
+"Thanks for being patient",thanks
+"See you another time",goodbye
+"Tell me the capital of Peru",unknown
+"price tag of the rain jacket pls",product_price
+"Are there any oversized tee left for sale?",product_availability
+"silk blouse mint നിറത്തിൽ തിരഞ്ഞെടുക്കാൻ പറ്റുമോ",product_color
+"printed saree 40 അളവിൽ വാങ്ങാൻ കഴിയുമോ",product_size
+"Find something suitable from your maxi skirt selection for vacation",product_search
+"Got another style that resembles the cotton pants?",product_alternatives
+"Where can I click to shop the anarkali online?",product_link
+"Does your denim skirt use jute cloth?",product_details
+"Can we discuss your jeggings range?",product_inquiry
+"Help me compare the tencel and standard versions of anarkali",product_comparison
+"Storyil itta cotton dupatta item nte peru entha",media_product_identification
+"Would the courier cover Uppala for a knitted cardigan?",delivery_query
+"Bekal വരെ സാധനം എത്തുന്ന സമയമെത്ര",delivery_time_query
+"Which street is your outlet on near Sulthan Bathery?",location_query
+"MD-8139 order evide vare aayi",order_status
+"MD-8117 എന്ന ഓർഡർ അയയ്ക്കുന്നതിന് മുമ്പ് റദ്ദാക്കൂ",cancel_order
+"linen trousers vangiyappol stitching mosham aayirunnu",complaint
+"MD-8112 parcel kittathe delivery complete ennu vannu",delivery_issue
+"Any promotional code for the tunic?",discount_inquiry
+"bank deposit use cheythu amount adakkan kazhiyuo",payment_query
+"What are the conditions for sending a floral dress back?",return_policy_query
+"Under what conditions may I swap my chikan kurta for 28?",exchange_policy_query
+"Could a staff member take over this chat about maxi skirt?",human_handoff
+"sleeveless top 4XL സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"Interested in that jeggings, just deciding",purchase_interest
+"Please start a return for my wide leg jeans",return_request
+"Please swap the kids kurta I bought for size 42",exchange_request
+"Periya shop ethra manikku close aavum",business_hours_query
+"നിങ്ങളുടെ സ്ഥാപനം എന്താണ് ചെയ്യുന്നത്",store_intro
+"സായാഹ്ന വന്ദനം",greeting
+"Thank you for clarifying",thanks
+"I'll catch up another day",goodbye
+"ഒരു കണക്കിന്റെ ഉത്തരം വേണം",unknown
+"Could you quote the amount for your formal pants?",product_price
+"rain jacket ഇനി വാങ്ങാൻ ലഭിക്കുമോ",product_availability
+"sleeveless top il charcoal shade kittan chance undo",product_color
+"kaftan inte 30 measurement stock undo",product_size
+"I need to browse party gown costing at most 2199",product_search
+"Got another style that resembles the maxi skirt?",product_alternatives
+"formal pants ഓൺലൈനിൽ വാങ്ങുന്ന പേജിന്റെ വിലാസം വേണം",product_link
+"wide leg jeans യുടെ തുണി poplin ആണോ എന്ന് അറിയണം",product_details
+"I'd like to know more regarding that cotton dupatta range",product_inquiry
+"Which maternity dress variant is better than the muslin version?",product_comparison
+"Storyil itta rain jacket item nte peru entha",media_product_identification
+"Would the courier cover Bekal for a school trousers?",delivery_query
+"Estimated arrival duration for Taliparamba pls",delivery_time_query
+"Which street is your outlet on near Panoor?",location_query
+"MD-8113 order evide vare aayi",order_status
+"I'd like to withdraw order MD-8142",cancel_order
+"rain jacket vangiyappol stitching mosham aayirunnu",complaint
+"Tracking for MD-8102 says delivered but nothing came",delivery_issue
+"Any promotional code for the cotton pants?",discount_inquiry
+"Is BHIM a supported way to settle the bill?",payment_query
+"jeggings തിരിച്ചു നൽകാനുള്ള വ്യവസ്ഥകൾ എന്താണ്",return_policy_query
+"school trousers vere 4XL size aakki maattan rules entha",exchange_policy_query
+"maternity dress karyam oralod nerittu samsarichal mathi",human_handoff
+"Please book one straight cut kurti in 34 for me",order_request
+"Interested in that crop top, just deciding",purchase_interest
+"I want to send back the cotton pants I received",return_request
+"വാങ്ങിയ rain jacket 36 സൈസിലേക്ക് മാറ്റിത്തരണം",exchange_request
+"Koyilandy shop ethra manikku close aavum",business_hours_query
+"Hey folks",greeting
+"Appreciate your assistance",thanks
+"എന്റെ ലാപ്ടോപ്പ് എങ്ങനെ ശരിയാക്കാം",unknown
+"jeggings വാങ്ങാൻ എത്ര പണം നൽകണം",product_price
+"tunic ippol kayyil indavo",product_availability
+"printed saree charcoal നിറത്തിൽ തിരഞ്ഞെടുക്കാൻ പറ്റുമോ",product_color
+"Would kids kurta be sold in a 36 fitting?",product_size
+"Find something suitable from your sleeveless top selection for reception",product_search
+"maternity dress നോട് സാമ്യമുള്ള മറ്റേതെങ്കിലും മോഡൽ കാണിക്കൂ",product_alternatives
+"anarkali ഓൺലൈനിൽ വാങ്ങുന്ന പേജിന്റെ വിലാസം വേണം",product_link
+"organza saree യുടെ തുണി poplin ആണോ എന്ന് അറിയണം",product_details
+"cargo shorts collection sambandhichu kurachu vivaram venam",product_inquiry
+"Help me compare the khadi and standard versions of embroidered kurta",product_comparison
+"Storyil itta tunic item nte peru entha",media_product_identification
+"Would the courier cover Aluva for a anarkali?",delivery_query
+"When could a shipment reach Periya?",delivery_time_query
+"Muvattupuzha ഭാഗത്ത് നിങ്ങളുടെ കടയുടെ വിലാസം എന്ത്",location_query
+"MD-8125 എന്ന ഓർഡർ ഇപ്പോൾ ഏത് ഘട്ടത്തിലാണ്",order_status
+"MD-8132 booking venda niruthane",cancel_order
+"കിട്ടിയ linen trousers യുടെ തുന്നൽ പൊളിഞ്ഞു പോയി",complaint
+"MD-8132 എത്തിച്ചെന്ന് കാണിക്കുന്നു എന്നാൽ കിട്ടിയില്ല",delivery_issue
+"Any promotional code for the floral dress?",discount_inquiry
+"cash on delivery വഴി തുക അടയ്ക്കാൻ സാധിക്കുമോ",payment_query
+"What are the conditions for sending a straight cut kurti back?",return_policy_query
+"formal pants 42 സൈസിലേക്ക് മാറ്റാനുള്ള വ്യവസ്ഥകൾ പറയാമോ",exchange_policy_query
+"I'd prefer to discuss the chikan kurta with an actual employee",human_handoff
+"jeggings 32 സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"tunic vangan interest undu but confirm aayittilla",purchase_interest
+"I want to send back the kaftan I received",return_request
+"വാങ്ങിയ crop top 34 സൈസിലേക്ക് മാറ്റിത്തരണം",exchange_request
+"Chalakudy shop ethra manikku close aavum",business_hours_query
+"Hii chechii",greeting
+"My WiFi is not working",unknown
+"rain jacket inte cash ethra aavum",product_price
+"straight cut kurti ഇനി വാങ്ങാൻ ലഭിക്കുമോ",product_availability
+"Any shades besides rust for that kids kurta?",product_color
+"Would sleeveless top be sold in a 34 fitting?",product_size
+"Find something suitable from your tunic selection for Onam",product_search
+"Could you show a different take on that organza saree?",product_alternatives
+"Drop the checkout page for maternity dress please",product_link
+"Does your knitted cardigan use velvet cloth?",product_details
+"embroidered kurta ശേഖരത്തെ സംബന്ധിച്ച വിവരങ്ങൾ വേണം",product_inquiry
+"Which party gown variant is better than the modal version?",product_comparison
+"I saw a organza saree in your video; identify that listing please",media_product_identification
+"Would the courier cover Mukkam for a denim skirt?",delivery_query
+"Mukkam vare parcel ethunna divasam ariyanam",delivery_time_query
+"Which street is your outlet on near Taliparamba?",location_query
+"MD-8130 order evide vare aayi",order_status
+"Stop order reference MD-8101 before dispatch please",cancel_order
+"The seam on the party gown came apart immediately",complaint
+"MD-8138 എത്തിച്ചെന്ന് കാണിക്കുന്നു എന്നാൽ കിട്ടിയില്ല",delivery_issue
+"crop top യുടെ വിലയിൽ എന്തെങ്കിലും ഇളവ് നൽകുമോ",discount_inquiry
+"Would payment through NEFT be possible at your shop?",payment_query
+"How long is the return window for your jeggings?",return_policy_query
+"cotton dupatta XS സൈസിലേക്ക് മാറ്റാനുള്ള വ്യവസ്ഥകൾ പറയാമോ",exchange_policy_query
+"cotton pants karyam oralod nerittu samsarichal mathi",human_handoff
+"knitted cardigan 38 സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"printed saree വാങ്ങാൻ താൽപ്പര്യമുണ്ട്, ഇതുവരെ ഉറപ്പിച്ചിട്ടില്ല",purchase_interest
+"kittiya school trousers return cheyyanam",return_request
+"I need to exchange my kids kurta for XS",exchange_request
+"At what hour does the Sulthan Bathery branch open?",business_hours_query
+"Hello shop team",greeting
+"How do I fix a bicycle brake?",unknown
+"tunic inu enthu amount varum",product_price
+"Still selling the kaftan or all gone?",product_availability
+"Any shades besides teal for that floral dress?",product_color
+"linen trousers 32 അളവിൽ വാങ്ങാൻ കഴിയുമോ",product_size
+"engagement nu idaan rain jacket options kanichu tharane",product_search
+"cotton dupatta നോട് സാമ്യമുള്ള മറ്റേതെങ്കിലും മോഡൽ കാണിക്കൂ",product_alternatives
+"embroidered kurta ഓൺലൈനിൽ വാങ്ങുന്ന പേജിന്റെ വിലാസം വേണം",product_link
+"Does your wide leg jeans use twill cloth?",product_details
+"I'd like to know more regarding that long sleeve shirt range",product_inquiry
+"Help me compare the satin and standard versions of linen trousers",product_comparison
+"സ്റ്റോറിയിൽ ഇട്ട cargo shorts ഏത് ഉൽപ്പന്നമാണ്",media_product_identification
+"Would the courier cover Kuthuparamba for a school trousers?",delivery_query
+"Perinthalmanna vare parcel ethunna divasam ariyanam",delivery_time_query
+"Perinthalmanna side il ningade shop address etha",location_query
+"MD-8116 എന്ന ഓർഡർ ഇപ്പോൾ ഏത് ഘട്ടത്തിലാണ്",order_status
+"MD-8114 booking venda niruthane",cancel_order
+"There is a defect in the school trousers you delivered",complaint
+"Tracking for MD-8119 says delivered but nothing came",delivery_issue
+"straight cut kurti യുടെ വിലയിൽ എന്തെങ്കിലും ഇളവ് നൽകുമോ",discount_inquiry
+"Would payment through credit card be possible at your shop?",payment_query
+"How long is the return window for your maternity dress?",return_policy_query
+"printed saree vere 4XL size aakki maattan rules entha",exchange_policy_query
+"I'd prefer to discuss the formal pants with an actual employee",human_handoff
+"kaftan 42 order edukkanam",order_request
+"Interested in that maxi skirt, just deciding",purchase_interest
+"Please start a return for my kids kurta",return_request
+"I need to exchange my party gown for 28",exchange_request
+"Changanassery ലെ കട എത്ര മണി വരെ തുറക്കും",business_hours_query
+"Hiya",greeting
+"പാചകക്കുറിപ്പ് തരാമോ",unknown
+"kaftan വാങ്ങാൻ എത്ര പണം നൽകണം",product_price
+"Still selling the jeggings or all gone?",product_availability
+"Could I choose a shade like lavender for the maxi skirt?",product_color
+"Would silk blouse be sold in a 4XL fitting?",product_size
+"I need to browse linen trousers costing at most 3499",product_search
+"straight cut kurti നോട് സാമ്യമുള്ള മറ്റേതെങ്കിലും മോഡൽ കാണിക്കൂ",product_alternatives
+"Drop the checkout page for long sleeve shirt please",product_link
+"printed saree thuni muslin aanennu urappaano",product_details
+"organza saree collection sambandhichu kurachu vivaram venam",product_inquiry
+"crop top യുടെ velvet മോഡലും സാധാരണ മോഡലും തമ്മിൽ വ്യത്യാസമെന്ത്",product_comparison
+"Storyil itta long sleeve shirt item nte peru entha",media_product_identification
+"Would the courier cover Kuthuparamba for a organza saree?",delivery_query
+"Aluva vare parcel ethunna divasam ariyanam",delivery_time_query
+"Could you give directions to the shop around Guruvayur?",location_query
+"Has reference MD-8136 left your warehouse yet?",order_status
+"Stop order reference MD-8112 before dispatch please",cancel_order
+"There is a defect in the tunic you delivered",complaint
+"Shipment MD-8128 is stuck and overdue",delivery_issue
+"sleeveless top യുടെ വിലയിൽ എന്തെങ്കിലും ഇളവ് നൽകുമോ",discount_inquiry
+"Is credit card a supported way to settle the bill?",payment_query
+"What are the conditions for sending a long sleeve shirt back?",return_policy_query
+"knitted cardigan vere 44 size aakki maattan rules entha",exchange_policy_query
+"I'd prefer to discuss the kids kurta with an actual employee",human_handoff
+"long sleeve shirt 2XL order edukkanam",order_request
+"Interested in that oversized tee, just deciding",purchase_interest
+"Please start a return for my cotton dupatta",return_request
+"Please swap the cotton pants I bought for size 30",exchange_request
+"Uppala ലെ കട എത്ര മണി വരെ തുറക്കും",business_hours_query
+"straight cut kurti വാങ്ങാൻ എത്ര പണം നൽകണം",product_price
+"kaftan ഇനി വാങ്ങാൻ ലഭിക്കുമോ",product_availability
+"polo shirt peach നിറത്തിൽ തിരഞ്ഞെടുക്കാൻ പറ്റുമോ",product_color
+"Need to know if the embroidered kurta runs in 4XL",product_size
+"Eid ചടങ്ങിന് പറ്റിയ school trousers കണ്ടെത്താമോ",product_search
+"Could you show a different take on that kids kurta?",product_alternatives
+"cotton dupatta online edukkaan ulla url tharane",product_link
+"Does your oversized tee use twill cloth?",product_details
+"wide leg jeans collection sambandhichu kurachu vivaram venam",product_inquiry
+"kids kurta inte mesh versionum normal versionum compare cheyyane",product_comparison
+"Which catalogue listing matches the kaftan shown in your story?",media_product_identification
+"Would the courier cover Kalpetta for a school trousers?",delivery_query
+"When could a shipment reach Uppala?",delivery_time_query
+"Bekal ഭാഗത്ത് നിങ്ങളുടെ കടയുടെ വിലാസം എന്ത്",location_query
+"Please look up the progress of reference MD-8119",order_status
+"MD-8115 എന്ന ഓർഡർ അയയ്ക്കുന്നതിന് മുമ്പ് റദ്ദാക്കൂ",cancel_order
+"കിട്ടിയ long sleeve shirt യുടെ തുന്നൽ പൊളിഞ്ഞു പോയി",complaint
+"Shipment MD-8106 is stuck and overdue",delivery_issue
+"embroidered kurta nte amount kurachu tharumo",discount_inquiry
+"cash on delivery use cheythu amount adakkan kazhiyuo",payment_query
+"oversized tee thirichu kodukkanulla rules entha",return_policy_query
+"Under what conditions may I swap my school trousers for 36?",exchange_policy_query
+"maxi skirt karyam oralod nerittu samsarichal mathi",human_handoff
+"Please book one cotton pants in 4XL for me",order_request
+"I'm considering buying the party gown, not ready to confirm",purchase_interest
+"kittiya maxi skirt return cheyyanam",return_request
+"Please swap the crop top I bought for size 30",exchange_request
+"At what hour does the Angamaly branch open?",business_hours_query
+"Could you quote the amount for your polo shirt?",product_price
+"linen trousers ippol kayyil indavo",product_availability
+"maxi skirt il charcoal shade kittan chance undo",product_color
+"chikan kurta inte XS measurement stock undo",product_size
+"Find something suitable from your knitted cardigan selection for Christmas",product_search
+"Could you show a different take on that tunic?",product_alternatives
+"crop top online edukkaan ulla url tharane",product_link
+"oversized tee thuni tencel aanennu urappaano",product_details
+"oversized tee collection sambandhichu kurachu vivaram venam",product_inquiry
+"party gown യുടെ modal മോഡലും സാധാരണ മോഡലും തമ്മിൽ വ്യത്യാസമെന്ത്",product_comparison
+"സ്റ്റോറിയിൽ ഇട്ട formal pants ഏത് ഉൽപ്പന്നമാണ്",media_product_identification
+"Would the courier cover Chalakudy for a sleeveless top?",delivery_query
+"When could a shipment reach Feroke?",delivery_time_query
+"Could you give directions to the shop around Neyyattinkara?",location_query
+"MD-8105 order evide vare aayi",order_status
+"MD-8131 booking venda niruthane",cancel_order
+"There is a defect in the kids kurta you delivered",complaint
+"MD-8102 parcel kittathe delivery complete ennu vannu",delivery_issue
+"Could you take anything off the marked price of party gown?",discount_inquiry
+"Is wallet a supported way to settle the bill?",payment_query
+"linen trousers thirichu kodukkanulla rules entha",return_policy_query
+"Under what conditions may I swap my kids kurta for 38?",exchange_policy_query
+"I'd prefer to discuss the long sleeve shirt with an actual employee",human_handoff
+"Please book one chikan kurta in 36 for me",order_request
+"Interested in that maternity dress, just deciding",purchase_interest
+"kittiya oversized tee return cheyyanam",return_request
+"Please swap the straight cut kurti I bought for size 40",exchange_request
+"Koyilandy ലെ കട എത്ര മണി വരെ തുറക്കും",business_hours_query
+"Could you quote the amount for your cotton dupatta?",product_price
+"Are there any party gown left for sale?",product_availability
+"chikan kurta il rust shade kittan chance undo",product_color
+"school trousers 38 അളവിൽ വാങ്ങാൻ കഴിയുമോ",product_size
+"I need to browse wide leg jeans costing at most 549",product_search
+"Got another style that resembles the printed saree?",product_alternatives
+"long sleeve shirt ഓൺലൈനിൽ വാങ്ങുന്ന പേജിന്റെ വിലാസം വേണം",product_link
+"chikan kurta യുടെ തുണി mesh ആണോ എന്ന് അറിയണം",product_details
+"Can we discuss your anarkali range?",product_inquiry
+"wide leg jeans inte tencel versionum normal versionum compare cheyyane",product_comparison
+"I saw a oversized tee in your video; identify that listing please",media_product_identification
+"Would the courier cover Feroke for a silk blouse?",delivery_query
+"Estimated arrival duration for Mavungal pls",delivery_time_query
+"Could you give directions to the shop around Mattannur?",location_query
+"Please look up the progress of reference MD-8115",order_status
+"I'd like to withdraw order MD-8139",cancel_order
+"printed saree vangiyappol stitching mosham aayirunnu",complaint
+"MD-8136 എത്തിച്ചെന്ന് കാണിക്കുന്നു എന്നാൽ കിട്ടിയില്ല",delivery_issue
+"Could you take anything off the marked price of straight cut kurti?",discount_inquiry
+"BHIM വഴി തുക അടയ്ക്കാൻ സാധിക്കുമോ",payment_query
+"What are the conditions for sending a cotton pants back?",return_policy_query
+"Under what conditions may I swap my long sleeve shirt for 2XL?",exchange_policy_query
+"I'd prefer to discuss the cotton dupatta with an actual employee",human_handoff
+"party gown 2XL order edukkanam",order_request
+"kaftan vangan interest undu but confirm aayittilla",purchase_interest
+"kittiya kids kurta return cheyyanam",return_request
+"I need to exchange my school trousers for XS",exchange_request
+"Will your outlet near Pala be open at 6 pm?",business_hours_query
+"knitted cardigan inte cash ethra aavum",product_price
+"rain jacket ippol kayyil indavo",product_availability
+"silk blouse mustard നിറത്തിൽ തിരഞ്ഞെടുക്കാൻ പറ്റുമോ",product_color
+"rain jacket XS അളവിൽ വാങ്ങാൻ കഴിയുമോ",product_size
+"I need to browse cargo shorts costing at most 649",product_search
+"Got another style that resembles the rain jacket?",product_alternatives
+"Where can I click to shop the silk blouse online?",product_link
+"printed saree thuni satin aanennu urappaano",product_details
+"anarkali ശേഖരത്തെ സംബന്ധിച്ച വിവരങ്ങൾ വേണം",product_inquiry
+"organza saree inte velvet versionum normal versionum compare cheyyane",product_comparison
+"സ്റ്റോറിയിൽ ഇട്ട kaftan ഏത് ഉൽപ്പന്നമാണ്",media_product_identification
+"Would the courier cover Chalakudy for a tunic?",delivery_query
+"Periya വരെ സാധനം എത്തുന്ന സമയമെത്ര",delivery_time_query
+"Feroke ഭാഗത്ത് നിങ്ങളുടെ കടയുടെ വിലാസം എന്ത്",location_query
+"MD-8122 order evide vare aayi",order_status
+"MD-8106 എന്ന ഓർഡർ അയയ്ക്കുന്നതിന് മുമ്പ് റദ്ദാക്കൂ",cancel_order
+"The seam on the long sleeve shirt came apart immediately",complaint
+"MD-8126 parcel kittathe delivery complete ennu vannu",delivery_issue
+"cargo shorts nte amount kurachu tharumo",discount_inquiry
+"credit card use cheythu amount adakkan kazhiyuo",payment_query
+"maxi skirt thirichu kodukkanulla rules entha",return_policy_query
+"floral dress vere 4XL size aakki maattan rules entha",exchange_policy_query
+"denim skirt കാര്യം കടയിലെ ഒരാളോട് നേരിട്ട് സംസാരിക്കണം",human_handoff
+"knitted cardigan 2XL order edukkanam",order_request
+"cotton dupatta vangan interest undu but confirm aayittilla",purchase_interest
+"kittiya party gown return cheyyanam",return_request
+"vangiya cotton pants 30 size aakki maatti tharanam",exchange_request
+"Taliparamba ലെ കട എത്ര മണി വരെ തുറക്കും",business_hours_query
+"silk blouse inte cash ethra aavum",product_price
+"cotton pants ഇനി വാങ്ങാൻ ലഭിക്കുമോ",product_availability
+"Any shades besides cream for that maxi skirt?",product_color
+"maternity dress inte 36 measurement stock undo",product_size
+"Find something suitable from your chikan kurta selection for farewell",product_search
+"long sleeve shirt നോട് സാമ്യമുള്ള മറ്റേതെങ്കിലും മോഡൽ കാണിക്കൂ",product_alternatives
+"Drop the checkout page for straight cut kurti please",product_link
+"formal pants thuni khadi aanennu urappaano",product_details
+"Can we discuss your party gown range?",product_inquiry
+"rain jacket inte mesh versionum normal versionum compare cheyyane",product_comparison
+"സ്റ്റോറിയിൽ ഇട്ട kids kurta ഏത് ഉൽപ്പന്നമാണ്",media_product_identification
+"Would the courier cover Mattannur for a linen trousers?",delivery_query
+"When could a shipment reach Kuthuparamba?",delivery_time_query
+"Chandragiri side il ningade shop address etha",location_query
+"Please look up the progress of reference MD-8139",order_status
+"MD-8144 എന്ന ഓർഡർ അയയ്ക്കുന്നതിന് മുമ്പ് റദ്ദാക്കൂ",cancel_order
+"silk blouse vangiyappol stitching mosham aayirunnu",complaint
+"MD-8135 parcel kittathe delivery complete ennu vannu",delivery_issue
+"cargo shorts യുടെ വിലയിൽ എന്തെങ്കിലും ഇളവ് നൽകുമോ",discount_inquiry
+"net banking വഴി തുക അടയ്ക്കാൻ സാധിക്കുമോ",payment_query
+"silk blouse തിരിച്ചു നൽകാനുള്ള വ്യവസ്ഥകൾ എന്താണ്",return_policy_query
+"Under what conditions may I swap my sleeveless top for 28?",exchange_policy_query
+"wide leg jeans കാര്യം കടയിലെ ഒരാളോട് നേരിട്ട് സംസാരിക്കണം",human_handoff
+"Please book one knitted cardigan in 30 for me",order_request
+"Interested in that cargo shorts, just deciding",purchase_interest
+"kittiya maternity dress return cheyyanam",return_request
+"vangiya rain jacket 44 size aakki maatti tharanam",exchange_request
+"Guruvayur ലെ കട എത്ര മണി വരെ തുറക്കും",business_hours_query
+"kids kurta inu enthu amount varum",product_price
+"Are there any cargo shorts left for sale?",product_availability
+"tunic mint നിറത്തിൽ തിരഞ്ഞെടുക്കാൻ പറ്റുമോ",product_color
+"floral dress inte 32 measurement stock undo",product_size
+"school event ചടങ്ങിന് പറ്റിയ sleeveless top കണ്ടെത്താമോ",product_search
+"Could you show a different take on that maternity dress?",product_alternatives
+"Where can I click to shop the printed saree online?",product_link
+"chikan kurta thuni jacquard aanennu urappaano",product_details
+"Can we discuss your knitted cardigan range?",product_inquiry
+"Which polo shirt variant is better than the mesh version?",product_comparison
+"Which catalogue listing matches the tunic shown in your story?",media_product_identification
+"Would the courier cover Kalpetta for a anarkali?",delivery_query
+"Taliparamba vare parcel ethunna divasam ariyanam",delivery_time_query
+"Which street is your outlet on near Varkala?",location_query
+"MD-8109 order evide vare aayi",order_status
+"MD-8119 booking venda niruthane",cancel_order
+"There is a defect in the organza saree you delivered",complaint
+"MD-8131 parcel kittathe delivery complete ennu vannu",delivery_issue
+"wide leg jeans യുടെ വിലയിൽ എന്തെങ്കിലും ഇളവ് നൽകുമോ",discount_inquiry
+"wallet വഴി തുക അടയ്ക്കാൻ സാധിക്കുമോ",payment_query
+"What are the conditions for sending a jeggings back?",return_policy_query
+"silk blouse 40 സൈസിലേക്ക് മാറ്റാനുള്ള വ്യവസ്ഥകൾ പറയാമോ",exchange_policy_query
+"wide leg jeans karyam oralod nerittu samsarichal mathi",human_handoff
+"school trousers 30 സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"Interested in that wide leg jeans, just deciding",purchase_interest
+"I want to send back the oversized tee I received",return_request
+"Please swap the jeggings I bought for size 28",exchange_request
+"Will your outlet near Taliparamba be open at 6 pm?",business_hours_query
+"denim skirt വാങ്ങാൻ എത്ര പണം നൽകണം",product_price
+"Are there any anarkali left for sale?",product_availability
+"floral dress turquoise നിറത്തിൽ തിരഞ്ഞെടുക്കാൻ പറ്റുമോ",product_color
+"jeggings inte 34 measurement stock undo",product_size
+"farewell nu idaan anarkali options kanichu tharane",product_search
+"kaftan നോട് സാമ്യമുള്ള മറ്റേതെങ്കിലും മോഡൽ കാണിക്കൂ",product_alternatives
+"Where can I click to shop the linen trousers online?",product_link
+"knitted cardigan thuni velvet aanennu urappaano",product_details
+"cotton dupatta collection sambandhichu kurachu vivaram venam",product_inquiry
+"long sleeve shirt യുടെ jute മോഡലും സാധാരണ മോഡലും തമ്മിൽ വ്യത്യാസമെന്ത്",product_comparison
+"Which catalogue listing matches the rain jacket shown in your story?",media_product_identification
+"Would the courier cover Aluva for a silk blouse?",delivery_query
+"Estimated arrival duration for Sulthan Bathery pls",delivery_time_query
+"Periya ഭാഗത്ത് നിങ്ങളുടെ കടയുടെ വിലാസം എന്ത്",location_query
+"MD-8109 എന്ന ഓർഡർ ഇപ്പോൾ ഏത് ഘട്ടത്തിലാണ്",order_status
+"MD-8136 എന്ന ഓർഡർ അയയ്ക്കുന്നതിന് മുമ്പ് റദ്ദാക്കൂ",cancel_order
+"The seam on the printed saree came apart immediately",complaint
+"Tracking for MD-8108 says delivered but nothing came",delivery_issue
+"maxi skirt nte amount kurachu tharumo",discount_inquiry
+"Would payment through international card be possible at your shop?",payment_query
+"kids kurta തിരിച്ചു നൽകാനുള്ള വ്യവസ്ഥകൾ എന്താണ്",return_policy_query
+"Under what conditions may I swap my denim skirt for 38?",exchange_policy_query
+"I'd prefer to discuss the printed saree with an actual employee",human_handoff
+"rain jacket XS order edukkanam",order_request
+"Interested in that cotton pants, just deciding",purchase_interest
+"I want to send back the anarkali I received",return_request
+"vangiya school trousers 32 size aakki maatti tharanam",exchange_request
+"Changanassery shop ethra manikku close aavum",business_hours_query
+"Could you quote the amount for your party gown?",product_price
+"knitted cardigan ഇനി വാങ്ങാൻ ലഭിക്കുമോ",product_availability
+"crop top rust നിറത്തിൽ തിരഞ്ഞെടുക്കാൻ പറ്റുമോ",product_color
+"knitted cardigan 28 അളവിൽ വാങ്ങാൻ കഴിയുമോ",product_size
+"I need to browse long sleeve shirt costing at most 949",product_search
+"long sleeve shirt pole ulla mattoru style kanatte",product_alternatives
+"Drop the checkout page for cargo shorts please",product_link
+"Does your embroidered kurta use jacquard cloth?",product_details
+"polo shirt ശേഖരത്തെ സംബന്ധിച്ച വിവരങ്ങൾ വേണം",product_inquiry
+"straight cut kurti inte velvet versionum normal versionum compare cheyyane",product_comparison
+"Which catalogue listing matches the cotton pants shown in your story?",media_product_identification
+"Would the courier cover Taliparamba for a cargo shorts?",delivery_query
+"Muvattupuzha vare parcel ethunna divasam ariyanam",delivery_time_query
+"Bekal side il ningade shop address etha",location_query
+"MD-8136 order evide vare aayi",order_status
+"MD-8118 എന്ന ഓർഡർ അയയ്ക്കുന്നതിന് മുമ്പ് റദ്ദാക്കൂ",cancel_order
+"The seam on the cotton dupatta came apart immediately",complaint
+"MD-8117 parcel kittathe delivery complete ennu vannu",delivery_issue
+"Could you take anything off the marked price of long sleeve shirt?",discount_inquiry
+"Is net banking a supported way to settle the bill?",payment_query
+"party gown thirichu kodukkanulla rules entha",return_policy_query
+"jeggings vere 38 size aakki maattan rules entha",exchange_policy_query
+"organza saree karyam oralod nerittu samsarichal mathi",human_handoff
+"oversized tee 2XL order edukkanam",order_request
+"I'm considering buying the kids kurta, not ready to confirm",purchase_interest
+"Please start a return for my crop top",return_request
+"വാങ്ങിയ polo shirt 30 സൈസിലേക്ക് മാറ്റിത്തരണം",exchange_request
+"Taliparamba shop ethra manikku close aavum",business_hours_query
+"Could you quote the amount for your crop top?",product_price
+"printed saree ഇനി വാങ്ങാൻ ലഭിക്കുമോ",product_availability
+"Any shades besides mustard for that printed saree?",product_color
+"Would wide leg jeans be sold in a XS fitting?",product_size
+"reception nu idaan kids kurta options kanichu tharane",product_search
+"floral dress pole ulla mattoru style kanatte",product_alternatives
+"party gown ഓൺലൈനിൽ വാങ്ങുന്ന പേജിന്റെ വിലാസം വേണം",product_link
+"organza saree യുടെ തുണി modal ആണോ എന്ന് അറിയണം",product_details
+"Can we discuss your sleeveless top range?",product_inquiry
+"Help me compare the net and standard versions of knitted cardigan",product_comparison
+"Storyil itta printed saree item nte peru entha",media_product_identification
+"Would the courier cover Kuthuparamba for a rain jacket?",delivery_query
+"When could a shipment reach Muvattupuzha?",delivery_time_query
+"Perinthalmanna ഭാഗത്ത് നിങ്ങളുടെ കടയുടെ വിലാസം എന്ത്",location_query
+"Has reference MD-8107 left your warehouse yet?",order_status
+"I'd like to withdraw order MD-8138",cancel_order
+"കിട്ടിയ cargo shorts യുടെ തുന്നൽ പൊളിഞ്ഞു പോയി",complaint
+"MD-8141 parcel kittathe delivery complete ennu vannu",delivery_issue
+"Could you take anything off the marked price of cotton dupatta?",discount_inquiry
+"Would payment through wallet be possible at your shop?",payment_query
+"school trousers thirichu kodukkanulla rules entha",return_policy_query
+"polo shirt vere 30 size aakki maattan rules entha",exchange_policy_query
+"I'd prefer to discuss the party gown with an actual employee",human_handoff
+"Please book one party gown in 36 for me",order_request
+"denim skirt vangan interest undu but confirm aayittilla",purchase_interest
+"കിട്ടിയ silk blouse തിരിച്ചു നൽകണം",return_request
+"vangiya party gown 38 size aakki maatti tharanam",exchange_request
+"Will your outlet near Muvattupuzha be open at 6 pm?",business_hours_query
+"crop top inte cash ethra aavum",product_price
+"Still selling the embroidered kurta or all gone?",product_availability
+"Could I choose a shade like olive for the embroidered kurta?",product_color
+"Need to know if the maternity dress runs in 4XL",product_size
+"I need to browse organza saree costing at most 1699",product_search
+"Could you show a different take on that wide leg jeans?",product_alternatives
+"school trousers ഓൺലൈനിൽ വാങ്ങുന്ന പേജിന്റെ വിലാസം വേണം",product_link
+"formal pants thuni modal aanennu urappaano",product_details
+"Can we discuss your school trousers range?",product_inquiry
+"Which party gown variant is better than the poplin version?",product_comparison
+"I saw a cotton dupatta in your video; identify that listing please",media_product_identification
+"Would the courier cover Attingal for a cargo shorts?",delivery_query
+"Estimated arrival duration for Angamaly pls",delivery_time_query
+"Which street is your outlet on near Uppala?",location_query
+"MD-8144 order evide vare aayi",order_status
+"MD-8124 എന്ന ഓർഡർ അയയ്ക്കുന്നതിന് മുമ്പ് റദ്ദാക്കൂ",cancel_order
+"There is a defect in the cotton dupatta you delivered",complaint
+"Tracking for MD-8106 says delivered but nothing came",delivery_issue
+"Any promotional code for the long sleeve shirt?",discount_inquiry
+"credit card വഴി തുക അടയ്ക്കാൻ സാധിക്കുമോ",payment_query
+"organza saree തിരിച്ചു നൽകാനുള്ള വ്യവസ്ഥകൾ എന്താണ്",return_policy_query
+"formal pants 2XL സൈസിലേക്ക് മാറ്റാനുള്ള വ്യവസ്ഥകൾ പറയാമോ",exchange_policy_query
+"I'd prefer to discuss the maternity dress with an actual employee",human_handoff
+"sleeveless top 42 സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"maternity dress വാങ്ങാൻ താൽപ്പര്യമുണ്ട്, ഇതുവരെ ഉറപ്പിച്ചിട്ടില്ല",purchase_interest
+"Please start a return for my maxi skirt",return_request
+"I need to exchange my floral dress for XS",exchange_request
+"Neyyattinkara ലെ കട എത്ര മണി വരെ തുറക്കും",business_hours_query
+"Could you quote the amount for your wide leg jeans?",product_price
+"maternity dress ഇനി വാങ്ങാൻ ലഭിക്കുമോ",product_availability
+"Any shades besides rust for that printed saree?",product_color
+"Need to know if the silk blouse runs in 2XL",product_size
+"temple visit nu idaan maxi skirt options kanichu tharane",product_search
+"party gown നോട് സാമ്യമുള്ള മറ്റേതെങ്കിലും മോഡൽ കാണിക്കൂ",product_alternatives
+"kids kurta ഓൺലൈനിൽ വാങ്ങുന്ന പേജിന്റെ വിലാസം വേണം",product_link
+"Does your tunic use tencel cloth?",product_details
+"I'd like to know more regarding that school trousers range",product_inquiry
+"Which straight cut kurti variant is better than the jute version?",product_comparison
+"Which catalogue listing matches the crop top shown in your story?",media_product_identification
+"Would the courier cover Panoor for a cotton pants?",delivery_query
+"Panoor വരെ സാധനം എത്തുന്ന സമയമെത്ര",delivery_time_query
+"Could you give directions to the shop around Angamaly?",location_query
+"Please look up the progress of reference MD-8121",order_status
+"I'd like to withdraw order MD-8144",cancel_order
+"കിട്ടിയ knitted cardigan യുടെ തുന്നൽ പൊളിഞ്ഞു പോയി",complaint
+"Shipment MD-8112 is stuck and overdue",delivery_issue
+"Any promotional code for the maternity dress?",discount_inquiry
+"international card വഴി തുക അടയ്ക്കാൻ സാധിക്കുമോ",payment_query
+"What are the conditions for sending a formal pants back?",return_policy_query
+"Under what conditions may I swap my silk blouse for 30?",exchange_policy_query
+"chikan kurta കാര്യം കടയിലെ ഒരാളോട് നേരിട്ട് സംസാരിക്കണം",human_handoff
+"cotton dupatta XS സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"maxi skirt വാങ്ങാൻ താൽപ്പര്യമുണ്ട്, ഇതുവരെ ഉറപ്പിച്ചിട്ടില്ല",purchase_interest
+"Please start a return for my school trousers",return_request
+"vangiya cotton dupatta 28 size aakki maatti tharanam",exchange_request
+"Kayamkulam ലെ കട എത്ര മണി വരെ തുറക്കും",business_hours_query
+"kaftan inte cash ethra aavum",product_price
+"crop top ഇനി വാങ്ങാൻ ലഭിക്കുമോ",product_availability
+"Any shades besides turquoise for that jeggings?",product_color
+"Need to know if the wide leg jeans runs in 30",product_size
+"Eid ചടങ്ങിന് പറ്റിയ chikan kurta കണ്ടെത്താമോ",product_search
+"Got another style that resembles the floral dress?",product_alternatives
+"linen trousers ഓൺലൈനിൽ വാങ്ങുന്ന പേജിന്റെ വിലാസം വേണം",product_link
+"crop top യുടെ തുണി jacquard ആണോ എന്ന് അറിയണം",product_details
+"kaftan collection sambandhichu kurachu vivaram venam",product_inquiry
+"organza saree യുടെ poplin മോഡലും സാധാരണ മോഡലും തമ്മിൽ വ്യത്യാസമെന്ത്",product_comparison
+"Storyil itta chikan kurta item nte peru entha",media_product_identification
+"Would the courier cover Perinthalmanna for a long sleeve shirt?",delivery_query
+"Estimated arrival duration for Chandragiri pls",delivery_time_query
+"Mavungal side il ningade shop address etha",location_query
+"Please look up the progress of reference MD-8122",order_status
+"MD-8122 booking venda niruthane",cancel_order
+"There is a defect in the rain jacket you delivered",complaint
+"MD-8104 എത്തിച്ചെന്ന് കാണിക്കുന്നു എന്നാൽ കിട്ടിയില്ല",delivery_issue
+"anarkali nte amount kurachu tharumo",discount_inquiry
+"RuPay വഴി തുക അടയ്ക്കാൻ സാധിക്കുമോ",payment_query
+"floral dress തിരിച്ചു നൽകാനുള്ള വ്യവസ്ഥകൾ എന്താണ്",return_policy_query
+"sleeveless top vere 2XL size aakki maattan rules entha",exchange_policy_query
+"rain jacket കാര്യം കടയിലെ ഒരാളോട് നേരിട്ട് സംസാരിക്കണം",human_handoff
+"polo shirt 38 സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"I'm considering buying the cotton dupatta, not ready to confirm",purchase_interest
+"kittiya crop top return cheyyanam",return_request
+"I need to exchange my linen trousers for 40",exchange_request
+"Chalakudy ലെ കട എത്ര മണി വരെ തുറക്കും",business_hours_query
+"price tag of the cargo shorts pls",product_price
+"Are there any cotton pants left for sale?",product_availability
+"tunic il mint shade kittan chance undo",product_color
+"organza saree inte 30 measurement stock undo",product_size
+"interview nu idaan sleeveless top options kanichu tharane",product_search
+"formal pants നോട് സാമ്യമുള്ള മറ്റേതെങ്കിലും മോഡൽ കാണിക്കൂ",product_alternatives
+"Drop the checkout page for kids kurta please",product_link
+"jeggings യുടെ തുണി poplin ആണോ എന്ന് അറിയണം",product_details
+"Can we discuss your maternity dress range?",product_inquiry
+"kaftan inte velvet versionum normal versionum compare cheyyane",product_comparison
+"സ്റ്റോറിയിൽ ഇട്ട oversized tee ഏത് ഉൽപ്പന്നമാണ്",media_product_identification
+"Would the courier cover Angamaly for a maxi skirt?",delivery_query
+"Estimated arrival duration for Chalakudy pls",delivery_time_query
+"Chalakudy ഭാഗത്ത് നിങ്ങളുടെ കടയുടെ വിലാസം എന്ത്",location_query
+"Has reference MD-8137 left your warehouse yet?",order_status
+"MD-8100 booking venda niruthane",cancel_order
+"The seam on the cargo shorts came apart immediately",complaint
+"Tracking for MD-8113 says delivered but nothing came",delivery_issue
+"printed saree യുടെ വിലയിൽ എന്തെങ്കിലും ഇളവ് നൽകുമോ",discount_inquiry
+"NEFT use cheythu amount adakkan kazhiyuo",payment_query
+"How long is the return window for your kids kurta?",return_policy_query
+"long sleeve shirt 28 സൈസിലേക്ക് മാറ്റാനുള്ള വ്യവസ്ഥകൾ പറയാമോ",exchange_policy_query
+"Could a staff member take over this chat about oversized tee?",human_handoff
+"organza saree 30 order edukkanam",order_request
+"knitted cardigan വാങ്ങാൻ താൽപ്പര്യമുണ്ട്, ഇതുവരെ ഉറപ്പിച്ചിട്ടില്ല",purchase_interest
+"I want to send back the school trousers I received",return_request
+"വാങ്ങിയ denim skirt 42 സൈസിലേക്ക് മാറ്റിത്തരണം",exchange_request
+"At what hour does the Kayamkulam branch open?",business_hours_query
+"floral dress വാങ്ങാൻ എത്ര പണം നൽകണം",product_price
+"silk blouse ഇനി വാങ്ങാൻ ലഭിക്കുമോ",product_availability
+"sleeveless top peach നിറത്തിൽ തിരഞ്ഞെടുക്കാൻ പറ്റുമോ",product_color
+"straight cut kurti inte 32 measurement stock undo",product_size
+"Find something suitable from your formal pants selection for temple visit",product_search
+"Got another style that resembles the organza saree?",product_alternatives
+"Where can I click to shop the organza saree online?",product_link
+"long sleeve shirt യുടെ തുണി modal ആണോ എന്ന് അറിയണം",product_details
+"I'd like to know more regarding that wide leg jeans range",product_inquiry
+"sleeveless top inte satin versionum normal versionum compare cheyyane",product_comparison
+"Storyil itta cotton pants item nte peru entha",media_product_identification
+"Would the courier cover Muvattupuzha for a maternity dress?",delivery_query
+"When could a shipment reach Pala?",delivery_time_query
+"Tirur side il ningade shop address etha",location_query
+"MD-8139 എന്ന ഓർഡർ ഇപ്പോൾ ഏത് ഘട്ടത്തിലാണ്",order_status
+"MD-8102 എന്ന ഓർഡർ അയയ്ക്കുന്നതിന് മുമ്പ് റദ്ദാക്കൂ",cancel_order
+"There is a defect in the long sleeve shirt you delivered",complaint
+"MD-8109 parcel kittathe delivery complete ennu vannu",delivery_issue
+"Could you take anything off the marked price of formal pants?",discount_inquiry
+"RuPay use cheythu amount adakkan kazhiyuo",payment_query
+"knitted cardigan തിരിച്ചു നൽകാനുള്ള വ്യവസ്ഥകൾ എന്താണ്",return_policy_query
+"Under what conditions may I swap my chikan kurta for 40?",exchange_policy_query
+"printed saree കാര്യം കടയിലെ ഒരാളോട് നേരിട്ട് സംസാരിക്കണം",human_handoff
+"Please book one floral dress in 40 for me",order_request
+"silk blouse വാങ്ങാൻ താൽപ്പര്യമുണ്ട്, ഇതുവരെ ഉറപ്പിച്ചിട്ടില്ല",purchase_interest
+"കിട്ടിയ rain jacket തിരിച്ചു നൽകണം",return_request
+"vangiya tunic 36 size aakki maatti tharanam",exchange_request
+"Muvattupuzha shop ethra manikku close aavum",business_hours_query
+"crop top വാങ്ങാൻ എത്ര പണം നൽകണം",product_price
+"Still selling the linen trousers or all gone?",product_availability
+"Any shades besides rust for that oversized tee?",product_color
+"crop top inte 2XL measurement stock undo",product_size
+"vacation ചടങ്ങിന് പറ്റിയ denim skirt കണ്ടെത്താമോ",product_search
+"Could you show a different take on that silk blouse?",product_alternatives
+"kids kurta online edukkaan ulla url tharane",product_link
+"Does your printed saree use khadi cloth?",product_details
+"I'd like to know more regarding that oversized tee range",product_inquiry
+"kids kurta inte khadi versionum normal versionum compare cheyyane",product_comparison
+"Storyil itta wide leg jeans item nte peru entha",media_product_identification
+"Would the courier cover Guruvayur for a crop top?",delivery_query
+"Kalpetta വരെ സാധനം എത്തുന്ന സമയമെത്ര",delivery_time_query
+"Could you give directions to the shop around Tirur?",location_query
+"MD-8137 എന്ന ഓർഡർ ഇപ്പോൾ ഏത് ഘട്ടത്തിലാണ്",order_status
+"MD-8138 booking venda niruthane",cancel_order
+"polo shirt vangiyappol stitching mosham aayirunnu",complaint
+"MD-8125 എത്തിച്ചെന്ന് കാണിക്കുന്നു എന്നാൽ കിട്ടിയില്ല",delivery_issue
+"long sleeve shirt nte amount kurachu tharumo",discount_inquiry
+"Would payment through BHIM be possible at your shop?",payment_query
+"How long is the return window for your floral dress?",return_policy_query
+"wide leg jeans 44 സൈസിലേക്ക് മാറ്റാനുള്ള വ്യവസ്ഥകൾ പറയാമോ",exchange_policy_query
+"kaftan karyam oralod nerittu samsarichal mathi",human_handoff
+"embroidered kurta 34 order edukkanam",order_request
+"Interested in that embroidered kurta, just deciding",purchase_interest
+"kittiya jeggings return cheyyanam",return_request
+"Please swap the polo shirt I bought for size 40",exchange_request
+"Sulthan Bathery shop ethra manikku close aavum",business_hours_query
+"price tag of the chikan kurta pls",product_price
+"Are there any printed saree left for sale?",product_availability
+"Could I choose a shade like wine for the organza saree?",product_color
+"denim skirt inte 32 measurement stock undo",product_size
+"Find something suitable from your chikan kurta selection for office meeting",product_search
+"jeggings നോട് സാമ്യമുള്ള മറ്റേതെങ്കിലും മോഡൽ കാണിക്കൂ",product_alternatives
+"Where can I click to shop the floral dress online?",product_link
+"school trousers thuni modal aanennu urappaano",product_details
+"anarkali collection sambandhichu kurachu vivaram venam",product_inquiry
+"Help me compare the khadi and standard versions of crop top",product_comparison
+"Which catalogue listing matches the floral dress shown in your story?",media_product_identification
+"Would the courier cover Neyyattinkara for a cargo shorts?",delivery_query
+"Cheruvathur vare parcel ethunna divasam ariyanam",delivery_time_query
+"Which street is your outlet on near Tirur?",location_query
+"MD-8143 എന്ന ഓർഡർ ഇപ്പോൾ ഏത് ഘട്ടത്തിലാണ്",order_status
+"Stop order reference MD-8113 before dispatch please",cancel_order
+"There is a defect in the maxi skirt you delivered",complaint
+"MD-8128 parcel kittathe delivery complete ennu vannu",delivery_issue
+"organza saree nte amount kurachu tharumo",discount_inquiry
+"UPI QR use cheythu amount adakkan kazhiyuo",payment_query
+"How long is the return window for your sleeveless top?",return_policy_query
+"kaftan vere 44 size aakki maattan rules entha",exchange_policy_query
+"anarkali karyam oralod nerittu samsarichal mathi",human_handoff
+"straight cut kurti 28 സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"kaftan വാങ്ങാൻ താൽപ്പര്യമുണ്ട്, ഇതുവരെ ഉറപ്പിച്ചിട്ടില്ല",purchase_interest
+"I want to send back the tunic I received",return_request
+"vangiya straight cut kurti 32 size aakki maatti tharanam",exchange_request
+"Will your outlet near Sulthan Bathery be open at 6 pm?",business_hours_query
+"Could you quote the amount for your straight cut kurti?",product_price
+"Are there any school trousers left for sale?",product_availability
+"Any shades besides olive for that party gown?",product_color
+"Would cotton dupatta be sold in a 2XL fitting?",product_size
+"vacation ചടങ്ങിന് പറ്റിയ polo shirt കണ്ടെത്താമോ",product_search
+"Got another style that resembles the cotton dupatta?",product_alternatives
+"Drop the checkout page for knitted cardigan please",product_link
+"Does your chikan kurta use jacquard cloth?",product_details
+"denim skirt ശേഖരത്തെ സംബന്ധിച്ച വിവരങ്ങൾ വേണം",product_inquiry
+"cargo shorts inte khadi versionum normal versionum compare cheyyane",product_comparison
+"Storyil itta party gown item nte peru entha",media_product_identification
+"Would the courier cover Ramanattukara for a jeggings?",delivery_query
+"Changanassery വരെ സാധനം എത്തുന്ന സമയമെത്ര",delivery_time_query
+"Could you give directions to the shop around Taliparamba?",location_query
+"MD-8101 എന്ന ഓർഡർ ഇപ്പോൾ ഏത് ഘട്ടത്തിലാണ്",order_status
+"MD-8137 എന്ന ഓർഡർ അയയ്ക്കുന്നതിന് മുമ്പ് റദ്ദാക്കൂ",cancel_order
+"crop top vangiyappol stitching mosham aayirunnu",complaint
+"MD-8118 എത്തിച്ചെന്ന് കാണിക്കുന്നു എന്നാൽ കിട്ടിയില്ല",delivery_issue
+"crop top nte amount kurachu tharumo",discount_inquiry
+"Would payment through RuPay be possible at your shop?",payment_query
+"kids kurta thirichu kodukkanulla rules entha",return_policy_query
+"party gown 38 സൈസിലേക്ക് മാറ്റാനുള്ള വ്യവസ്ഥകൾ പറയാമോ",exchange_policy_query
+"cotton dupatta കാര്യം കടയിലെ ഒരാളോട് നേരിട്ട് സംസാരിക്കണം",human_handoff
+"Please book one organza saree in 2XL for me",order_request
+"long sleeve shirt vangan interest undu but confirm aayittilla",purchase_interest
+"I want to send back the crop top I received",return_request
+"Please swap the cargo shorts I bought for size 38",exchange_request
+"Will your outlet near Kayamkulam be open at 6 pm?",business_hours_query
+"long sleeve shirt വാങ്ങാൻ എത്ര പണം നൽകണം",product_price
+"Still selling the silk blouse or all gone?",product_availability
+"anarkali il peach shade kittan chance undo",product_color
+"party gown inte 34 measurement stock undo",product_size
+"I need to browse tunic costing at most 3499",product_search
+"wide leg jeans നോട് സാമ്യമുള്ള മറ്റേതെങ്കിലും മോഡൽ കാണിക്കൂ",product_alternatives
+"Drop the checkout page for linen trousers please",product_link
+"long sleeve shirt thuni tencel aanennu urappaano",product_details
+"I'd like to know more regarding that straight cut kurti range",product_inquiry
+"printed saree inte jacquard versionum normal versionum compare cheyyane",product_comparison
+"Storyil itta maternity dress item nte peru entha",media_product_identification
+"Would the courier cover Cheruvathur for a printed saree?",delivery_query
+"Muvattupuzha വരെ സാധനം എത്തുന്ന സമയമെത്ര",delivery_time_query
+"Could you give directions to the shop around Kalpetta?",location_query
+"MD-8104 order evide vare aayi",order_status
+"I'd like to withdraw order MD-8125",cancel_order
+"കിട്ടിയ denim skirt യുടെ തുന്നൽ പൊളിഞ്ഞു പോയി",complaint
+"Shipment MD-8118 is stuck and overdue",delivery_issue
+"floral dress യുടെ വിലയിൽ എന്തെങ്കിലും ഇളവ് നൽകുമോ",discount_inquiry
+"UPI QR വഴി തുക അടയ്ക്കാൻ സാധിക്കുമോ",payment_query
+"maternity dress thirichu kodukkanulla rules entha",return_policy_query
+"cotton pants vere XS size aakki maattan rules entha",exchange_policy_query
+"Could a staff member take over this chat about cotton pants?",human_handoff
+"denim skirt 44 order edukkanam",order_request
+"straight cut kurti vangan interest undu but confirm aayittilla",purchase_interest
+"I want to send back the long sleeve shirt I received",return_request
+"Please swap the oversized tee I bought for size 34",exchange_request
+"Panoor ലെ കട എത്ര മണി വരെ തുറക്കും",business_hours_query
+"wide leg jeans inu enthu amount varum",product_price
+"Are there any knitted cardigan left for sale?",product_availability
+"linen trousers il teal shade kittan chance undo",product_color
+"formal pants inte 4XL measurement stock undo",product_size
+"Find something suitable from your embroidered kurta selection for interview",product_search
+"crop top നോട് സാമ്യമുള്ള മറ്റേതെങ്കിലും മോഡൽ കാണിക്കൂ",product_alternatives
+"Where can I click to shop the maternity dress online?",product_link
+"anarkali thuni muslin aanennu urappaano",product_details
+"crop top ശേഖരത്തെ സംബന്ധിച്ച വിവരങ്ങൾ വേണം",product_inquiry
+"Which silk blouse variant is better than the satin version?",product_comparison
+"സ്റ്റോറിയിൽ ഇട്ട cotton pants ഏത് ഉൽപ്പന്നമാണ്",media_product_identification
+"Would the courier cover Uppala for a jeggings?",delivery_query
+"Estimated arrival duration for Cheruvathur pls",delivery_time_query
+"Which street is your outlet on near Chandragiri?",location_query
+"Has reference MD-8121 left your warehouse yet?",order_status
+"Stop order reference MD-8134 before dispatch please",cancel_order
+"There is a defect in the polo shirt you delivered",complaint
+"MD-8128 എത്തിച്ചെന്ന് കാണിക്കുന്നു എന്നാൽ കിട്ടിയില്ല",delivery_issue
+"Any promotional code for the jeggings?",discount_inquiry
+"Is RuPay a supported way to settle the bill?",payment_query
+"What are the conditions for sending a organza saree back?",return_policy_query
+"long sleeve shirt vere 4XL size aakki maattan rules entha",exchange_policy_query
+"cargo shorts karyam oralod nerittu samsarichal mathi",human_handoff
+"Please book one tunic in 38 for me",order_request
+"I'm considering buying the formal pants, not ready to confirm",purchase_interest
+"I want to send back the denim skirt I received",return_request
+"vangiya maxi skirt XS size aakki maatti tharanam",exchange_request
+"At what hour does the Mattannur branch open?",business_hours_query
+"school trousers വാങ്ങാൻ എത്ര പണം നൽകണം",product_price
+"kaftan ippol kayyil indavo",product_availability
+"organza saree il mustard shade kittan chance undo",product_color
+"Need to know if the kids kurta runs in 34",product_size
+"interview nu idaan knitted cardigan options kanichu tharane",product_search
+"chikan kurta നോട് സാമ്യമുള്ള മറ്റേതെങ്കിലും മോഡൽ കാണിക്കൂ",product_alternatives
+"linen trousers online edukkaan ulla url tharane",product_link
+"silk blouse thuni mesh aanennu urappaano",product_details
+"long sleeve shirt collection sambandhichu kurachu vivaram venam",product_inquiry
+"Help me compare the satin and standard versions of kids kurta",product_comparison
+"I saw a denim skirt in your video; identify that listing please",media_product_identification
+"Would the courier cover Panoor for a maxi skirt?",delivery_query
+"Estimated arrival duration for Mukkam pls",delivery_time_query
+"Aluva side il ningade shop address etha",location_query
+"MD-8122 എന്ന ഓർഡർ ഇപ്പോൾ ഏത് ഘട്ടത്തിലാണ്",order_status
+"MD-8133 എന്ന ഓർഡർ അയയ്ക്കുന്നതിന് മുമ്പ് റദ്ദാക്കൂ",cancel_order
+"കിട്ടിയ organza saree യുടെ തുന്നൽ പൊളിഞ്ഞു പോയി",complaint
+"MD-8136 parcel kittathe delivery complete ennu vannu",delivery_issue
+"Any promotional code for the crop top?",discount_inquiry
+"Would payment through cash on delivery be possible at your shop?",payment_query
+"How long is the return window for your oversized tee?",return_policy_query
+"Under what conditions may I swap my cotton dupatta for 2XL?",exchange_policy_query
+"I'd prefer to discuss the cargo shorts with an actual employee",human_handoff
+"Please book one party gown in 30 for me",order_request
+"organza saree vangan interest undu but confirm aayittilla",purchase_interest
+"Please start a return for my embroidered kurta",return_request
+"Please swap the embroidered kurta I bought for size 42",exchange_request
+"At what hour does the Panoor branch open?",business_hours_query
+"price tag of the cotton pants pls",product_price
+"linen trousers ഇനി വാങ്ങാൻ ലഭിക്കുമോ",product_availability
+"kids kurta peach നിറത്തിൽ തിരഞ്ഞെടുക്കാൻ പറ്റുമോ",product_color
+"cotton pants inte 44 measurement stock undo",product_size
+"Find something suitable from your printed saree selection for Eid",product_search
+"Could you show a different take on that cargo shorts?",product_alternatives
+"Where can I click to shop the kaftan online?",product_link
+"jeggings thuni mesh aanennu urappaano",product_details
+"straight cut kurti collection sambandhichu kurachu vivaram venam",product_inquiry
+"embroidered kurta inte khadi versionum normal versionum compare cheyyane",product_comparison
+"Storyil itta linen trousers item nte peru entha",media_product_identification
+"Would the courier cover Neyyattinkara for a printed saree?",delivery_query
+"When could a shipment reach Attingal?",delivery_time_query
+"Could you give directions to the shop around Ramanattukara?",location_query
+"Has reference MD-8127 left your warehouse yet?",order_status
+"MD-8105 booking venda niruthane",cancel_order
+"കിട്ടിയ jeggings യുടെ തുന്നൽ പൊളിഞ്ഞു പോയി",complaint
+"MD-8144 parcel kittathe delivery complete ennu vannu",delivery_issue
+"kids kurta യുടെ വിലയിൽ എന്തെങ്കിലും ഇളവ് നൽകുമോ",discount_inquiry
+"wallet use cheythu amount adakkan kazhiyuo",payment_query
+"What are the conditions for sending a knitted cardigan back?",return_policy_query
+"kaftan 30 സൈസിലേക്ക് മാറ്റാനുള്ള വ്യവസ്ഥകൾ പറയാമോ",exchange_policy_query
+"party gown karyam oralod nerittu samsarichal mathi",human_handoff
+"formal pants 32 സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"silk blouse vangan interest undu but confirm aayittilla",purchase_interest
+"I want to send back the embroidered kurta I received",return_request
+"vangiya kids kurta 42 size aakki maatti tharanam",exchange_request
+"At what hour does the Aluva branch open?",business_hours_query
+"polo shirt inte cash ethra aavum",product_price
+"Still selling the formal pants or all gone?",product_availability
+"denim skirt il olive shade kittan chance undo",product_color
+"Need to know if the polo shirt runs in 2XL",product_size
+"Find something suitable from your party gown selection for family function",product_search
+"Could you show a different take on that printed saree?",product_alternatives
+"organza saree online edukkaan ulla url tharane",product_link
+"organza saree thuni net aanennu urappaano",product_details
+"knitted cardigan ശേഖരത്തെ സംബന്ധിച്ച വിവരങ്ങൾ വേണം",product_inquiry
+"Help me compare the satin and standard versions of chikan kurta",product_comparison
+"I saw a kaftan in your video; identify that listing please",media_product_identification
+"Would the courier cover Attingal for a floral dress?",delivery_query
+"When could a shipment reach Panoor?",delivery_time_query
+"Which street is your outlet on near Kayamkulam?",location_query
+"MD-8112 order evide vare aayi",order_status
+"I'd like to withdraw order MD-8103",cancel_order
+"കിട്ടിയ printed saree യുടെ തുന്നൽ പൊളിഞ്ഞു പോയി",complaint
+"MD-8122 parcel kittathe delivery complete ennu vannu",delivery_issue
+"Any promotional code for the chikan kurta?",discount_inquiry
+"net banking use cheythu amount adakkan kazhiyuo",payment_query
+"What are the conditions for sending a maxi skirt back?",return_policy_query
+"printed saree vere 2XL size aakki maattan rules entha",exchange_policy_query
+"floral dress കാര്യം കടയിലെ ഒരാളോട് നേരിട്ട് സംസാരിക്കണം",human_handoff
+"floral dress 36 സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"kids kurta വാങ്ങാൻ താൽപ്പര്യമുണ്ട്, ഇതുവരെ ഉറപ്പിച്ചിട്ടില്ല",purchase_interest
+"കിട്ടിയ embroidered kurta തിരിച്ചു നൽകണം",return_request
+"I need to exchange my printed saree for 30",exchange_request
+"At what hour does the Perinthalmanna branch open?",business_hours_query
+"cotton dupatta വാങ്ങാൻ എത്ര പണം നൽകണം",product_price
+"Still selling the oversized tee or all gone?",product_availability
+"Any shades besides charcoal for that straight cut kurti?",product_color
+"Need to know if the kids kurta runs in 4XL",product_size
+"farewell nu idaan embroidered kurta options kanichu tharane",product_search
+"organza saree നോട് സാമ്യമുള്ള മറ്റേതെങ്കിലും മോഡൽ കാണിക്കൂ",product_alternatives
+"polo shirt online edukkaan ulla url tharane",product_link
+"cotton dupatta യുടെ തുണി modal ആണോ എന്ന് അറിയണം",product_details
+"I'd like to know more regarding that embroidered kurta range",product_inquiry
+"Help me compare the twill and standard versions of floral dress",product_comparison
+"Storyil itta maxi skirt item nte peru entha",media_product_identification
+"Would the courier cover Periya for a sleeveless top?",delivery_query
+"Feroke വരെ സാധനം എത്തുന്ന സമയമെത്ര",delivery_time_query
+"Which street is your outlet on near Koyilandy?",location_query
+"Please look up the progress of reference MD-8138",order_status
+"I'd like to withdraw order MD-8132",cancel_order
+"The seam on the rain jacket came apart immediately",complaint
+"Tracking for MD-8131 says delivered but nothing came",delivery_issue
+"Could you take anything off the marked price of knitted cardigan?",discount_inquiry
+"Is NEFT a supported way to settle the bill?",payment_query
+"rain jacket thirichu kodukkanulla rules entha",return_policy_query
+"printed saree 2XL സൈസിലേക്ക് മാറ്റാനുള്ള വ്യവസ്ഥകൾ പറയാമോ",exchange_policy_query
+"Could a staff member take over this chat about wide leg jeans?",human_handoff
+"anarkali 36 സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"I'm considering buying the embroidered kurta, not ready to confirm",purchase_interest
+"kittiya floral dress return cheyyanam",return_request
+"vangiya linen trousers 34 size aakki maatti tharanam",exchange_request
+"Will your outlet near Uppala be open at 6 pm?",business_hours_query
+"price tag of the embroidered kurta pls",product_price
+"Still selling the party gown or all gone?",product_availability
+"long sleeve shirt il teal shade kittan chance undo",product_color
+"knitted cardigan 42 അളവിൽ വാങ്ങാൻ കഴിയുമോ",product_size
+"farewell ചടങ്ങിന് പറ്റിയ crop top കണ്ടെത്താമോ",product_search
+"Could you show a different take on that rain jacket?",product_alternatives
+"rain jacket ഓൺലൈനിൽ വാങ്ങുന്ന പേജിന്റെ വിലാസം വേണം",product_link
+"wide leg jeans thuni net aanennu urappaano",product_details
+"I'd like to know more regarding that knitted cardigan range",product_inquiry
+"embroidered kurta inte tencel versionum normal versionum compare cheyyane",product_comparison
+"Which catalogue listing matches the straight cut kurti shown in your story?",media_product_identification
+"Would the courier cover Neyyattinkara for a school trousers?",delivery_query
+"Kayamkulam വരെ സാധനം എത്തുന്ന സമയമെത്ര",delivery_time_query
+"Could you give directions to the shop around Pala?",location_query
+"Has reference MD-8112 left your warehouse yet?",order_status
+"MD-8107 booking venda niruthane",cancel_order
+"embroidered kurta vangiyappol stitching mosham aayirunnu",complaint
+"Shipment MD-8109 is stuck and overdue",delivery_issue
+"Could you take anything off the marked price of jeggings?",discount_inquiry
+"Would payment through net banking be possible at your shop?",payment_query
+"What are the conditions for sending a denim skirt back?",return_policy_query
+"Under what conditions may I swap my crop top for XS?",exchange_policy_query
+"I'd prefer to discuss the linen trousers with an actual employee",human_handoff
+"cotton dupatta 28 order edukkanam",order_request
+"linen trousers വാങ്ങാൻ താൽപ്പര്യമുണ്ട്, ഇതുവരെ ഉറപ്പിച്ചിട്ടില്ല",purchase_interest
+"I want to send back the kids kurta I received",return_request
+"I need to exchange my embroidered kurta for XS",exchange_request
+"At what hour does the Mukkam branch open?",business_hours_query
+"Could you quote the amount for your linen trousers?",product_price
+"jeggings ippol kayyil indavo",product_availability
+"tunic wine നിറത്തിൽ തിരഞ്ഞെടുക്കാൻ പറ്റുമോ",product_color
+"Need to know if the embroidered kurta runs in 30",product_size
+"school event nu idaan school trousers options kanichu tharane",product_search
+"sleeveless top pole ulla mattoru style kanatte",product_alternatives
+"Where can I click to shop the maxi skirt online?",product_link
+"cotton pants യുടെ തുണി poplin ആണോ എന്ന് അറിയണം",product_details
+"I'd like to know more regarding that printed saree range",product_inquiry
+"maternity dress inte khadi versionum normal versionum compare cheyyane",product_comparison
+"സ്റ്റോറിയിൽ ഇട്ട school trousers ഏത് ഉൽപ്പന്നമാണ്",media_product_identification
+"Guruvayur vare parcel ayachu tharaan kazhiyuo",delivery_query
+"Estimated arrival duration for Tirur pls",delivery_time_query
+"Pala ഭാഗത്ത് നിങ്ങളുടെ കടയുടെ വിലാസം എന്ത്",location_query
+"MD-8108 എന്ന ഓർഡർ ഇപ്പോൾ ഏത് ഘട്ടത്തിലാണ്",order_status
+"MD-8127 booking venda niruthane",cancel_order
+"There is a defect in the jeggings you delivered",complaint
+"Shipment MD-8108 is stuck and overdue",delivery_issue
+"Could you take anything off the marked price of organza saree?",discount_inquiry
+"international card use cheythu amount adakkan kazhiyuo",payment_query
+"How long is the return window for your linen trousers?",return_policy_query
+"rain jacket vere 44 size aakki maattan rules entha",exchange_policy_query
+"Could a staff member take over this chat about silk blouse?",human_handoff
+"linen trousers XS സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"I'm considering buying the anarkali, not ready to confirm",purchase_interest
+"Please start a return for my printed saree",return_request
+"വാങ്ങിയ crop top 36 സൈസിലേക്ക് മാറ്റിത്തരണം",exchange_request
+"Will your outlet near Mukkam be open at 6 pm?",business_hours_query
+"silk blouse inu enthu amount varum",product_price
+"Are there any chikan kurta left for sale?",product_availability
+"maxi skirt turquoise നിറത്തിൽ തിരഞ്ഞെടുക്കാൻ പറ്റുമോ",product_color
+"wide leg jeans 38 അളവിൽ വാങ്ങാൻ കഴിയുമോ",product_size
+"I need to browse chikan kurta costing at most 1099",product_search
+"kids kurta നോട് സാമ്യമുള്ള മറ്റേതെങ്കിലും മോഡൽ കാണിക്കൂ",product_alternatives
+"Where can I click to shop the chikan kurta online?",product_link
+"party gown thuni khadi aanennu urappaano",product_details
+"Can we discuss your embroidered kurta range?",product_inquiry
+"Which organza saree variant is better than the modal version?",product_comparison
+"Which catalogue listing matches the school trousers shown in your story?",media_product_identification
+"Would the courier cover Chandragiri for a wide leg jeans?",delivery_query
+"Mavungal vare parcel ethunna divasam ariyanam",delivery_time_query
+"Mukkam side il ningade shop address etha",location_query
+"MD-8135 എന്ന ഓർഡർ ഇപ്പോൾ ഏത് ഘട്ടത്തിലാണ്",order_status
+"Stop order reference MD-8108 before dispatch please",cancel_order
+"long sleeve shirt vangiyappol stitching mosham aayirunnu",complaint
+"Shipment MD-8111 is stuck and overdue",delivery_issue
+"tunic യുടെ വിലയിൽ എന്തെങ്കിലും ഇളവ് നൽകുമോ",discount_inquiry
+"Is bank deposit a supported way to settle the bill?",payment_query
+"maternity dress തിരിച്ചു നൽകാനുള്ള വ്യവസ്ഥകൾ എന്താണ്",return_policy_query
+"rain jacket XS സൈസിലേക്ക് മാറ്റാനുള്ള വ്യവസ്ഥകൾ പറയാമോ",exchange_policy_query
+"silk blouse karyam oralod nerittu samsarichal mathi",human_handoff
+"maxi skirt 36 സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"maternity dress vangan interest undu but confirm aayittilla",purchase_interest
+"Please start a return for my linen trousers",return_request
+"Please swap the school trousers I bought for size 40",exchange_request
+"At what hour does the Kuthuparamba branch open?",business_hours_query
+"maternity dress inu enthu amount varum",product_price
+"Still selling the cargo shorts or all gone?",product_availability
+"wide leg jeans olive നിറത്തിൽ തിരഞ്ഞെടുക്കാൻ പറ്റുമോ",product_color
+"cotton dupatta 34 അളവിൽ വാങ്ങാൻ കഴിയുമോ",product_size
+"vacation ചടങ്ങിന് പറ്റിയ floral dress കണ്ടെത്താമോ",product_search
+"jeggings pole ulla mattoru style kanatte",product_alternatives
+"cotton pants online edukkaan ulla url tharane",product_link
+"oversized tee യുടെ തുണി jute ആണോ എന്ന് അറിയണം",product_details
+"long sleeve shirt ശേഖരത്തെ സംബന്ധിച്ച വിവരങ്ങൾ വേണം",product_inquiry
+"silk blouse യുടെ muslin മോഡലും സാധാരണ മോഡലും തമ്മിൽ വ്യത്യാസമെന്ത്",product_comparison
+"സ്റ്റോറിയിൽ ഇട്ട sleeveless top ഏത് ഉൽപ്പന്നമാണ്",media_product_identification
+"Would the courier cover Taliparamba for a silk blouse?",delivery_query
+"Estimated arrival duration for Neyyattinkara pls",delivery_time_query
+"Feroke side il ningade shop address etha",location_query
+"Has reference MD-8115 left your warehouse yet?",order_status
+"I'd like to withdraw order MD-8136",cancel_order
+"sleeveless top vangiyappol stitching mosham aayirunnu",complaint
+"MD-8105 parcel kittathe delivery complete ennu vannu",delivery_issue
+"Could you take anything off the marked price of crop top?",discount_inquiry
+"NEFT വഴി തുക അടയ്ക്കാൻ സാധിക്കുമോ",payment_query
+"tunic thirichu kodukkanulla rules entha",return_policy_query
+"rain jacket 40 സൈസിലേക്ക് മാറ്റാനുള്ള വ്യവസ്ഥകൾ പറയാമോ",exchange_policy_query
+"maxi skirt കാര്യം കടയിലെ ഒരാളോട് നേരിട്ട് സംസാരിക്കണം",human_handoff
+"cotton pants 38 സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"chikan kurta വാങ്ങാൻ താൽപ്പര്യമുണ്ട്, ഇതുവരെ ഉറപ്പിച്ചിട്ടില്ല",purchase_interest
+"കിട്ടിയ cargo shorts തിരിച്ചു നൽകണം",return_request
+"vangiya floral dress 38 size aakki maatti tharanam",exchange_request
+"Will your outlet near Chalakudy be open at 6 pm?",business_hours_query
+"price tag of the maxi skirt pls",product_price
+"chikan kurta ഇനി വാങ്ങാൻ ലഭിക്കുമോ",product_availability
+"formal pants wine നിറത്തിൽ തിരഞ്ഞെടുക്കാൻ പറ്റുമോ",product_color
+"maternity dress 34 അളവിൽ വാങ്ങാൻ കഴിയുമോ",product_size
+"Find something suitable from your cotton pants selection for vacation",product_search
+"rain jacket pole ulla mattoru style kanatte",product_alternatives
+"Where can I click to shop the embroidered kurta online?",product_link
+"cargo shorts യുടെ തുണി jute ആണോ എന്ന് അറിയണം",product_details
+"cotton dupatta ശേഖരത്തെ സംബന്ധിച്ച വിവരങ്ങൾ വേണം",product_inquiry
+"Which chikan kurta variant is better than the twill version?",product_comparison
+"Which catalogue listing matches the wide leg jeans shown in your story?",media_product_identification
+"Would the courier cover Panoor for a oversized tee?",delivery_query
+"When could a shipment reach Kayamkulam?",delivery_time_query
+"Could you give directions to the shop around Changanassery?",location_query
+"MD-8102 എന്ന ഓർഡർ ഇപ്പോൾ ഏത് ഘട്ടത്തിലാണ്",order_status
+"Stop order reference MD-8106 before dispatch please",cancel_order
+"The seam on the anarkali came apart immediately",complaint
+"Shipment MD-8134 is stuck and overdue",delivery_issue
+"oversized tee nte amount kurachu tharumo",discount_inquiry
+"party gown തിരിച്ചു നൽകാനുള്ള വ്യവസ്ഥകൾ എന്താണ്",return_policy_query
+"Under what conditions may I swap my party gown for 30?",exchange_policy_query
+"linen trousers karyam oralod nerittu samsarichal mathi",human_handoff
+"Please book one oversized tee in 4XL for me",order_request
+"I'm considering buying the kaftan, not ready to confirm",purchase_interest
+"കിട്ടിയ cotton dupatta തിരിച്ചു നൽകണം",return_request
+"വാങ്ങിയ tunic 36 സൈസിലേക്ക് മാറ്റിത്തരണം",exchange_request
+"Feroke shop ethra manikku close aavum",business_hours_query
+"sleeveless top inte cash ethra aavum",product_price
+"long sleeve shirt ippol kayyil indavo",product_availability
+"Any shades besides mint for that party gown?",product_color
+"sleeveless top 2XL അളവിൽ വാങ്ങാൻ കഴിയുമോ",product_size
+"I need to browse cargo shorts costing at most 2799",product_search
+"chikan kurta pole ulla mattoru style kanatte",product_alternatives
+"floral dress online edukkaan ulla url tharane",product_link
+"tunic യുടെ തുണി mesh ആണോ എന്ന് അറിയണം",product_details
+"I'd like to know more regarding that floral dress range",product_inquiry
+"Which rain jacket variant is better than the jacquard version?",product_comparison
+"സ്റ്റോറിയിൽ ഇട്ട silk blouse ഏത് ഉൽപ്പന്നമാണ്",media_product_identification
+"Would the courier cover Sulthan Bathery for a cotton dupatta?",delivery_query
+"Chalakudy vare parcel ethunna divasam ariyanam",delivery_time_query
+"Which street is your outlet on near Attingal?",location_query
+"Please look up the progress of reference MD-8103",order_status
+"MD-8128 booking venda niruthane",cancel_order
+"There is a defect in the printed saree you delivered",complaint
+"Shipment MD-8129 is stuck and overdue",delivery_issue
+"Could you take anything off the marked price of kaftan?",discount_inquiry
+"How long is the return window for your crop top?",return_policy_query
+"crop top vere 42 size aakki maattan rules entha",exchange_policy_query
+"sleeveless top karyam oralod nerittu samsarichal mathi",human_handoff
+"jeggings 44 സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"Interested in that organza saree, just deciding",purchase_interest
+"കിട്ടിയ wide leg jeans തിരിച്ചു നൽകണം",return_request
+"I need to exchange my straight cut kurti for 42",exchange_request
+"At what hour does the Karunagappally branch open?",business_hours_query
+"price tag of the sleeveless top pls",product_price
+"Still selling the anarkali or all gone?",product_availability
+"Any shades besides lavender for that crop top?",product_color
+"kids kurta inte 2XL measurement stock undo",product_size
+"I need to browse wide leg jeans costing at most 849",product_search
+"Got another style that resembles the kaftan?",product_alternatives
+"denim skirt online edukkaan ulla url tharane",product_link
+"Does your cargo shorts use satin cloth?",product_details
+"I'd like to know more regarding that anarkali range",product_inquiry
+"polo shirt inte tencel versionum normal versionum compare cheyyane",product_comparison
+"Which catalogue listing matches the embroidered kurta shown in your story?",media_product_identification
+"Would the courier cover Changanassery for a straight cut kurti?",delivery_query
+"Estimated arrival duration for Pala pls",delivery_time_query
+"Could you give directions to the shop around Mukkam?",location_query
+"MD-8114 order evide vare aayi",order_status
+"MD-8106 booking venda niruthane",cancel_order
+"The seam on the maxi skirt came apart immediately",complaint
+"MD-8125 parcel kittathe delivery complete ennu vannu",delivery_issue
+"Could you take anything off the marked price of sleeveless top?",discount_inquiry
+"long sleeve shirt thirichu kodukkanulla rules entha",return_policy_query
+"Under what conditions may I swap my tunic for 42?",exchange_policy_query
+"Could a staff member take over this chat about school trousers?",human_handoff
+"Please book one maternity dress in 28 for me",order_request
+"I'm considering buying the oversized tee, not ready to confirm",purchase_interest
+"കിട്ടിയ sleeveless top തിരിച്ചു നൽകണം",return_request
+"Please swap the rain jacket I bought for size 30",exchange_request
+"Chandragiri ലെ കട എത്ര മണി വരെ തുറക്കും",business_hours_query
+"kaftan inu enthu amount varum",product_price
+"Still selling the chikan kurta or all gone?",product_availability
+"floral dress il magenta shade kittan chance undo",product_color
+"Need to know if the maxi skirt runs in 36",product_size
+"school event nu idaan tunic options kanichu tharane",product_search
+"Could you show a different take on that knitted cardigan?",product_alternatives
+"Drop the checkout page for sleeveless top please",product_link
+"formal pants യുടെ തുണി poplin ആണോ എന്ന് അറിയണം",product_details
+"rain jacket ശേഖരത്തെ സംബന്ധിച്ച വിവരങ്ങൾ വേണം",product_inquiry
+"tunic inte velvet versionum normal versionum compare cheyyane",product_comparison
+"I saw a cotton pants in your video; identify that listing please",media_product_identification
+"Would the courier cover Guruvayur for a organza saree?",delivery_query
+"Estimated arrival duration for Feroke pls",delivery_time_query
+"Which street is your outlet on near Cheruvathur?",location_query
+"MD-8128 order evide vare aayi",order_status
+"I'd like to withdraw order MD-8113",cancel_order
+"The seam on the tunic came apart immediately",complaint
+"MD-8101 എത്തിച്ചെന്ന് കാണിക്കുന്നു എന്നാൽ കിട്ടിയില്ല",delivery_issue
+"Any promotional code for the embroidered kurta?",discount_inquiry
+"How long is the return window for your rain jacket?",return_policy_query
+"Under what conditions may I swap my printed saree for XS?",exchange_policy_query
+"Could a staff member take over this chat about formal pants?",human_handoff
+"Please book one denim skirt in 32 for me",order_request
+"Interested in that knitted cardigan, just deciding",purchase_interest
+"I want to send back the wide leg jeans I received",return_request
+"വാങ്ങിയ sleeveless top XS സൈസിലേക്ക് മാറ്റിത്തരണം",exchange_request
+"At what hour does the Taliparamba branch open?",business_hours_query
+"floral dress inte cash ethra aavum",product_price
+"Still selling the kids kurta or all gone?",product_availability
+"straight cut kurti lavender നിറത്തിൽ തിരഞ്ഞെടുക്കാൻ പറ്റുമോ",product_color
+"Would formal pants be sold in a 2XL fitting?",product_size
+"I need to browse maxi skirt costing at most 1699",product_search
+"Got another style that resembles the formal pants?",product_alternatives
+"polo shirt ഓൺലൈനിൽ വാങ്ങുന്ന പേജിന്റെ വിലാസം വേണം",product_link
+"straight cut kurti യുടെ തുണി satin ആണോ എന്ന് അറിയണം",product_details
+"I'd like to know more regarding that party gown range",product_inquiry
+"Help me compare the velvet and standard versions of knitted cardigan",product_comparison
+"സ്റ്റോറിയിൽ ഇട്ട anarkali ഏത് ഉൽപ്പന്നമാണ്",media_product_identification
+"Would the courier cover Periya for a wide leg jeans?",delivery_query
+"Estimated arrival duration for Uppala pls",delivery_time_query
+"Panoor ഭാഗത്ത് നിങ്ങളുടെ കടയുടെ വിലാസം എന്ത്",location_query
+"MD-8121 order evide vare aayi",order_status
+"MD-8134 എന്ന ഓർഡർ അയയ്ക്കുന്നതിന് മുമ്പ് റദ്ദാക്കൂ",cancel_order
+"The seam on the kaftan came apart immediately",complaint
+"MD-8119 എത്തിച്ചെന്ന് കാണിക്കുന്നു എന്നാൽ കിട്ടിയില്ല",delivery_issue
+"Could you take anything off the marked price of embroidered kurta?",discount_inquiry
+"printed saree thirichu kodukkanulla rules entha",return_policy_query
+"floral dress vere 36 size aakki maattan rules entha",exchange_policy_query
+"printed saree karyam oralod nerittu samsarichal mathi",human_handoff
+"embroidered kurta 32 സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"I'm considering buying the floral dress, not ready to confirm",purchase_interest
+"Please start a return for my formal pants",return_request
+"vangiya long sleeve shirt 2XL size aakki maatti tharanam",exchange_request
+"Kuthuparamba ലെ കട എത്ര മണി വരെ തുറക്കും",business_hours_query
+"straight cut kurti inu enthu amount varum",product_price
+"kids kurta ippol kayyil indavo",product_availability
+"Any shades besides cream for that oversized tee?",product_color
+"floral dress 38 അളവിൽ വാങ്ങാൻ കഴിയുമോ",product_size
+"Onam ചടങ്ങിന് പറ്റിയ knitted cardigan കണ്ടെത്താമോ",product_search
+"Got another style that resembles the wide leg jeans?",product_alternatives
+"Drop the checkout page for denim skirt please",product_link
+"linen trousers യുടെ തുണി tencel ആണോ എന്ന് അറിയണം",product_details
+"silk blouse collection sambandhichu kurachu vivaram venam",product_inquiry
+"straight cut kurti യുടെ satin മോഡലും സാധാരണ മോഡലും തമ്മിൽ വ്യത്യാസമെന്ത്",product_comparison
+"Storyil itta embroidered kurta item nte peru entha",media_product_identification
+"Would the courier cover Guruvayur for a maternity dress?",delivery_query
+"Uppala വരെ സാധനം എത്തുന്ന സമയമെത്ര",delivery_time_query
+"Which street is your outlet on near Angamaly?",location_query
+"MD-8138 order evide vare aayi",order_status
+"MD-8124 booking venda niruthane",cancel_order
+"anarkali vangiyappol stitching mosham aayirunnu",complaint
+"MD-8124 എത്തിച്ചെന്ന് കാണിക്കുന്നു എന്നാൽ കിട്ടിയില്ല",delivery_issue
+"Any promotional code for the sleeveless top?",discount_inquiry
+"school trousers തിരിച്ചു നൽകാനുള്ള വ്യവസ്ഥകൾ എന്താണ്",return_policy_query
+"floral dress 38 സൈസിലേക്ക് മാറ്റാനുള്ള വ്യവസ്ഥകൾ പറയാമോ",exchange_policy_query
+"school trousers karyam oralod nerittu samsarichal mathi",human_handoff
+"formal pants 36 സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"Interested in that polo shirt, just deciding",purchase_interest
+"kittiya anarkali return cheyyanam",return_request
+"vangiya tunic 38 size aakki maatti tharanam",exchange_request
+"Will your outlet near Angamaly be open at 6 pm?",business_hours_query
+"linen trousers inu enthu amount varum",product_price
+"silk blouse ippol kayyil indavo",product_availability
+"Could I choose a shade like mustard for the knitted cardigan?",product_color
+"cargo shorts 38 അളവിൽ വാങ്ങാൻ കഴിയുമോ",product_size
+"reception ചടങ്ങിന് പറ്റിയ straight cut kurti കണ്ടെത്താമോ",product_search
+"Could you show a different take on that party gown?",product_alternatives
+"anarkali online edukkaan ulla url tharane",product_link
+"organza saree യുടെ തുണി twill ആണോ എന്ന് അറിയണം",product_details
+"floral dress collection sambandhichu kurachu vivaram venam",product_inquiry
+"Which wide leg jeans variant is better than the satin version?",product_comparison
+"Storyil itta kaftan item nte peru entha",media_product_identification
+"Would the courier cover Attingal for a organza saree?",delivery_query
+"Pala vare parcel ethunna divasam ariyanam",delivery_time_query
+"Uppala side il ningade shop address etha",location_query
+"MD-8111 order evide vare aayi",order_status
+"I'd like to withdraw order MD-8140",cancel_order
+"കിട്ടിയ wide leg jeans യുടെ തുന്നൽ പൊളിഞ്ഞു പോയി",complaint
+"MD-8101 parcel kittathe delivery complete ennu vannu",delivery_issue
+"kaftan യുടെ വിലയിൽ എന്തെങ്കിലും ഇളവ് നൽകുമോ",discount_inquiry
+"What are the conditions for sending a kids kurta back?",return_policy_query
+"printed saree 4XL സൈസിലേക്ക് മാറ്റാനുള്ള വ്യവസ്ഥകൾ പറയാമോ",exchange_policy_query
+"Could a staff member take over this chat about floral dress?",human_handoff
+"jeggings 40 സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"oversized tee വാങ്ങാൻ താൽപ്പര്യമുണ്ട്, ഇതുവരെ ഉറപ്പിച്ചിട്ടില്ല",purchase_interest
+"I want to send back the party gown I received",return_request
+"I need to exchange my polo shirt for 42",exchange_request
+"Will your outlet near Perinthalmanna be open at 6 pm?",business_hours_query
+"Could you quote the amount for your tunic?",product_price
+"Still selling the denim skirt or all gone?",product_availability
+"Any shades besides mustard for that party gown?",product_color
+"rain jacket 28 അളവിൽ വാങ്ങാൻ കഴിയുമോ",product_size
+"Find something suitable from your straight cut kurti selection for Onam",product_search
+"Got another style that resembles the straight cut kurti?",product_alternatives
+"Where can I click to shop the cotton dupatta online?",product_link
+"Does your party gown use mesh cloth?",product_details
+"linen trousers ശേഖരത്തെ സംബന്ധിച്ച വിവരങ്ങൾ വേണം",product_inquiry
+"Help me compare the muslin and standard versions of cotton pants",product_comparison
+"സ്റ്റോറിയിൽ ഇട്ട embroidered kurta ഏത് ഉൽപ്പന്നമാണ്",media_product_identification
+"Would the courier cover Varkala for a chikan kurta?",delivery_query
+"Varkala വരെ സാധനം എത്തുന്ന സമയമെത്ര",delivery_time_query
+"Cheruvathur side il ningade shop address etha",location_query
+"MD-8119 order evide vare aayi",order_status
+"Stop order reference MD-8126 before dispatch please",cancel_order
+"There is a defect in the knitted cardigan you delivered",complaint
+"MD-8142 എത്തിച്ചെന്ന് കാണിക്കുന്നു എന്നാൽ കിട്ടിയില്ല",delivery_issue
+"Any promotional code for the wide leg jeans?",discount_inquiry
+"What are the conditions for sending a party gown back?",return_policy_query
+"Under what conditions may I swap my kaftan for 38?",exchange_policy_query
+"embroidered kurta karyam oralod nerittu samsarichal mathi",human_handoff
+"kaftan 42 സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"jeggings vangan interest undu but confirm aayittilla",purchase_interest
+"കിട്ടിയ printed saree തിരിച്ചു നൽകണം",return_request
+"വാങ്ങിയ kaftan 38 സൈസിലേക്ക് മാറ്റിത്തരണം",exchange_request
+"At what hour does the Periya branch open?",business_hours_query
+"Could you quote the amount for your long sleeve shirt?",product_price
+"oversized tee ഇനി വാങ്ങാൻ ലഭിക്കുമോ",product_availability
+"floral dress il peach shade kittan chance undo",product_color
+"Need to know if the wide leg jeans runs in 42",product_size
+"Christmas ചടങ്ങിന് പറ്റിയ printed saree കണ്ടെത്താമോ",product_search
+"Got another style that resembles the silk blouse?",product_alternatives
+"Drop the checkout page for floral dress please",product_link
+"embroidered kurta യുടെ തുണി jacquard ആണോ എന്ന് അറിയണം",product_details
+"I'd like to know more regarding that kaftan range",product_inquiry
+"Which jeggings variant is better than the muslin version?",product_comparison
+"I saw a sleeveless top in your video; identify that listing please",media_product_identification
+"Would the courier cover Pala for a chikan kurta?",delivery_query
+"Estimated arrival duration for Kalpetta pls",delivery_time_query
+"Kuthuparamba ഭാഗത്ത് നിങ്ങളുടെ കടയുടെ വിലാസം എന്ത്",location_query
+"Please look up the progress of reference MD-8120",order_status
+"MD-8112 എന്ന ഓർഡർ അയയ്ക്കുന്നതിന് മുമ്പ് റദ്ദാക്കൂ",cancel_order
+"കിട്ടിയ maxi skirt യുടെ തുന്നൽ പൊളിഞ്ഞു പോയി",complaint
+"MD-8133 parcel kittathe delivery complete ennu vannu",delivery_issue
+"tunic nte amount kurachu tharumo",discount_inquiry
+"What are the conditions for sending a polo shirt back?",return_policy_query
+"Under what conditions may I swap my organza saree for 32?",exchange_policy_query
+"straight cut kurti കാര്യം കടയിലെ ഒരാളോട് നേരിട്ട് സംസാരിക്കണം",human_handoff
+"Please book one school trousers in 44 for me",order_request
+"Interested in that sleeveless top, just deciding",purchase_interest
+"കിട്ടിയ polo shirt തിരിച്ചു നൽകണം",return_request
+"Please swap the cotton dupatta I bought for size 36",exchange_request
+"Angamaly shop ethra manikku close aavum",business_hours_query
+"price tag of the jeggings pls",product_price
+"formal pants ippol kayyil indavo",product_availability
+"Any shades besides mustard for that cotton dupatta?",product_color
+"Would chikan kurta be sold in a 4XL fitting?",product_size
+"I need to browse denim skirt costing at most 3499",product_search
+"linen trousers pole ulla mattoru style kanatte",product_alternatives
+"Where can I click to shop the long sleeve shirt online?",product_link
+"Does your straight cut kurti use velvet cloth?",product_details
+"Can we discuss your cotton pants range?",product_inquiry
+"Help me compare the jacquard and standard versions of maternity dress",product_comparison
+"സ്റ്റോറിയിൽ ഇട്ട tunic ഏത് ഉൽപ്പന്നമാണ്",media_product_identification
+"Would the courier cover Aluva for a kaftan?",delivery_query
+"Kayamkulam vare parcel ethunna divasam ariyanam",delivery_time_query
+"Which street is your outlet on near Karunagappally?",location_query
+"Please look up the progress of reference MD-8130",order_status
+"MD-8143 booking venda niruthane",cancel_order
+"കിട്ടിയ crop top യുടെ തുന്നൽ പൊളിഞ്ഞു പോയി",complaint
+"Shipment MD-8122 is stuck and overdue",delivery_issue
+"Could you take anything off the marked price of floral dress?",discount_inquiry
+"How long is the return window for your organza saree?",return_policy_query
+"long sleeve shirt vere 34 size aakki maattan rules entha",exchange_policy_query
+"Could a staff member take over this chat about jeggings?",human_handoff
+"knitted cardigan 32 order edukkanam",order_request
+"Interested in that denim skirt, just deciding",purchase_interest
+"kittiya cotton dupatta return cheyyanam",return_request
+"I need to exchange my kaftan for 28",exchange_request
+"At what hour does the Varkala branch open?",business_hours_query
+"cotton pants inte cash ethra aavum",product_price
+"denim skirt ഇനി വാങ്ങാൻ ലഭിക്കുമോ",product_availability
+"Any shades besides wine for that linen trousers?",product_color
+"Need to know if the maternity dress runs in 32",product_size
+"family function nu idaan school trousers options kanichu tharane",product_search
+"kaftan pole ulla mattoru style kanatte",product_alternatives
+"long sleeve shirt online edukkaan ulla url tharane",product_link
+"cargo shorts thuni mesh aanennu urappaano",product_details
+"sleeveless top collection sambandhichu kurachu vivaram venam",product_inquiry
+"Which anarkali variant is better than the muslin version?",product_comparison
+"I saw a embroidered kurta in your video; identify that listing please",media_product_identification
+"Would the courier cover Kayamkulam for a cargo shorts?",delivery_query
+"Guruvayur വരെ സാധനം എത്തുന്ന സമയമെത്ര",delivery_time_query
+"Could you give directions to the shop around Koyilandy?",location_query
+"MD-8125 order evide vare aayi",order_status
+"Stop order reference MD-8129 before dispatch please",cancel_order
+"There is a defect in the anarkali you delivered",complaint
+"MD-8121 എത്തിച്ചെന്ന് കാണിക്കുന്നു എന്നാൽ കിട്ടിയില്ല",delivery_issue
+"maternity dress യുടെ വിലയിൽ എന്തെങ്കിലും ഇളവ് നൽകുമോ",discount_inquiry
+"chikan kurta thirichu kodukkanulla rules entha",return_policy_query
+"long sleeve shirt vere 44 size aakki maattan rules entha",exchange_policy_query
+"Could a staff member take over this chat about organza saree?",human_handoff
+"Please book one straight cut kurti in 42 for me",order_request
+"crop top vangan interest undu but confirm aayittilla",purchase_interest
+"kittiya polo shirt return cheyyanam",return_request
+"Please swap the polo shirt I bought for size 34",exchange_request
+"Cheruvathur shop ethra manikku close aavum",business_hours_query
+"price tag of the knitted cardigan pls",product_price
+"Are there any rain jacket left for sale?",product_availability
+"Any shades besides charcoal for that maxi skirt?",product_color
+"cotton pants inte 4XL measurement stock undo",product_size
+"Eid nu idaan denim skirt options kanichu tharane",product_search
+"Could you show a different take on that sleeveless top?",product_alternatives
+"maternity dress online edukkaan ulla url tharane",product_link
+"Does your jeggings use khadi cloth?",product_details
+"jeggings ശേഖരത്തെ സംബന്ധിച്ച വിവരങ്ങൾ വേണം",product_inquiry
+"Which printed saree variant is better than the jacquard version?",product_comparison
+"I saw a jeggings in your video; identify that listing please",media_product_identification
+"Would the courier cover Taliparamba for a organza saree?",delivery_query
+"Tirur വരെ സാധനം എത്തുന്ന സമയമെത്ര",delivery_time_query
+"Which street is your outlet on near Muvattupuzha?",location_query
+"MD-8117 order evide vare aayi",order_status
+"Stop order reference MD-8128 before dispatch please",cancel_order
+"The seam on the silk blouse came apart immediately",complaint
+"MD-8135 എത്തിച്ചെന്ന് കാണിക്കുന്നു എന്നാൽ കിട്ടിയില്ല",delivery_issue
+"Any promotional code for the school trousers?",discount_inquiry
+"What are the conditions for sending a embroidered kurta back?",return_policy_query
+"cotton dupatta vere 36 size aakki maattan rules entha",exchange_policy_query
+"I'd prefer to discuss the oversized tee with an actual employee",human_handoff
+"I want to place a purchase for that cotton pants",order_request
+"knitted cardigan vangan interest undu but confirm aayittilla",purchase_interest
+"kittiya kaftan return cheyyanam",return_request
+"Please swap the printed saree I bought for size 40",exchange_request
+"Angamaly ലെ കട എത്ര മണി വരെ തുറക്കും",business_hours_query
+"anarkali inte cash ethra aavum",product_price
+"crop top ippol kayyil indavo",product_availability
+"long sleeve shirt turquoise നിറത്തിൽ തിരഞ്ഞെടുക്കാൻ പറ്റുമോ",product_color
+"Need to know if the crop top runs in 30",product_size
+"Find something suitable from your anarkali selection for engagement",product_search
+"Got another style that resembles the polo shirt?",product_alternatives
+"oversized tee ഓൺലൈനിൽ വാങ്ങുന്ന പേജിന്റെ വിലാസം വേണം",product_link
+"What is the textile used for your polo shirt?",product_details
+"Can we discuss your kids kurta range?",product_inquiry
+"Help me compare the twill and standard versions of denim skirt",product_comparison
+"Which catalogue listing matches the cotton dupatta shown in your story?",media_product_identification
+"Would the courier cover Panoor for a polo shirt?",delivery_query
+"Estimated arrival duration for Kayamkulam pls",delivery_time_query
+"Could you give directions to the shop around Karunagappally?",location_query
+"MD-8126 order evide vare aayi",order_status
+"Stop order reference MD-8125 before dispatch please",cancel_order
+"The seam on the chikan kurta came apart immediately",complaint
+"Tracking for MD-8139 says delivered but nothing came",delivery_issue
+"printed saree nte amount kurachu tharumo",discount_inquiry
+"cotton dupatta thirichu kodukkanulla rules entha",return_policy_query
+"Under what conditions may I swap my kaftan for 42?",exchange_policy_query
+"anarkali കാര്യം കടയിലെ ഒരാളോട് നേരിട്ട് സംസാരിക്കണം",human_handoff
+"Please book one wide leg jeans in 40 for me",order_request
+"embroidered kurta വാങ്ങാൻ താൽപ്പര്യമുണ്ട്, ഇതുവരെ ഉറപ്പിച്ചിട്ടില്ല",purchase_interest
+"kittiya embroidered kurta return cheyyanam",return_request
+"I need to exchange my formal pants for 40",exchange_request
+"Karunagappally shop ethra manikku close aavum",business_hours_query
+"maxi skirt inu enthu amount varum",product_price
+"Are there any silk blouse left for sale?",product_availability
+"cotton dupatta il rust shade kittan chance undo",product_color
+"Need to know if the denim skirt runs in 30",product_size
+"Onam nu idaan jeggings options kanichu tharane",product_search
+"cotton pants pole ulla mattoru style kanatte",product_alternatives
+"Drop the checkout page for kaftan please",product_link
+"Does your printed saree use twill cloth?",product_details
+"Can we discuss your polo shirt range?",product_inquiry
+"Which maternity dress variant is better than the modal version?",product_comparison
+"Which catalogue listing matches the sleeveless top shown in your story?",media_product_identification
+"Would the courier cover Tirur for a formal pants?",delivery_query
+"Perinthalmanna വരെ സാധനം എത്തുന്ന സമയമെത്ര",delivery_time_query
+"Which street is your outlet on near Aluva?",location_query
+"Has reference MD-8143 left your warehouse yet?",order_status
+"I'd like to withdraw order MD-8127",cancel_order
+"The seam on the floral dress came apart immediately",complaint
+"Tracking for MD-8134 says delivered but nothing came",delivery_issue
+"polo shirt nte amount kurachu tharumo",discount_inquiry
+"formal pants തിരിച്ചു നൽകാനുള്ള വ്യവസ്ഥകൾ എന്താണ്",return_policy_query
+"oversized tee vere 2XL size aakki maattan rules entha",exchange_policy_query
+"long sleeve shirt കാര്യം കടയിലെ ഒരാളോട് നേരിട്ട് സംസാരിക്കണം",human_handoff
+"crop top 38 order edukkanam",order_request
+"embroidered kurta vangan interest undu but confirm aayittilla",purchase_interest
+"കിട്ടിയ maternity dress തിരിച്ചു നൽകണം",return_request
+"Please swap the anarkali I bought for size 28",exchange_request
+"At what hour does the Bekal branch open?",business_hours_query
+"price tag of the wide leg jeans pls",product_price
+"wide leg jeans ippol kayyil indavo",product_availability
+"polo shirt charcoal നിറത്തിൽ തിരഞ്ഞെടുക്കാൻ പറ്റുമോ",product_color
+"knitted cardigan XS അളവിൽ വാങ്ങാൻ കഴിയുമോ",product_size
+"Eid nu idaan party gown options kanichu tharane",product_search
+"Could you show a different take on that cotton pants?",product_alternatives
+"printed saree online edukkaan ulla url tharane",product_link
+"Does your anarkali use twill cloth?",product_details
+"tunic ശേഖരത്തെ സംബന്ധിച്ച വിവരങ്ങൾ വേണം",product_inquiry
+"sleeveless top യുടെ modal മോഡലും സാധാരണ മോഡലും തമ്മിൽ വ്യത്യാസമെന്ത്",product_comparison
+"സ്റ്റോറിയിൽ ഇട്ട knitted cardigan ഏത് ഉൽപ്പന്നമാണ്",media_product_identification
+"Would the courier cover Perinthalmanna for a kaftan?",delivery_query
+"Estimated arrival duration for Panoor pls",delivery_time_query
+"Could you give directions to the shop around Chandragiri?",location_query
+"MD-8141 എന്ന ഓർഡർ ഇപ്പോൾ ഏത് ഘട്ടത്തിലാണ്",order_status
+"MD-8121 എന്ന ഓർഡർ അയയ്ക്കുന്നതിന് മുമ്പ് റദ്ദാക്കൂ",cancel_order
+"There is a defect in the cotton pants you delivered",complaint
+"MD-8115 parcel kittathe delivery complete ennu vannu",delivery_issue
+"rain jacket യുടെ വിലയിൽ എന്തെങ്കിലും ഇളവ് നൽകുമോ",discount_inquiry
+"What are the conditions for sending a rain jacket back?",return_policy_query
+"Under what conditions may I swap my denim skirt for 44?",exchange_policy_query
+"Could a staff member take over this chat about anarkali?",human_handoff
+"cotton dupatta 38 order edukkanam",order_request
+"I'm considering buying the polo shirt, not ready to confirm",purchase_interest
+"I want to send back the linen trousers I received",return_request
+"I need to exchange my straight cut kurti for 34",exchange_request
+"Will your outlet near Attingal be open at 6 pm?",business_hours_query
+"Could you quote the amount for your maternity dress?",product_price
+"straight cut kurti ippol kayyil indavo",product_availability
+"rain jacket il olive shade kittan chance undo",product_color
+"Would straight cut kurti be sold in a 38 fitting?",product_size
+"Find something suitable from your wide leg jeans selection for Christmas",product_search
+"Got another style that resembles the sleeveless top?",product_alternatives
+"Drop the checkout page for polo shirt please",product_link
+"sleeveless top thuni satin aanennu urappaano",product_details
+"Can we discuss your cargo shorts range?",product_inquiry
+"Which school trousers variant is better than the tencel version?",product_comparison
+"സ്റ്റോറിയിൽ ഇട്ട chikan kurta ഏത് ഉൽപ്പന്നമാണ്",media_product_identification
+"Would the courier cover Guruvayur for a tunic?",delivery_query
+"Guruvayur vare parcel ethunna divasam ariyanam",delivery_time_query
+"Uppala ഭാഗത്ത് നിങ്ങളുടെ കടയുടെ വിലാസം എന്ത്",location_query
+"Please look up the progress of reference MD-8113",order_status
+"I'd like to withdraw order MD-8135",cancel_order
+"There is a defect in the silk blouse you delivered",complaint
+"MD-8119 parcel kittathe delivery complete ennu vannu",delivery_issue
+"silk blouse യുടെ വിലയിൽ എന്തെങ്കിലും ഇളവ് നൽകുമോ",discount_inquiry
+"What are the conditions for sending a cargo shorts back?",return_policy_query
+"school trousers XS സൈസിലേക്ക് മാറ്റാനുള്ള വ്യവസ്ഥകൾ പറയാമോ",exchange_policy_query
+"tunic കാര്യം കടയിലെ ഒരാളോട് നേരിട്ട് സംസാരിക്കണം",human_handoff
+"wide leg jeans XS order edukkanam",order_request
+"Interested in that long sleeve shirt, just deciding",purchase_interest
+"Please start a return for my oversized tee",return_request
+"I need to exchange my linen trousers for XS",exchange_request
+"At what hour does the Koyilandy branch open?",business_hours_query
+"Could you quote the amount for your chikan kurta?",product_price
+"Still selling the maxi skirt or all gone?",product_availability
+"Any shades besides magenta for that chikan kurta?",product_color
+"rain jacket inte 36 measurement stock undo",product_size
+"Find something suitable from your wide leg jeans selection for engagement",product_search
+"polo shirt pole ulla mattoru style kanatte",product_alternatives
+"Where can I click to shop the formal pants online?",product_link
+"cotton dupatta യുടെ തുണി muslin ആണോ എന്ന് അറിയണം",product_details
+"embroidered kurta collection sambandhichu kurachu vivaram venam",product_inquiry
+"maxi skirt യുടെ net മോഡലും സാധാരണ മോഡലും തമ്മിൽ വ്യത്യാസമെന്ത്",product_comparison
+"I saw a wide leg jeans in your video; identify that listing please",media_product_identification
+"Would the courier cover Cheruvathur for a long sleeve shirt?",delivery_query
+"When could a shipment reach Taliparamba?",delivery_time_query
+"Could you give directions to the shop around Sulthan Bathery?",location_query
+"MD-8126 എന്ന ഓർഡർ ഇപ്പോൾ ഏത് ഘട്ടത്തിലാണ്",order_status
+"Stop order reference MD-8118 before dispatch please",cancel_order
+"കിട്ടിയ rain jacket യുടെ തുന്നൽ പൊളിഞ്ഞു പോയി",complaint
+"Shipment MD-8141 is stuck and overdue",delivery_issue
+"linen trousers യുടെ വിലയിൽ എന്തെങ്കിലും ഇളവ് നൽകുമോ",discount_inquiry
+"How long is the return window for your maxi skirt?",return_policy_query
+"Under what conditions may I swap my tunic for 34?",exchange_policy_query
+"Could a staff member take over this chat about rain jacket?",human_handoff
+"formal pants 44 സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"Interested in that straight cut kurti, just deciding",purchase_interest
+"kittiya chikan kurta return cheyyanam",return_request
+"I need to exchange my silk blouse for 30",exchange_request
+"Perinthalmanna ലെ കട എത്ര മണി വരെ തുറക്കും",business_hours_query
+"linen trousers inte cash ethra aavum",product_price
+"embroidered kurta ippol kayyil indavo",product_availability
+"denim skirt il lavender shade kittan chance undo",product_color
+"Would tunic be sold in a 44 fitting?",product_size
+"family function ചടങ്ങിന് പറ്റിയ silk blouse കണ്ടെത്താമോ",product_search
+"Could you show a different take on that anarkali?",product_alternatives
+"tunic online edukkaan ulla url tharane",product_link
+"straight cut kurti thuni jute aanennu urappaano",product_details
+"I'd like to know more regarding that maternity dress range",product_inquiry
+"Help me compare the net and standard versions of kaftan",product_comparison
+"സ്റ്റോറിയിൽ ഇട്ട linen trousers ഏത് ഉൽപ്പന്നമാണ്",media_product_identification
+"Would the courier cover Guruvayur for a kaftan?",delivery_query
+"When could a shipment reach Karunagappally?",delivery_time_query
+"Attingal ഭാഗത്ത് നിങ്ങളുടെ കടയുടെ വിലാസം എന്ത്",location_query
+"MD-8138 എന്ന ഓർഡർ ഇപ്പോൾ ഏത് ഘട്ടത്തിലാണ്",order_status
+"I'd like to withdraw order MD-8122",cancel_order
+"The seam on the straight cut kurti came apart immediately",complaint
+"Tracking for MD-8125 says delivered but nothing came",delivery_issue
+"Any promotional code for the knitted cardigan?",discount_inquiry
+"straight cut kurti തിരിച്ചു നൽകാനുള്ള വ്യവസ്ഥകൾ എന്താണ്",return_policy_query
+"Is there an exchange window for the chikan kurta?",exchange_policy_query
+"oversized tee കാര്യം കടയിലെ ഒരാളോട് നേരിട്ട് സംസാരിക്കണം",human_handoff
+"crop top XS order edukkanam",order_request
+"I'm considering buying the sleeveless top, not ready to confirm",purchase_interest
+"കിട്ടിയ school trousers തിരിച്ചു നൽകണം",return_request
+"Please swap the jeggings I bought for size 42",exchange_request
+"Uppala shop ethra manikku close aavum",business_hours_query
+"polo shirt വാങ്ങാൻ എത്ര പണം നൽകണം",product_price
+"maternity dress ippol kayyil indavo",product_availability
+"Any shades besides cream for that kaftan?",product_color
+"polo shirt inte 34 measurement stock undo",product_size
+"engagement nu idaan kids kurta options kanichu tharane",product_search
+"sleeveless top നോട് സാമ്യമുള്ള മറ്റേതെങ്കിലും മോഡൽ കാണിക്കൂ",product_alternatives
+"jeggings online edukkaan ulla url tharane",product_link
+"Does your school trousers use net cloth?",product_details
+"straight cut kurti ശേഖരത്തെ സംബന്ധിച്ച വിവരങ്ങൾ വേണം",product_inquiry
+"Help me compare the jacquard and standard versions of silk blouse",product_comparison
+"Storyil itta knitted cardigan item nte peru entha",media_product_identification
+"Would the courier cover Mavungal for a rain jacket?",delivery_query
+"When could a shipment reach Sulthan Bathery?",delivery_time_query
+"Pala side il ningade shop address etha",location_query
+"MD-8131 എന്ന ഓർഡർ ഇപ്പോൾ ഏത് ഘട്ടത്തിലാണ്",order_status
+"MD-8120 booking venda niruthane",cancel_order
+"tunic vangiyappol stitching mosham aayirunnu",complaint
+"Shipment MD-8126 is stuck and overdue",delivery_issue
+"Any promotional code for the rain jacket?",discount_inquiry
+"How long is the return window for your silk blouse?",return_policy_query
+"Under what conditions may I swap my knitted cardigan for 44?",exchange_policy_query
+"I'd prefer to discuss the organza saree with an actual employee",human_handoff
+"Please book one denim skirt in 44 for me",order_request
+"I'm considering buying the school trousers, not ready to confirm",purchase_interest
+"കിട്ടിയ knitted cardigan തിരിച്ചു നൽകണം",return_request
+"വാങ്ങിയ kaftan 42 സൈസിലേക്ക് മാറ്റിത്തരണം",exchange_request
+"At what hour does the Feroke branch open?",business_hours_query
+"Could you quote the amount for your jeggings?",product_price
+"jeggings ഇനി വാങ്ങാൻ ലഭിക്കുമോ",product_availability
+"silk blouse olive നിറത്തിൽ തിരഞ്ഞെടുക്കാൻ പറ്റുമോ",product_color
+"Need to know if the school trousers runs in 32",product_size
+"Find something suitable from your crop top selection for interview",product_search
+"oversized tee pole ulla mattoru style kanatte",product_alternatives
+"Drop the checkout page for cotton pants please",product_link
+"Does your cotton dupatta use modal cloth?",product_details
+"I'd like to know more regarding that maxi skirt range",product_inquiry
+"Help me compare the modal and standard versions of kids kurta",product_comparison
+"Which catalogue listing matches the chikan kurta shown in your story?",media_product_identification
+"Would the courier cover Chandragiri for a long sleeve shirt?",delivery_query
+"Karunagappally വരെ സാധനം എത്തുന്ന സമയമെത്ര",delivery_time_query
+"Could you give directions to the shop around Periya?",location_query
+"MD-8103 എന്ന ഓർഡർ ഇപ്പോൾ ഏത് ഘട്ടത്തിലാണ്",order_status
+"MD-8110 എന്ന ഓർഡർ അയയ്ക്കുന്നതിന് മുമ്പ് റദ്ദാക്കൂ",cancel_order
+"The seam on the embroidered kurta came apart immediately",complaint
+"MD-8123 എത്തിച്ചെന്ന് കാണിക്കുന്നു എന്നാൽ കിട്ടിയില്ല",delivery_issue
+"Could you take anything off the marked price of silk blouse?",discount_inquiry
+"How long is the return window for your denim skirt?",return_policy_query
+"Under what conditions may I swap my oversized tee for 42?",exchange_policy_query
+"I'd prefer to discuss the straight cut kurti with an actual employee",human_handoff
+"crop top 30 order edukkanam",order_request
+"Interested in that rain jacket, just deciding",purchase_interest
+"Please start a return for my maternity dress",return_request
+"vangiya formal pants 4XL size aakki maatti tharanam",exchange_request
+"Mukkam ലെ കട എത്ര മണി വരെ തുറക്കും",business_hours_query
+"Could you quote the amount for your sleeveless top?",product_price
+"anarkali ഇനി വാങ്ങാൻ ലഭിക്കുമോ",product_availability
+"Could I choose a shade like teal for the jeggings?",product_color
+"denim skirt inte 38 measurement stock undo",product_size
+"I need to browse chikan kurta costing at most 3499",product_search
+"Could you show a different take on that straight cut kurti?",product_alternatives
+"jeggings ഓൺലൈനിൽ വാങ്ങുന്ന പേജിന്റെ വിലാസം വേണം",product_link
+"cotton pants thuni jacquard aanennu urappaano",product_details
+"formal pants collection sambandhichu kurachu vivaram venam",product_inquiry
+"Help me compare the net and standard versions of cargo shorts",product_comparison
+"Which catalogue listing matches the long sleeve shirt shown in your story?",media_product_identification
+"Would the courier cover Panoor for a cargo shorts?",delivery_query
+"Bekal vare parcel ethunna divasam ariyanam",delivery_time_query
+"Guruvayur side il ningade shop address etha",location_query
+"MD-8127 എന്ന ഓർഡർ ഇപ്പോൾ ഏത് ഘട്ടത്തിലാണ്",order_status
+"MD-8116 booking venda niruthane",cancel_order
+"There is a defect in the oversized tee you delivered",complaint
+"MD-8105 എത്തിച്ചെന്ന് കാണിക്കുന്നു എന്നാൽ കിട്ടിയില്ല",delivery_issue
+"jeggings യുടെ വിലയിൽ എന്തെങ്കിലും ഇളവ് നൽകുമോ",discount_inquiry
+"What are the conditions for sending a school trousers back?",return_policy_query
+"formal pants vere 30 size aakki maattan rules entha",exchange_policy_query
+"I'd prefer to discuss the cotton pants with an actual employee",human_handoff
+"formal pants 44 order edukkanam",order_request
+"cargo shorts vangan interest undu but confirm aayittilla",purchase_interest
+"kittiya straight cut kurti return cheyyanam",return_request
+"വാങ്ങിയ cargo shorts 28 സൈസിലേക്ക് മാറ്റിത്തരണം",exchange_request
+"Panoor shop ethra manikku close aavum",business_hours_query
+"cargo shorts വാങ്ങാൻ എത്ര പണം നൽകണം",product_price
+"sleeveless top ഇനി വാങ്ങാൻ ലഭിക്കുമോ",product_availability
+"kids kurta il peach shade kittan chance undo",product_color
+"Would wide leg jeans be sold in a 38 fitting?",product_size
+"Find something suitable from your oversized tee selection for school event",product_search
+"formal pants pole ulla mattoru style kanatte",product_alternatives
+"knitted cardigan ഓൺലൈനിൽ വാങ്ങുന്ന പേജിന്റെ വിലാസം വേണം",product_link
+"Does your school trousers use satin cloth?",product_details
+"cotton pants ശേഖരത്തെ സംബന്ധിച്ച വിവരങ്ങൾ വേണം",product_inquiry
+"printed saree യുടെ mesh മോഡലും സാധാരണ മോഡലും തമ്മിൽ വ്യത്യാസമെന്ത്",product_comparison
+"I saw a cargo shorts in your video; identify that listing please",media_product_identification
+"Would the courier cover Chalakudy for a knitted cardigan?",delivery_query
+"Feroke vare parcel ethunna divasam ariyanam",delivery_time_query
+"Could you give directions to the shop around Perinthalmanna?",location_query
+"Please look up the progress of reference MD-8107",order_status
+"Stop order reference MD-8131 before dispatch please",cancel_order
+"കിട്ടിയ sleeveless top യുടെ തുന്നൽ പൊളിഞ്ഞു പോയി",complaint
+"Tracking for MD-8135 says delivered but nothing came",delivery_issue
+"jeggings nte amount kurachu tharumo",discount_inquiry
+"How long is the return window for your embroidered kurta?",return_policy_query
+"Under what conditions may I swap my party gown for 28?",exchange_policy_query
+"formal pants കാര്യം കടയിലെ ഒരാളോട് നേരിട്ട് സംസാരിക്കണം",human_handoff
+"cotton pants 30 സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"kids kurta vangan interest undu but confirm aayittilla",purchase_interest
+"kittiya rain jacket return cheyyanam",return_request
+"വാങ്ങിയ straight cut kurti 32 സൈസിലേക്ക് മാറ്റിത്തരണം",exchange_request
+"Ramanattukara ലെ കട എത്ര മണി വരെ തുറക്കും",business_hours_query
+"kids kurta inte cash ethra aavum",product_price
+"Are there any embroidered kurta left for sale?",product_availability
+"Any shades besides mint for that maternity dress?",product_color
+"Would linen trousers be sold in a 42 fitting?",product_size
+"Eid ചടങ്ങിന് പറ്റിയ cotton pants കണ്ടെത്താമോ",product_search
+"party gown pole ulla mattoru style kanatte",product_alternatives
+"Where can I click to shop the straight cut kurti online?",product_link
+"cargo shorts thuni jute aanennu urappaano",product_details
+"kids kurta collection sambandhichu kurachu vivaram venam",product_inquiry
+"crop top യുടെ jacquard മോഡലും സാധാരണ മോഡലും തമ്മിൽ വ്യത്യാസമെന്ത്",product_comparison
+"Storyil itta polo shirt item nte peru entha",media_product_identification
+"Would the courier cover Perinthalmanna for a denim skirt?",delivery_query
+"Sulthan Bathery വരെ സാധനം എത്തുന്ന സമയമെത്ര",delivery_time_query
+"Chalakudy side il ningade shop address etha",location_query
+"Has reference MD-8140 left your warehouse yet?",order_status
+"Stop order reference MD-8102 before dispatch please",cancel_order
+"formal pants vangiyappol stitching mosham aayirunnu",complaint
+"MD-8106 എത്തിച്ചെന്ന് കാണിക്കുന്നു എന്നാൽ കിട്ടിയില്ല",delivery_issue
+"Could you take anything off the marked price of printed saree?",discount_inquiry
+"How long is the return window for your cargo shorts?",return_policy_query
+"kids kurta vere 28 size aakki maattan rules entha",exchange_policy_query
+"Could a staff member take over this chat about party gown?",human_handoff
+"maxi skirt 34 order edukkanam",order_request
+"party gown vangan interest undu but confirm aayittilla",purchase_interest
+"kittiya knitted cardigan return cheyyanam",return_request
+"I need to exchange my cotton dupatta for 44",exchange_request
+"Pala ലെ കട എത്ര മണി വരെ തുറക്കും",business_hours_query
+"maxi skirt വാങ്ങാൻ എത്ര പണം നൽകണം",product_price
+"Are there any wide leg jeans left for sale?",product_availability
+"straight cut kurti teal നിറത്തിൽ തിരഞ്ഞെടുക്കാൻ പറ്റുമോ",product_color
+"sleeveless top inte 2XL measurement stock undo",product_size
+"I need to browse linen trousers costing at most 949",product_search
+"Could you show a different take on that kaftan?",product_alternatives
+"Drop the checkout page for jeggings please",product_link
+"Does your chikan kurta use muslin cloth?",product_details
+"I'd like to know more regarding that tunic range",product_inquiry
+"Which kaftan variant is better than the net version?",product_comparison
+"I saw a silk blouse in your video; identify that listing please",media_product_identification
+"Would the courier cover Bekal for a jeggings?",delivery_query
+"Uppala vare parcel ethunna divasam ariyanam",delivery_time_query
+"Mattannur ഭാഗത്ത് നിങ്ങളുടെ കടയുടെ വിലാസം എന്ത്",location_query
+"Please look up the progress of reference MD-8105",order_status
+"Stop order reference MD-8139 before dispatch please",cancel_order
+"There is a defect in the floral dress you delivered",complaint
+"MD-8140 എത്തിച്ചെന്ന് കാണിക്കുന്നു എന്നാൽ കിട്ടിയില്ല",delivery_issue
+"oversized tee യുടെ വിലയിൽ എന്തെങ്കിലും ഇളവ് നൽകുമോ",discount_inquiry
+"embroidered kurta തിരിച്ചു നൽകാനുള്ള വ്യവസ്ഥകൾ എന്താണ്",return_policy_query
+"Under what conditions may I swap my kids kurta for 44?",exchange_policy_query
+"straight cut kurti karyam oralod nerittu samsarichal mathi",human_handoff
+"tunic 36 സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"I'm considering buying the tunic, not ready to confirm",purchase_interest
+"I want to send back the organza saree I received",return_request
+"vangiya denim skirt 34 size aakki maatti tharanam",exchange_request
+"Neyyattinkara shop ethra manikku close aavum",business_hours_query
+"crop top inu enthu amount varum",product_price
+"sleeveless top ippol kayyil indavo",product_availability
+"crop top il mint shade kittan chance undo",product_color
+"maxi skirt inte 40 measurement stock undo",product_size
+"Christmas nu idaan rain jacket options kanichu tharane",product_search
+"Could you show a different take on that chikan kurta?",product_alternatives
+"wide leg jeans online edukkaan ulla url tharane",product_link
+"Does your cotton pants use velvet cloth?",product_details
+"oversized tee ശേഖരത്തെ സംബന്ധിച്ച വിവരങ്ങൾ വേണം",product_inquiry
+"formal pants inte tencel versionum normal versionum compare cheyyane",product_comparison
+"സ്റ്റോറിയിൽ ഇട്ട polo shirt ഏത് ഉൽപ്പന്നമാണ്",media_product_identification
+"Would the courier cover Chalakudy for a cargo shorts?",delivery_query
+"Kuthuparamba vare parcel ethunna divasam ariyanam",delivery_time_query
+"Could you give directions to the shop around Panoor?",location_query
+"MD-8100 order evide vare aayi",order_status
+"MD-8103 എന്ന ഓർഡർ അയയ്ക്കുന്നതിന് മുമ്പ് റദ്ദാക്കൂ",cancel_order
+"The seam on the kids kurta came apart immediately",complaint
+"MD-8120 എത്തിച്ചെന്ന് കാണിക്കുന്നു എന്നാൽ കിട്ടിയില്ല",delivery_issue
+"chikan kurta യുടെ വിലയിൽ എന്തെങ്കിലും ഇളവ് നൽകുമോ",discount_inquiry
+"anarkali thirichu kodukkanulla rules entha",return_policy_query
+"tunic vere 36 size aakki maattan rules entha",exchange_policy_query
+"embroidered kurta കാര്യം കടയിലെ ഒരാളോട് നേരിട്ട് സംസാരിക്കണം",human_handoff
+"sleeveless top 42 order edukkanam",order_request
+"Interested in that tunic, just deciding",purchase_interest
+"kittiya printed saree return cheyyanam",return_request
+"I need to exchange my linen trousers for 38",exchange_request
+"Will your outlet near Mattannur be open at 6 pm?",business_hours_query
+"embroidered kurta inte cash ethra aavum",product_price
+"party gown ippol kayyil indavo",product_availability
+"maxi skirt il olive shade kittan chance undo",product_color
+"knitted cardigan inte 40 measurement stock undo",product_size
+"I need to browse organza saree costing at most 649",product_search
+"floral dress നോട് സാമ്യമുള്ള മറ്റേതെങ്കിലും മോഡൽ കാണിക്കൂ",product_alternatives
+"silk blouse online edukkaan ulla url tharane",product_link
+"Does your cargo shorts use modal cloth?",product_details
+"Can we discuss your kaftan range?",product_inquiry
+"silk blouse യുടെ twill മോഡലും സാധാരണ മോഡലും തമ്മിൽ വ്യത്യാസമെന്ത്",product_comparison
+"Which catalogue listing matches the cargo shorts shown in your story?",media_product_identification
+"Mukkam വരെ സാധനം അയച്ചു തരാൻ പറ്റുമോ",delivery_query
+"Estimated arrival duration for Ramanattukara pls",delivery_time_query
+"Which street is your outlet on near Mavungal?",location_query
+"MD-8134 order evide vare aayi",order_status
+"I'd like to withdraw order MD-8120",cancel_order
+"school trousers vangiyappol stitching mosham aayirunnu",complaint
+"MD-8127 എത്തിച്ചെന്ന് കാണിക്കുന്നു എന്നാൽ കിട്ടിയില്ല",delivery_issue
+"Could you take anything off the marked price of kids kurta?",discount_inquiry
+"How long is the return window for your printed saree?",return_policy_query
+"crop top vere 32 size aakki maattan rules entha",exchange_policy_query
+"school trousers കാര്യം കടയിലെ ഒരാളോട് നേരിട്ട് സംസാരിക്കണം",human_handoff
+"party gown 42 order edukkanam",order_request
+"I'm considering buying the cargo shorts, not ready to confirm",purchase_interest
+"I want to send back the knitted cardigan I received",return_request
+"vangiya rain jacket 36 size aakki maatti tharanam",exchange_request
+"Will your outlet near Panoor be open at 6 pm?",business_hours_query
+"jeggings inu enthu amount varum",product_price
+"Still selling the wide leg jeans or all gone?",product_availability
+"tunic il peach shade kittan chance undo",product_color
+"long sleeve shirt inte 2XL measurement stock undo",product_size
+"interview ചടങ്ങിന് പറ്റിയ sleeveless top കണ്ടെത്താമോ",product_search
+"oversized tee നോട് സാമ്യമുള്ള മറ്റേതെങ്കിലും മോഡൽ കാണിക്കൂ",product_alternatives
+"Where can I click to shop the knitted cardigan online?",product_link
+"Does your sleeveless top use twill cloth?",product_details
+"floral dress ശേഖരത്തെ സംബന്ധിച്ച വിവരങ്ങൾ വേണം",product_inquiry
+"Which formal pants variant is better than the khadi version?",product_comparison
+"സ്റ്റോറിയിൽ ഇട്ട denim skirt ഏത് ഉൽപ്പന്നമാണ്",media_product_identification
+"Would the courier cover Changanassery for a kids kurta?",delivery_query
+"Aluva വരെ സാധനം എത്തുന്ന സമയമെത്ര",delivery_time_query
+"Kayamkulam side il ningade shop address etha",location_query
+"Has reference MD-8128 left your warehouse yet?",order_status
+"I'd like to withdraw order MD-8123",cancel_order
+"knitted cardigan vangiyappol stitching mosham aayirunnu",complaint
+"MD-8144 എത്തിച്ചെന്ന് കാണിക്കുന്നു എന്നാൽ കിട്ടിയില്ല",delivery_issue
+"Any promotional code for the silk blouse?",discount_inquiry
+"knitted cardigan thirichu kodukkanulla rules entha",return_policy_query
+"long sleeve shirt 44 സൈസിലേക്ക് മാറ്റാനുള്ള വ്യവസ്ഥകൾ പറയാമോ",exchange_policy_query
+"sleeveless top കാര്യം കടയിലെ ഒരാളോട് നേരിട്ട് സംസാരിക്കണം",human_handoff
+"silk blouse 32 സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"I'm considering buying the jeggings, not ready to confirm",purchase_interest
+"കിട്ടിയ organza saree തിരിച്ചു നൽകണം",return_request
+"I need to exchange my kaftan for XS",exchange_request
+"Aluva shop ethra manikku close aavum",business_hours_query
+"polo shirt inu enthu amount varum",product_price
+"Are there any organza saree left for sale?",product_availability
+"straight cut kurti il rust shade kittan chance undo",product_color
+"floral dress 30 അളവിൽ വാങ്ങാൻ കഴിയുമോ",product_size
+"reception nu idaan printed saree options kanichu tharane",product_search
+"Could you show a different take on that cotton dupatta?",product_alternatives
+"Drop the checkout page for rain jacket please",product_link
+"floral dress thuni tencel aanennu urappaano",product_details
+"maternity dress collection sambandhichu kurachu vivaram venam",product_inquiry
+"party gown inte poplin versionum normal versionum compare cheyyane",product_comparison
+"സ്റ്റോറിയിൽ ഇട്ട organza saree ഏത് ഉൽപ്പന്നമാണ്",media_product_identification
+"Would the courier cover Kalpetta for a maxi skirt?",delivery_query
+"Attingal വരെ സാധനം എത്തുന്ന സമയമെത്ര",delivery_time_query
+"Which street is your outlet on near Changanassery?",location_query
+"MD-8123 എന്ന ഓർഡർ ഇപ്പോൾ ഏത് ഘട്ടത്തിലാണ്",order_status
+"I'd like to withdraw order MD-8112",cancel_order
+"maternity dress vangiyappol stitching mosham aayirunnu",complaint
+"Shipment MD-8113 is stuck and overdue",delivery_issue
+"Could you take anything off the marked price of tunic?",discount_inquiry
+"denim skirt തിരിച്ചു നൽകാനുള്ള വ്യവസ്ഥകൾ എന്താണ്",return_policy_query
+"crop top 36 സൈസിലേക്ക് മാറ്റാനുള്ള വ്യവസ്ഥകൾ പറയാമോ",exchange_policy_query
+"I'd prefer to discuss the crop top with an actual employee",human_handoff
+"cotton dupatta 36 സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"denim skirt വാങ്ങാൻ താൽപ്പര്യമുണ്ട്, ഇതുവരെ ഉറപ്പിച്ചിട്ടില്ല",purchase_interest
+"Please start a return for my floral dress",return_request
+"vangiya chikan kurta 44 size aakki maatti tharanam",exchange_request
+"Will your outlet near Varkala be open at 6 pm?",business_hours_query
+"Could you quote the amount for your silk blouse?",product_price
+"tunic ഇനി വാങ്ങാൻ ലഭിക്കുമോ",product_availability
+"Any shades besides olive for that knitted cardigan?",product_color
+"anarkali inte 2XL measurement stock undo",product_size
+"I need to browse jeggings costing at most 1899",product_search
+"Got another style that resembles the linen trousers?",product_alternatives
+"kaftan online edukkaan ulla url tharane",product_link
+"anarkali യുടെ തുണി modal ആണോ എന്ന് അറിയണം",product_details
+"Can we discuss your long sleeve shirt range?",product_inquiry
+"organza saree inte twill versionum normal versionum compare cheyyane",product_comparison
+"Storyil itta denim skirt item nte peru entha",media_product_identification
+"Karunagappally വരെ സാധനം അയച്ചു തരാൻ പറ്റുമോ",delivery_query
+"Chalakudy വരെ സാധനം എത്തുന്ന സമയമെത്ര",delivery_time_query
+"Varkala ഭാഗത്ത് നിങ്ങളുടെ കടയുടെ വിലാസം എന്ത്",location_query
+"Please look up the progress of reference MD-8116",order_status
+"MD-8125 എന്ന ഓർഡർ അയയ്ക്കുന്നതിന് മുമ്പ് റദ്ദാക്കൂ",cancel_order
+"കിട്ടിയ cotton dupatta യുടെ തുന്നൽ പൊളിഞ്ഞു പോയി",complaint
+"Shipment MD-8139 is stuck and overdue",delivery_issue
+"Could you take anything off the marked price of cargo shorts?",discount_inquiry
+"long sleeve shirt തിരിച്ചു നൽകാനുള്ള വ്യവസ്ഥകൾ എന്താണ്",return_policy_query
+"school trousers 4XL സൈസിലേക്ക് മാറ്റാനുള്ള വ്യവസ്ഥകൾ പറയാമോ",exchange_policy_query
+"chikan kurta karyam oralod nerittu samsarichal mathi",human_handoff
+"maternity dress 32 സൈസ് എനിക്ക് ഓർഡർ ചെയ്യണം",order_request
+"I'm considering buying the knitted cardigan, not ready to confirm",purchase_interest
+"I want to send back the maternity dress I received",return_request
+"വാങ്ങിയ chikan kurta 2XL സൈസിലേക്ക് മാറ്റിത്തരണം",exchange_request
+"At what hour does the Mavungal branch open?",business_hours_query
+"tunic inte cash ethra aavum",product_price
+"maxi skirt ഇനി വാങ്ങാൻ ലഭിക്കുമോ",product_availability
+"formal pants il teal shade kittan chance undo",product_color
+"Would jeggings be sold in a XS fitting?",product_size
+"family function nu idaan printed saree options kanichu tharane",product_search
+"organza saree pole ulla mattoru style kanatte",product_alternatives
+"Where can I click to shop the crop top online?",product_link
+"kids kurta thuni muslin aanennu urappaano",product_details
+"wide leg jeans ശേഖരത്തെ സംബന്ധിച്ച വിവരങ്ങൾ വേണം",product_inquiry
+"Which oversized tee variant is better than the jute version?",product_comparison
+"Which catalogue listing matches the denim skirt shown in your story?",media_product_identification
+"Would the courier cover Chandragiri for a formal pants?",delivery_query
+"Ramanattukara vare parcel ethunna divasam ariyanam",delivery_time_query
+"Could you give directions to the shop around Kuthuparamba?",location_query
+"Please look up the progress of reference MD-8111",order_status
+"Stop order reference MD-8137 before dispatch please",cancel_order
+"The seam on the oversized tee came apart immediately",complaint
+"MD-8106 parcel kittathe delivery complete ennu vannu",delivery_issue
+"long sleeve shirt യുടെ വിലയിൽ എന്തെങ്കിലും ഇളവ് നൽകുമോ",discount_inquiry
+"How long is the return window for your school trousers?",return_policy_query
+"Under what conditions may I swap my long sleeve shirt for 36?",exchange_policy_query
+"I'd prefer to discuss the anarkali with an actual employee",human_handoff
+"Please book one jeggings in 2XL for me",order_request
+"I'm considering buying the crop top, not ready to confirm",purchase_interest
+"I want to send back the floral dress I received",return_request
+"vangiya straight cut kurti 40 size aakki maatti tharanam",exchange_request
+"Kalpetta ലെ കട എത്ര മണി വരെ തുറക്കും",business_hours_query
+"chikan kurta വാങ്ങാൻ എത്ര പണം നൽകണം",product_price
+"school trousers ippol kayyil indavo",product_availability
+"cotton pants magenta നിറത്തിൽ തിരഞ്ഞെടുക്കാൻ പറ്റുമോ",product_color
+"Need to know if the chikan kurta runs in 4XL",product_size
+"I need to browse floral dress costing at most 1699",product_search
+"Got another style that resembles the oversized tee?",product_alternatives
+"Where can I click to shop the cargo shorts online?",product_link
+"Does your silk blouse use muslin cloth?",product_details
+"I'd like to know more regarding that linen trousers range",product_inquiry
+"Which embroidered kurta variant is better than the jacquard version?",product_comparison
+"I saw a knitted cardigan in your video; identify that listing please",media_product_identification
+"Would the courier cover Bekal for a anarkali?",delivery_query
+"When could a shipment reach Cheruvathur?",delivery_time_query
+"Angamaly ഭാഗത്ത് നിങ്ങളുടെ കടയുടെ വിലാസം എന്ത്",location_query
+"MD-8115 എന്ന ഓർഡർ ഇപ്പോൾ ഏത് ഘട്ടത്തിലാണ്",order_status
+"MD-8132 എന്ന ഓർഡർ അയയ്ക്കുന്നതിന് മുമ്പ് റദ്ദാക്കൂ",cancel_order
+"കിട്ടിയ formal pants യുടെ തുന്നൽ പൊളിഞ്ഞു പോയി",complaint
+"Tracking for MD-8144 says delivered but nothing came",delivery_issue
+"maxi skirt യുടെ വിലയിൽ എന്തെങ്കിലും ഇളവ് നൽകുമോ",discount_inquiry
+"How long is the return window for your tunic?",return_policy_query
+"Under what conditions may I swap my crop top for 28?",exchange_policy_query
