@@ -6,6 +6,7 @@ on:
       - main
       - phase-*
       - fix/production-readiness
+      - meridin-2.0-intelligence
   pull_request:
     branches:
       - main
@@ -34,6 +35,11 @@ jobs:
           cache: pip
       - name: Install test dependencies
         run: python -m pip install -r requirements-dev.txt
+      - name: Retrain and evaluate experimental classifier
+        if: github.ref_name == 'meridin-2.0-intelligence'
+        run: |
+          python -m app.ml.train_intent
+          python -m app.ml.evaluate_intent
       - name: Run backend tests
         env:
           APP_ENV: test
