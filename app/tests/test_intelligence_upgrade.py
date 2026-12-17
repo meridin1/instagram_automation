@@ -19,3 +19,20 @@ async def test_ambiguous_ml_prediction_is_not_executed(monkeypatch):
     result = await intent_router.route_intent("ambiguous text", None, {}, False)
     assert result.intent == "unknown"
     assert result.clarification_required
+
+
+def test_factual_guard_rejects_invented_price_and_link():
+    from app.services.response_validator import validates_generated_reply
+    facts = [{"price": 799, "url": "https://shop.example/item"}]
+    assert validates_generated_reply("₹799", facts)
+    assert not validates_generated_reply("₹499", facts)
+    assert not validates_generated_reply("https://evil.example/item", facts)
+
+
+def test_read_only_compound_planner(monkeypatch):
+    from app.services import action_planner
+    def fake_detect(text, product):
+        return IntentResult("product_price" if "price" in text else "delivery_query", .99, "rules", {})
+    monkeypatch.setattr(action_planner, "detect", fake_detect)
+    actions = action_planner.plan_actions("price? delivery?", IntentResult("product_price", .99, "rules", {}), None)
+    assert [item.intent for _, item in actions] == ["product_price", "delivery_query"]

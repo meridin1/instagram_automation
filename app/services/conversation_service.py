@@ -283,13 +283,26 @@ async def _process_inbound_unlocked(
             raise
 
     response_started = time.monotonic()
-    reply, status = await build_response(
-        client_id, intent, product, text,
-        visual_candidates=visual_candidates,
-        visual_filtered_candidates=visual_filtered_candidates,
-        has_image=bool(image_url and source_product is None),
-        context=context,
-    )
+    from app.services.action_planner import plan_actions
+    actions = [(text, intent)] if image_url else plan_actions(text, intent, product)
+    replies = []
+    status = "automated"
+    for action_text, action_intent in actions:
+        answer, status = await build_response(
+            client_id, action_intent, product, action_text,
+            visual_candidates=visual_candidates,
+            visual_filtered_candidates=visual_filtered_candidates,
+            has_image=bool(image_url and source_product is None),
+            context=context,
+        )
+        if answer and answer not in replies:
+            replies.append(answer)
+        if status == "human":
+            break
+        if len(actions) > 1:
+            selected = context.get("product_id")
+            product = await get_product(client_id, selected) if selected else None
+    reply = "\n\n".join(replies)
     # build_response may resolve a product through catalogue search. Reload it
     # from the conversation context so a requested photo can be sent after text.
     context_product_id = context.get("product_id") if "product_id" in context else context_product_id
