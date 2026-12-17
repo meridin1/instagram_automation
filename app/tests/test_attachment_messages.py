@@ -22,11 +22,31 @@ async def test_attachment_only_dm_gets_safe_reply(marker, expected):
 
 
 @pytest.mark.asyncio
-async def test_attachment_marker_does_not_call_llm(monkeypatch):
+@pytest.mark.parametrize("kind", ["image", "audio", "video", "other"])
+async def test_attachment_marker_does_not_call_llm(monkeypatch, kind):
     async def unexpected_call(*args, **kwargs):
         raise AssertionError("LLM should not be called for an internal attachment marker")
 
     monkeypatch.setattr("app.services.ai_orchestrator.llm_service.classify", unexpected_call)
-    result = await understand("[instagram_attachment:image]", None, {}, True, "unused-client")
+    result = await understand(f"[instagram_attachment:{kind}]", None, {}, True, "unused-client")
     assert result.intent == "unknown"
     assert result.source == "rules"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("language", "expected"),
+    [
+        ("English", "type your question"),
+        ("Malayalam", "ചോദ്യം ഇവിടെ ടൈപ്പ്"),
+        ("Manglish", "Chodyam ivide type"),
+    ],
+)
+async def test_voice_note_requests_typed_question(language, expected):
+    marker = "[instagram_attachment:audio]"
+    intent = IntentResult(intent="unknown", confidence=1.0, source="rules", entities={})
+    reply, status = await build_response(
+        "unused-client", intent, None, marker, context={"language": language}
+    )
+    assert expected in reply
+    assert status == "automated"
