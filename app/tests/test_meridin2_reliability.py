@@ -64,3 +64,28 @@ def test_punctuation_does_not_become_a_price(text):
 
 def test_rupee_amount_with_comma_and_decimal():
     assert detect("kurti under Rs 1,299.50").entities["MAX_PRICE"] == 1299.50
+
+
+def test_training_corrections_require_approved_anonymized_text():
+    from app.api.routes.ai_analytics import TrainingCorrectionInput
+    from pydantic import ValidationError
+    valid = TrainingCorrectionInput(corrected_intent="product_price", anonymized_text="Price ethraya", approved=True)
+    assert valid.corrected_intent == "product_price"
+    for invalid in [
+        {"corrected_intent": "invented_label", "anonymized_text": "Price please", "approved": True},
+        {"corrected_intent": "product_price", "anonymized_text": "Call me at 9876543210", "approved": True},
+        {"corrected_intent": "product_price", "anonymized_text": "Price please", "approved": False},
+    ]:
+        with pytest.raises(ValidationError):
+            TrainingCorrectionInput(**invalid)
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["order_request", "order_status", "cancel_order", "return_request", "exchange_request"])
+async def test_unimplemented_transactions_are_handed_to_staff(monkeypatch, kind):
+    from unittest.mock import AsyncMock
+    from app.services import response_service as service
+    from app.services.intent import IntentResult
+    monkeypatch.setattr(service, "business_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(service, "automation_settings", AsyncMock(return_value={}))
+    _, status = await service.build_response("shop", IntentResult(kind, .99, "rules", {}), None, "request")
+    assert status == "human"

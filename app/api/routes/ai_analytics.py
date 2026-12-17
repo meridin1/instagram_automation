@@ -1,7 +1,10 @@
 from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Depends, Query, HTTPException
 from bson import ObjectId
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
+from typing import Literal
+import re
+from app.services.intent import INTENTS
 from app.core.security import get_client_id
 from app.database.mongo import db
 from app.services.usage_service import get_client_usage
@@ -55,7 +58,7 @@ async def list_evaluations(days: int = Query(default=7, ge=1, le=90), limit: int
                      "intent": item.get("intent", "unknown"), "intent_source": item.get("intent_source", ""),
                      "confidence": item.get("intent_confidence", 0), "outcome": item.get("outcome", ""),
                      "intent_correct": item.get("intent_correct"), "catalogue_correct": item.get("catalogue_correct"),
-                     "reply_grounded": item.get("reply_grounded"), "created_at": item.get("created_at")})
+                     "reply_grounded": item.get("reply_grounded"), "corrected_intent": item.get("corrected_intent"), "created_at": item.get("created_at")})
     return rows
 
 @router.post("/evaluations/{event_id}/review")
@@ -67,3 +70,65 @@ async def review_event(event_id: str, payload: ReviewInput, client_id: str = Dep
     result = await db().ai_evaluation_events.update_one({"_id": oid, "client_id": client_id, "event": "message_processed"}, {"$set": updates})
     if not result.matched_count: raise HTTPException(404, "Evaluation event not found")
     return {"ok": True, "reviewed": True}
+
+
+class TrainingCorrectionInput(BaseModel):
+    corrected_intent: str
+    anonymized_text: str = Field(min_length=2, max_length=500)
+    approved: Literal[True]
+
+    @field_validator("corrected_intent")
+    @classmethod
+    def validate_intent(cls, value):
+        if value not in INTENTS:
+            raise ValueError("Choose a supported intent label")
+        return value
+
+    @field_validator("anonymized_text")
+    @classmethod
+    def validate_text(cls, value):
+        value = value.strip()
+        if len(value) < 2:
+            raise ValueError("Enter a nonempty anonymized example")
+        if re.search(r"[^\s@]+@[^\s@]+\.[^\s@]+|https?://|(?<!\d)\+?\d(?:[ -]?\d){9,}(?!\d)", value, re.I):
+            raise ValueError("Remove email addresses, URLs and phone numbers before approving")
+        return value
+
+
+@router.post("/evaluations/{event_id}/training-correction")
+async def save_training_correction(event_id: str, payload: TrainingCorrectionInput,
+                                   client_id: str = Depends(get_client_id)):
+    try:
+        oid = ObjectId(event_id)
+    except Exception:
+        raise HTTPException(400, "Invalid evaluation event id")
+    events = db().ai_evaluation_events
+    query = {"_id": oid, "client_id": client_id, "event": "message_processed"}
+    original = await events.find_one(query)
+    if not original:
+        raise HTTPException(404, "Evaluation event not found")
+    if original.get("intent") == payload.corrected_intent:
+        raise HTTPException(400, "Correction must differ from predicted intent")
+    result = await events.update_one(query, {"$set": {
+        "corrected_intent": payload.corrected_intent,
+        "training_text": payload.anonymized_text,
+        "training_approved": True,
+        "intent_correct": False,
+        "reviewed_at": datetime.now(timezone.utc),
+    }})
+    if not result.matched_count:
+        raise HTTPException(404, "Evaluation event not found")
+    return {"ok": True, "corrected_intent": payload.corrected_intent}
+
+
+@router.get("/training-candidates")
+async def training_candidates(limit: int = Query(default=50, ge=1, le=100),
+                              client_id: str = Depends(get_client_id)):
+    # Tenant-specific review queue only; never train automatically or export raw DMs.
+    cursor = db().ai_evaluation_events.find(
+        {"client_id": client_id, "event": "message_processed", "training_approved": True,
+         "intent_correct": False},
+        {"training_text": 1, "corrected_intent": 1, "reviewed_at": 1},
+    ).sort("reviewed_at", -1).limit(limit)
+    return [{"id": str(row["_id"]), "text": row.get("training_text", ""),
+             "intent": row.get("corrected_intent")} async for row in cursor]
