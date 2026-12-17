@@ -62,8 +62,8 @@ def _display_price(product: dict, language: str, entities: dict | None = None) -
 def _product_list(results: list[dict], heading: str, language: str, entities: dict | None = None) -> str:
     entities = entities or {}
     lines = [heading]
-    for product in results:
-        line = f"• {product.get('name', '')} — {_display_price(product, language, entities)}"
+    for index, product in enumerate(results, 1):
+        line = f"{index}. {product.get('name', '')} — {_display_price(product, language, entities)}"
         if not in_stock_for_size(product, entities.get("SIZE", ""), entities.get("COLOR", "")):
             line += f" ({reply_text(language, 'out_of_stock_label')})"
         lines.append(line)
@@ -126,6 +126,8 @@ async def build_response(
         return reply_text(language, key, **values)
 
     def product_list(items: list[dict], heading: str | None = None, entities: dict | None = None) -> str:
+        from app.services.context_manager import remember_choices
+        remember_choices(context, items)
         return _product_list(items, heading or tr("matching_products"), language, entities)
 
     def visual_target(items: list[dict]):
@@ -190,6 +192,9 @@ async def build_response(
     if original_text in {"[instagram_attachment:other]", "[instagram_attachment:post]"}:
         return tr("attachment"), "automated"
 
+    if context.get("choice_product_ids") and not has_image and intent.intent in {"product_price", "product_size", "product_color", "product_availability", "product_link", "product_details"} and not any(intent.entities.get(k) for k in ("CATEGORY", "PRODUCT")):
+        return tr("ask_choice"), "automated"
+
     settings = await business_settings(client_id)
     question = original_text.casefold()
     wants_outfit_advice = bool(re.search(r"\b(?:suggest|recommend)\b[^?.!]*\boutfits?\b", question))
@@ -232,11 +237,16 @@ async def build_response(
 
     # Tier 3: ask a concise clarification instead of executing a low-confidence guess.
     if intent.clarification_required and not (has_image and visual_filtered_candidates):
+        context["clarification_count"] = int(context.get("clarification_count", 0)) + 1
+        if context["clarification_count"] >= 3 and automation.get("human_handoff_on_unknown", True):
+            return handoff_notice(language, "I’ll connect you with our team so they can help." )
         if intent.entities.get("CATEGORY"):
             return tr("clarify_category"), "automated"
         if intent.needs_context or intent.entities.get("PRODUCT"):
             return tr("clarify_item"), "automated"
         return tr("clarify_goal"), "automated"
+
+    context.pop("clarification_count", None)
 
     # Answer deadline questions with the shop's saved guidance and an explicit caveat.
     if intent.intent == "delivery_time_query" and is_delivery_deadline_query(original_text):
@@ -477,9 +487,7 @@ async def build_response(
             )
             if historical_name:
                 results = [item for item in results if _matches_product_name(historical_name, item)]
-            if intent.intent == "product_alternatives" and results:
-                target = results[0]
-            elif len(results) == 1:
+            if len(results) == 1:
                 target = results[0]
             elif len(results) > 1:
                 context["reply_product_ids"] = [str(item.get("_id")) for item in results[:3] if item.get("_id")]
