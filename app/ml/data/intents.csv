@@ -4639,363 +4639,363 @@ text,intent
 "kids frock il broken zip undu complaint aanu",complaint
 "abaya offer undo chechi",discount_inquiry
 "nightwear nu bank transfer accept cheyyumo",payment_query
-"formal shirt return ethra divasam ullil",return_policy_query
-"track pants 36 size aayi exchange cheyyamo",exchange_policy_query
-"my COD order sambandhich ownerod samsarikkamo",human_handoff
-"cargo pants വില എത്രയാണ്",product_price
-"saree ഇപ്പോൾ സ്റ്റോക്കുണ്ടോ",product_availability
-"co-ord set grey കളർ ഉണ്ടോ",product_color
-"formal shirt S അളവിൽ ഉണ്ടോ",product_size
-"1800 രൂപയ്ക്കുള്ളിൽ midi dress കാണിക്കൂ",product_search
-"nightwear പോലെയുള്ള മറ്റു ഡിസൈനുകൾ",product_alternatives
-"kids frock ന്റെ ലിങ്ക് തരാമോ",product_link
-"t-shirt തുണി എന്താണ്",product_details
-"straight jeans സംബന്ധിച്ച് ഒരു സംശയം ഉണ്ട്",product_inquiry
-"cotton palazzo ഉം സാധാരണ മോഡലും താരതമ്യം ചെയ്യാമോ",product_comparison
-"What is the name of the nightwear in the photo?",media_product_identification
-"Kasaragod ലേക്ക് blouse അയക്കാമോ",delivery_query
-"When would my formal shirt arrive in Alappuzha?",delivery_time_query
-"jeans ന്റെ a defective sleeve സംബന്ധിച്ച് പരാതി ഉണ്ട്",complaint
-"cotton kurti ഓഫർ ഉണ്ടോ",discount_inquiry
-"kids frock ന് Paytm സ്വീകരിക്കുമോ",payment_query
-"midi dress തിരിച്ചു നൽകാമോ",return_policy_query
-"formal shirt 30 സൈസിലേക്ക് മാറ്റാമോ",exchange_policy_query
-"t-shirt നെക്കുറിച്ച് ജീവനക്കാരനോട് സംസാരിക്കണം",human_handoff
-"kids frock vilayenthanu",product_price
-"Is the maxi dress available right now?",product_availability
-"Can I get blue colour in kids frock?",product_color
-"track pants size ethokke undu",product_size
-"Looking for formal shirt for casual outing",product_search
-"Any other designs like this co-ord set?",product_alternatives
-"track pants purchase link tharumo",product_link
-"Is the fabric of salwar suit rayon?",product_details
-"linen shirt details ariyan undu",product_inquiry
-"Which is better, cotton kurti or yellow cotton kurti?",product_comparison
-"ഞാൻ അയച്ച പോസ്റ്റിലെ silk saree ഏതാണ്",media_product_identification
-"Can you ship co-ord set to Kannur?",delivery_query
-"straight jeans Kanhangad ൽ എപ്പോൾ എത്തും",delivery_time_query
-"The hoodie you sent has damaged stitching",complaint
-"Can you offer a better price for hoodie?",discount_inquiry
-"Can I pay for denim jacket using Google Pay?",payment_query
-"How many days do I have to return t-shirt?",return_policy_query
-"Can I exchange shorts for size 34?",exchange_policy_query
-"I want to talk to the store owner about jeans",human_handoff
-"Chechi track pants ethra rs aanu",product_price
-"shirt stockil indoo",product_availability
-"midi dress maroon colour undo",product_color
-"shirt 3XL fit kittumo",product_size
-"maroon printed kurta kaanikkamo",product_search
-"denim jacket vere pattern undo",product_alternatives
-"cotton kurti nte website link venam",product_link
-"blouse cotton aano fabric",product_details
-"silk saree kurich onnu ariyanam",product_inquiry
-"pink shorts aano matte design aano better",product_comparison
-"Identify the saree from the post I shared",media_product_identification
-"Kannur il salwar suit ayakkan pattumo",delivery_query
-"When would my t-shirt arrive in Kochi?",delivery_time_query
-"Kittiya sweater nu bad packaging problem undu",complaint
-"saree rate kurakkan pattumo",discount_inquiry
-"palazzo nu Google Pay accept cheyyumo",payment_query
-"shorts return policy entha",return_policy_query
-"shorts S size aayi exchange cheyyamo",exchange_policy_query
-"the shirt order sambandhich ownerod samsarikkamo",human_handoff
-"hoodie വില അറിയണം",product_price
-"dupatta ഉണ്ടോ",product_availability
-"track pants red കളർ ഉണ്ടോ",product_color
-"printed kurta 30 സൈസ് കിട്ടുമോ",product_size
-"grey maxi dress കാണിക്കാമോ",product_search
-"maxi dress ന് വേറെ മോഡൽ കാണിക്കാമോ",product_alternatives
-"hoodie ന്റെ ലിങ്ക് തരാമോ",product_link
-"party dress denim മെറ്റീരിയൽ ആണോ",product_details
-"gown കളക്ഷനെക്കുറിച്ച് പറയാമോ",product_inquiry
-"georgette blouse ഉം സാധാരണ മോഡലും താരതമ്യം ചെയ്യാമോ",product_comparison
-"ഞാൻ അയച്ച പോസ്റ്റിലെ kurti ഏതാണ്",media_product_identification
-"Thrissur ലേക്ക് midi dress അയക്കാമോ",delivery_query
-"shorts Palakkad ൽ എപ്പോൾ എത്തും",delivery_time_query
-"leggings ന്റെ a defective sleeve സംബന്ധിച്ച് പരാതി ഉണ്ട്",complaint
-"sweater ന് ഡിസ്കൗണ്ട് ഉണ്ടോ",discount_inquiry
-"t-shirt ന് Google Pay സ്വീകരിക്കുമോ",payment_query
-"straight jeans എത്ര ദിവസത്തിനുള്ളിൽ തിരിച്ചു നൽകാം",return_policy_query
-"churidar 30 സൈസിലേക്ക് മാറ്റാമോ",exchange_policy_query
-"my latest purchase സംബന്ധിച്ച് ഉടമയോട് സംസാരിക്കാമോ",human_handoff
-"How much for the churidar?",product_price
-"Ningal printed kurta vilkkunnundo",product_availability
-"Can I get green colour in shorts?",product_color
-"Can I get size 28 for sweater?",product_size
-"Looking for frock for daily wear",product_search
-"Any other designs like this shorts?",product_alternatives
-"Where is the link to buy nightwear?",product_link
-"Is the fabric of silk saree denim?",product_details
-"Need some information about kurta",product_inquiry
-"Which is better, palazzo or yellow palazzo?",product_comparison
-"Photoil kaanunna cotton kurti model etha",media_product_identification
-"Can you ship shorts to Wayanad?",delivery_query
-"cotton kurti Trivandrum il eppo ethum",delivery_time_query
-"The printed kurta you sent has faded print",complaint
-"Can you offer a better price for silk saree?",discount_inquiry
-"Can I pay for party dress using online payment?",payment_query
-"What is your return policy for gown?",return_policy_query
-"Can I exchange track pants for size XS?",exchange_policy_query
-"I want to talk to the store owner about midi dress",human_handoff
-"shorts nte vila parayamo",product_price
-"jeans undo",product_availability
-"formal shirt grey colour undo",product_color
-"party dress M fit kittumo",product_size
-"2000 inu thazhe kids frock kaanikk",product_search
-"midi dress pole vere model kaanikkamo",product_alternatives
-"top nte website link venam",product_link
-"gown material entha",product_details
-"skirt kurich onnu ariyanam",product_inquiry
-"green printed kurta aano matte design aano better",product_comparison
-"ഞാൻ അയച്ച പോസ്റ്റിലെ party dress ഏതാണ്",media_product_identification
-"Kozhikode il track pants ayakkan pattumo",delivery_query
-"blouse Malappuram ൽ എപ്പോൾ എത്തും",delivery_time_query
-"Kittiya track pants nu wrong colour problem undu",complaint
-"dupatta discount undo",discount_inquiry
-"hoodie nu cash accept cheyyumo",payment_query
-"dupatta return policy entha",return_policy_query
-"midi dress exchange policy entha",exchange_policy_query
-"midi dress ne kurich real personod mindanam",human_handoff
-"maxi dress വില അറിയണം",product_price
-"frock ഉണ്ടോ",product_availability
-"blouse red കളർ ഉണ്ടോ",product_color
-"dupatta XS സൈസ് കിട്ടുമോ",product_size
-"pink track pants കാണിക്കാമോ",product_search
-"shirt പോലെ മറ്റൊരു ഡിസൈൻ ഉണ്ടോ",product_alternatives
-"salwar suit വാങ്ങാനുള്ള ലിങ്ക് അയക്കാമോ",product_link
-"palazzo denim മെറ്റീരിയൽ ആണോ",product_details
-"gown സംബന്ധിച്ച് ഒരു സംശയം ഉണ്ട്",product_inquiry
-"georgette dupatta ഉം സാധാരണ മോഡലും താരതമ്യം ചെയ്യാമോ",product_comparison
-"Reelil ulla denim jacket ethanu",media_product_identification
-"Trivandrum ലേക്ക് shorts അയക്കാമോ",delivery_query
-"When would my kurta arrive in Kottayam?",delivery_time_query
-"കിട്ടിയ dupatta ന് a stain ഉണ്ട്",complaint
-"churidar വില കുറയ്ക്കാമോ",discount_inquiry
-"maxi dress ന് online payment സ്വീകരിക്കുമോ",payment_query
-"formal shirt എത്ര ദിവസത്തിനുള്ളിൽ തിരിച്ചു നൽകാം",return_policy_query
-"dupatta 34 സൈസിലേക്ക് മാറ്റാമോ",exchange_policy_query
-"frock കുറിച്ച് ഒരാളോട് നേരിട്ട് സംസാരിക്കണം",human_handoff
-"What is the price of gown?",product_price
-"Is the leggings available right now?",product_availability
-"Is frock offered in white?",product_color
-"Does palazzo come in size S?",product_size
-"Please show denim jacket under Rs 450",product_search
-"Do you have similar shorts designs?",product_alternatives
-"Where is the link to buy midi dress?",product_link
-"Is the fabric of dupatta viscose?",product_details
-"I have a question about the saree",product_inquiry
-"Which is better, maxi dress or red maxi dress?",product_comparison
-"റീലിൽ കാണുന്ന shirt ഏതാ",media_product_identification
-"Can you ship formal shirt to Manjeri?",delivery_query
-"shorts Malappuram ൽ എപ്പോൾ എത്തും",delivery_time_query
-"I am unhappy with the saree because of wrong size",complaint
-"Can you offer a better price for churidar?",discount_inquiry
-"Can I pay for cargo pants using UPI?",payment_query
-"Can I return sweater if it does not fit?",return_policy_query
-"Can I exchange hoodie for size XL?",exchange_policy_query
-"I want to talk to the store owner about nightwear",human_handoff
-"blouse price ethraya",product_price
-"leggings stockil indoo",product_availability
-"palazzo colors ethokke aanu",product_color
-"shorts 34 fit kittumo",product_size
-"red dupatta kaanikkamo",product_search
-"cotton kurti vere design undo",product_alternatives
-"shirt nte website link venam",product_link
-"sweater chiffon aano fabric",product_details
-"trousers kurich onnu ariyanam",product_inquiry
-"blue blouse aano matte design aano better",product_comparison
-"Njan share cheytha postile shirt ethanu",media_product_identification
-"Thrissur il dupatta ayakkan pattumo",delivery_query
-"nightwear Alappuzha il eppo ethum",delivery_time_query
-"Kittiya skirt nu torn fabric problem undu",complaint
-"kids frock rate kurakkan pattumo",discount_inquiry
-"nightwear nu debit card accept cheyyumo",payment_query
-"track pants return ethra divasam ullil",return_policy_query
-"hoodie vere colour exchange pattumo",exchange_policy_query
-"gown kurich staffinod samsarikkanam",human_handoff
-"skirt വില എത്രയാണ്",product_price
-"abaya ഇപ്പോൾ സ്റ്റോക്കുണ്ടോ",product_availability
-"sweater blue കളർ ഉണ്ടോ",product_color
-"nightwear XXL സൈസ് കിട്ടുമോ",product_size
-"college ന് പറ്റിയ frock വേണം",product_search
-"salwar suit പോലെ മറ്റൊരു ഡിസൈൻ ഉണ്ടോ",product_alternatives
-"hoodie പ്രോഡക്റ്റ് പേജ് അയക്കൂ",product_link
-"leggings silk മെറ്റീരിയൽ ആണോ",product_details
-"co-ord set നെക്കുറിച്ച് അറിയണം",product_inquiry
-"ഈ രണ്ട് linen shirt ഡിസൈനുകൾ തമ്മിൽ എന്താണ് വ്യത്യാസം",product_comparison
-"റീലിൽ കാണുന്ന kurta ഏതാ",media_product_identification
-"Trivandrum ലേക്ക് churidar അയക്കാമോ",delivery_query
-"sweater Kasaragod ൽ എപ്പോൾ എത്തും",delivery_time_query
-"salwar suit ന്റെ incorrect product സംബന്ധിച്ച് പരാതി ഉണ്ട്",complaint
-"shirt ന് ഡിസ്കൗണ്ട് ഉണ്ടോ",discount_inquiry
-"silk saree ന് PhonePe സ്വീകരിക്കുമോ",payment_query
-"kurta തിരിച്ചു നൽകാമോ",return_policy_query
-"abaya S സൈസിലേക്ക് മാറ്റാമോ",exchange_policy_query
-"the order from your Instagram സംബന്ധിച്ച് ഉടമയോട് സംസാരിക്കാമോ",human_handoff
-"How much for the top?",product_price
-"Ningal silk saree vilkkunnundo",product_availability
-"Can I get red colour in party dress?",product_color
-"Does abaya come in size M?",product_size
-"Looking for cargo pants for wedding",product_search
-"Any other designs like this jeans?",product_alternatives
-"Where is the link to buy frock?",product_link
-"Is the fabric of co-ord set silk?",product_details
-"Need some information about skirt",product_inquiry
-"How does chiffon salwar suit compare with the regular one?",product_comparison
-"Photoil kaanunna shorts model etha",media_product_identification
-"Can you ship trousers to Kollam?",delivery_query
-"When would my jeans arrive in Palakkad?",delivery_time_query
-"maxi dress quality problem damaged stitching",complaint
-"Can you offer a better price for shirt?",discount_inquiry
-"How do I make payment for dupatta?",payment_query
-"How many days do I have to return formal shirt?",return_policy_query
-"Can I exchange shirt for size XS?",exchange_policy_query
-"Please connect me to a human regarding my pending order",human_handoff
-"Chechi printed kurta ethra rs aanu",product_price
-"cotton kurti available aano chechi",product_availability
-"linen shirt pink colour undo",product_color
-"straight jeans 28 size undo",product_size
-"750 inu thazhe co-ord set kaanikk",product_search
-"churidar vere pattern undo",product_alternatives
-"abaya nte website link venam",product_link
-"denim jacket chiffon aano fabric",product_details
-"track pants kurich onnu ariyanam",product_inquiry
-"grey t-shirt aano matte design aano better",product_comparison
-"ഞാൻ അയച്ച പോസ്റ്റിലെ shorts ഏതാണ്",media_product_identification
-"Manjeri lekku delivery undo",delivery_query
-"skirt Nileshwar ൽ എപ്പോൾ എത്തും",delivery_time_query
-"skirt il a stain undu complaint aanu",complaint
-"denim jacket rate kurakkan pattumo",discount_inquiry
-"gown nu card accept cheyyumo",payment_query
-"jeans return policy entha",return_policy_query
-"linen shirt 36 size aayi exchange cheyyamo",exchange_policy_query
-"shorts ne kurich real personod mindanam",human_handoff
-"nightwear വില അറിയണം",product_price
-"co-ord set ഉണ്ടോ",product_availability
-"blouse yellow കളർ ഉണ്ടോ",product_color
-"silk saree 30 സൈസ് കിട്ടുമോ",product_size
-"999 രൂപയ്ക്കുള്ളിൽ kurta കാണിക്കൂ",product_search
-"track pants പോലെ മറ്റൊരു ഡിസൈൻ ഉണ്ടോ",product_alternatives
-"t-shirt പ്രോഡക്റ്റ് പേജ് അയക്കൂ",product_link
-"straight jeans crepe മെറ്റീരിയൽ ആണോ",product_details
-"frock നെക്കുറിച്ച് അറിയണം",product_inquiry
-"navy hoodie ആണോ മറ്റേത് ആണോ നല്ലത്",product_comparison
-"Which shorts is shown in your reel?",media_product_identification
-"Kottayam ലേക്ക് gown അയക്കാമോ",delivery_query
-"When would my cotton kurti arrive in Malappuram?",delivery_time_query
-"അയച്ച cotton kurti ൽ loose buttons ആണ് പ്രശ്നം",complaint
-"skirt ന് ഡിസ്കൗണ്ട് ഉണ്ടോ",discount_inquiry
-"abaya ന് PhonePe സ്വീകരിക്കുമോ",payment_query
-"maxi dress തിരിച്ചു നൽകാമോ",return_policy_query
-"jeans എക്സ്ചേഞ്ച് നയം എന്താണ്",exchange_policy_query
-"my recent booking സംബന്ധിച്ച് ഉടമയോട് സംസാരിക്കാമോ",human_handoff
-"How much for the kurta?",product_price
-"Is the kurti available right now?",product_availability
-"Can I get yellow colour in linen shirt?",product_color
-"Does trousers come in size M?",product_size
-"Please show leggings under Rs 800",product_search
-"Any other designs like this dupatta?",product_alternatives
-"Send the purchase link for track pants",product_link
-"Tell me the fabric and care details of palazzo",product_details
-"track pants details ariyan undu",product_inquiry
-"How does wool kurti compare with the regular one?",product_comparison
-"ഞാൻ അയച്ച പോസ്റ്റിലെ t-shirt ഏതാണ്",media_product_identification
-"Can you ship palazzo to Iritty?",delivery_query
-"dupatta Kollam ൽ എപ്പോൾ എത്തും",delivery_time_query
-"I am unhappy with the linen shirt because of missing item",complaint
-"Is there a sale on abaya?",discount_inquiry
-"Can I pay for silk saree using cash?",payment_query
-"What is your return policy for track pants?",return_policy_query
-"Can I exchange kurta for size 28?",exchange_policy_query
-"Can I speak to someone about hoodie?",human_handoff
-"churidar price ethraya",product_price
-"straight jeans stockil indoo",product_availability
-"saree pink colour undo",product_color
-"co-ord set M fit kittumo",product_size
-"green churidar kaanikkamo",product_search
-"top vere design undo",product_alternatives
-"blouse link ayakkamo",product_link
-"midi dress crepe aano fabric",product_details
-"co-ord set kurich onnu ariyanam",product_inquiry
-"crepe top um normal modelum thammil entha vyathyasam",product_comparison
-"What is the name of the kurta in the photo?",media_product_identification
-"Thalassery il shirt ayakkan pattumo",delivery_query
-"When would my maxi dress arrive in Thrissur?",delivery_time_query
-"Kittiya kurti nu a defective sleeve problem undu",complaint
-"cotton kurti discount undo",discount_inquiry
-"nightwear nu Paytm accept cheyyumo",payment_query
-"frock return policy entha",return_policy_query
-"skirt XS size aayi exchange cheyyamo",exchange_policy_query
-"straight jeans ne kurich real personod mindanam",human_handoff
-"silk saree വില എത്രയാണ്",product_price
-"frock കിട്ടുമോ",product_availability
-"salwar suit grey കളർ ഉണ്ടോ",product_color
-"shorts XL സൈസ് കിട്ടുമോ",product_size
-"yellow nightwear കാണിക്കാമോ",product_search
-"nightwear ന് വേറെ മോഡൽ കാണിക്കാമോ",product_alternatives
-"dupatta ന്റെ ലിങ്ക് തരാമോ",product_link
-"top crepe മെറ്റീരിയൽ ആണോ",product_details
-"party dress സംബന്ധിച്ച് ഒരു സംശയം ഉണ്ട്",product_inquiry
-"black palazzo ആണോ മറ്റേത് ആണോ നല്ലത്",product_comparison
-"ഫോട്ടോയിലെ co-ord set മോഡൽ ഏതാ",media_product_identification
-"Kannur ലേക്ക് printed kurta അയക്കാമോ",delivery_query
-"co-ord set Trivandrum ൽ എപ്പോൾ എത്തും",delivery_time_query
-"kids frock ന്റെ missing item സംബന്ധിച്ച് പരാതി ഉണ്ട്",complaint
-"hoodie ന് ഡിസ്കൗണ്ട് ഉണ്ടോ",discount_inquiry
-"leggings ന് debit card സ്വീകരിക്കുമോ",payment_query
-"palazzo റിട്ടേൺ പോളിസി എന്താണ്",return_policy_query
-"gown വേറെ നിറത്തിലേക്ക് മാറ്റാമോ",exchange_policy_query
-"printed kurta കുറിച്ച് ഒരാളോട് നേരിട്ട് സംസാരിക്കണം",human_handoff
-"How much for the gown?",product_price
-"Do you sell party dress?",product_availability
-"Can I get black colour in cotton kurti?",product_color
-"Can I get size 32 for skirt?",product_size
-"Looking for dupatta for wedding",product_search
-"Do you have similar silk saree designs?",product_alternatives
-"Send the purchase link for denim jacket",product_link
-"Is the fabric of top linen?",product_details
-"Can you tell me about your midi dress collection?",product_inquiry
-"How does organza straight jeans compare with the regular one?",product_comparison
-"Identify the trousers from the post I shared",media_product_identification
-"Can you ship hoodie to Ponnani?",delivery_query
-"When would my silk saree arrive in Kozhikode?",delivery_time_query
-"palazzo quality problem faded print",complaint
-"Any discount on frock?",discount_inquiry
-"Can I pay for cargo pants using COD?",payment_query
-"Can I return abaya if it does not fit?",return_policy_query
-"Can I exchange shorts for size L?",exchange_policy_query
-"I want to talk to the store owner about dupatta",human_handoff
-"trousers nte vila parayamo",product_price
-"palazzo stockil indoo",product_availability
-"kids frock maroon colour undo",product_color
-"nightwear 36 fit kittumo",product_size
-"beige kids frock kaanikkamo",product_search
-"abaya vere pattern undo",product_alternatives
-"cargo pants nte website link venam",product_link
-"kurti polyester aano fabric",product_details
-"kurta ne kurich oru doubt undu",product_inquiry
-"chiffon leggings um normal modelum thammil entha vyathyasam",product_comparison
-"റീലിൽ കാണുന്ന shorts ഏതാ",media_product_identification
-"Kollam il leggings ayakkan pattumo",delivery_query
-"jeans Palakkad ൽ എപ്പോൾ എത്തും",delivery_time_query
-"co-ord set il wrong colour undu complaint aanu",complaint
-"midi dress discount undo",discount_inquiry
-"jeans nu online payment accept cheyyumo",payment_query
-"salwar suit return policy entha",return_policy_query
-"top 32 size aayi exchange cheyyamo",exchange_policy_query
-"my parcel sambandhich ownerod samsarikkamo",human_handoff
-"track pants വില അറിയണം",product_price
-"നിങ്ങൾ palazzo വിൽക്കുന്നുണ്ടോ",product_availability
-"t-shirt maroon കളർ ഉണ്ടോ",product_color
-"trousers L അളവിൽ ഉണ്ടോ",product_size
-"navy kurti കാണിക്കാമോ",product_search
-"linen shirt ന് വേറെ മോഡൽ കാണിക്കാമോ",product_alternatives
-"silk saree വാങ്ങാനുള്ള ലിങ്ക് അയക്കാമോ",product_link
-"hoodie silk മെറ്റീരിയൽ ആണോ",product_details
-"trousers സംബന്ധിച്ച് ഒരു സംശയം ഉണ്ട്",product_inquiry
-"crepe churidar ഉം സാധാരണ മോഡലും താരതമ്യം ചെയ്യാമോ",product_comparison
-"Njan share cheytha postile trousers ethanu",media_product_identification
-"Manjeri ലേക്ക് denim jacket അയക്കാമോ",delivery_query
-"kurti Thalassery il eppo ethum",delivery_time_query
-"അയച്ച sweater ൽ wrong colour ആണ് പ്രശ്നം",complaint
-"salwar suit ന് ഡിസ്കൗണ്ട് ഉണ്ടോ",discount_inquiry
+"Reserve the green salwar for me and start an order",order_request
+"Please take my order for the red saree",order_request
+"printed dress enikku book aakki order confirm cheyyu",order_request
+"Chechi denim jacket order idaan ready aanu",order_request
+"printed dress എനിക്ക് ബുക്ക് ചെയ്ത് ഓർഡർ എടുക്കൂ",order_request
+"എനിക്ക് plain abaya ഓർഡർ ഉറപ്പിക്കണം",order_request
+"Reserve the pink nightwear for me and start an order",order_request
+"Please take my order for the floral frock",order_request
+"white shorts enikku book aakki order confirm cheyyu",order_request
+"Chechi maroon blouse order idaan ready aanu",order_request
+"cream dupatta എനിക്ക് ബുക്ക് ചെയ്ത് ഓർഡർ എടുക്കൂ",order_request
+"എനിക്ക് pink nightwear ഓർഡർ ഉറപ്പിക്കണം",order_request
+"Reserve the white shorts for me and start an order",order_request
+"Please take my order for the printed dress",order_request
+"grey t-shirt enikku book aakki order confirm cheyyu",order_request
+"Chechi olive cargo pants order idaan ready aanu",order_request
+"grey t-shirt എനിക്ക് ബുക്ക് ചെയ്ത് ഓർഡർ എടുക്കൂ",order_request
+"എനിക്ക് purple gown ഓർഡർ ഉറപ്പിക്കണം",order_request
+"Reserve the black jeans for me and start an order",order_request
+"Please take my order for the grey t-shirt",order_request
+"pink chiffon kurti enikku book aakki order confirm cheyyu",order_request
+"Chechi black leggings order idaan ready aanu",order_request
+"floral frock എനിക്ക് ബുക്ക് ചെയ്ത് ഓർഡർ എടുക്കൂ",order_request
+"എനിക്ക് silk kurta ഓർഡർ ഉറപ്പിക്കണം",order_request
+"Reserve the yellow top for me and start an order",order_request
+"Please take my order for the white cotton shirt",order_request
+"striped tee enikku book aakki order confirm cheyyu",order_request
+"Chechi grey t-shirt order idaan ready aanu",order_request
+"black leggings എനിക്ക് ബുക്ക് ചെയ്ത് ഓർഡർ എടുക്കൂ",order_request
+"എനിക്ക് white cotton shirt ഓർഡർ ഉറപ്പിക്കണം",order_request
+"Reserve the cream dupatta for me and start an order",order_request
+"Please take my order for the purple gown",order_request
+"blue hoodie enikku book aakki order confirm cheyyu",order_request
+"Chechi green salwar order idaan ready aanu",order_request
+"red saree എനിക്ക് ബുക്ക് ചെയ്ത് ഓർഡർ എടുക്കൂ",order_request
+"എനിക്ക് printed dress ഓർഡർ ഉറപ്പിക്കണം",order_request
+"Reserve the pink chiffon kurti for me and start an order",order_request
+"Please take my order for the blue hoodie",order_request
+"silk kurta enikku book aakki order confirm cheyyu",order_request
+"Chechi navy trousers order idaan ready aanu",order_request
+"pink nightwear എനിക്ക് ബുക്ക് ചെയ്ത് ഓർഡർ എടുക്കൂ",order_request
+"എനിക്ക് grey t-shirt ഓർഡർ ഉറപ്പിക്കണം",order_request
+"Reserve the striped tee for me and start an order",order_request
+"Please take my order for the silk kurta",order_request
+"plain abaya enikku book aakki order confirm cheyyu",order_request
+"Chechi pink chiffon kurti order idaan ready aanu",order_request
+"blue hoodie എനിക്ക് ബുക്ക് ചെയ്ത് ഓർഡർ എടുക്കൂ",order_request
+"എനിക്ക് blue hoodie ഓർഡർ ഉറപ്പിക്കണം",order_request
+"Reserve the floral frock for me and start an order",order_request
+"Please take my order for the green salwar",order_request
+"black leggings enikku book aakki order confirm cheyyu",order_request
+"Chechi cream dupatta order idaan ready aanu",order_request
+"yellow top എനിക്ക് ബുക്ക് ചെയ്ത് ഓർഡർ എടുക്കൂ",order_request
+"എനിക്ക് yellow top ഓർഡർ ഉറപ്പിക്കണം",order_request
+"Reserve the olive cargo pants for me and start an order",order_request
+"Please take my order for the pink nightwear",order_request
+"floral frock enikku book aakki order confirm cheyyu",order_request
+"Chechi black jeans order idaan ready aanu",order_request
+"denim jacket എനിക്ക് ബുക്ക് ചെയ്ത് ഓർഡർ എടുക്കൂ",order_request
+"എനിക്ക് red saree ഓർഡർ ഉറപ്പിക്കണം",order_request
+"I might take the green salwar, still thinking about it",purchase_interest
+"I'm keen on the purple gown but haven't decided",purchase_interest
+"green salwar ishtapettu, pinne decide cheyyam",purchase_interest
+"yellow top edukkan oru thalparyam undu, ippol urappilla",purchase_interest
+"cream dupatta ഇഷ്ടമായി, എടുക്കണോ എന്ന് ആലോചിക്കുകയാണ്",purchase_interest
+"green salwar വാങ്ങാൻ താൽപ്പര്യമുണ്ട്, ഇപ്പോൾ ഓർഡർ ചെയ്യുന്നില്ല",purchase_interest
+"I might take the black jeans, still thinking about it",purchase_interest
+"I'm keen on the blue hoodie but haven't decided",purchase_interest
+"black leggings ishtapettu, pinne decide cheyyam",purchase_interest
+"black leggings edukkan oru thalparyam undu, ippol urappilla",purchase_interest
+"grey t-shirt ഇഷ്ടമായി, എടുക്കണോ എന്ന് ആലോചിക്കുകയാണ്",purchase_interest
+"black jeans വാങ്ങാൻ താൽപ്പര്യമുണ്ട്, ഇപ്പോൾ ഓർഡർ ചെയ്യുന്നില്ല",purchase_interest
+"I might take the navy trousers, still thinking about it",purchase_interest
+"I'm keen on the printed dress but haven't decided",purchase_interest
+"olive cargo pants ishtapettu, pinne decide cheyyam",purchase_interest
+"silk kurta edukkan oru thalparyam undu, ippol urappilla",purchase_interest
+"green salwar ഇഷ്ടമായി, എടുക്കണോ എന്ന് ആലോചിക്കുകയാണ്",purchase_interest
+"olive cargo pants വാങ്ങാൻ താൽപ്പര്യമുണ്ട്, ഇപ്പോൾ ഓർഡർ ചെയ്യുന്നില്ല",purchase_interest
+"I might take the denim jacket, still thinking about it",purchase_interest
+"I'm keen on the white cotton shirt but haven't decided",purchase_interest
+"printed dress ishtapettu, pinne decide cheyyam",purchase_interest
+"red saree edukkan oru thalparyam undu, ippol urappilla",purchase_interest
+"brown skirt ഇഷ്ടമായി, എടുക്കണോ എന്ന് ആലോചിക്കുകയാണ്",purchase_interest
+"red saree വാങ്ങാൻ താൽപ്പര്യമുണ്ട്, ഇപ്പോൾ ഓർഡർ ചെയ്യുന്നില്ല",purchase_interest
+"I might take the pink nightwear, still thinking about it",purchase_interest
+"I'm keen on the green salwar but haven't decided",purchase_interest
+"purple gown ishtapettu, pinne decide cheyyam",purchase_interest
+"navy trousers edukkan oru thalparyam undu, ippol urappilla",purchase_interest
+"white cotton shirt ഇഷ്ടമായി, എടുക്കണോ എന്ന് ആലോചിക്കുകയാണ്",purchase_interest
+"floral frock വാങ്ങാൻ താൽപ്പര്യമുണ്ട്, ഇപ്പോൾ ഓർഡർ ചെയ്യുന്നില്ല",purchase_interest
+"I might take the purple gown, still thinking about it",purchase_interest
+"I'm keen on the denim jacket but haven't decided",purchase_interest
+"blue hoodie ishtapettu, pinne decide cheyyam",purchase_interest
+"striped tee edukkan oru thalparyam undu, ippol urappilla",purchase_interest
+"purple gown ഇഷ്ടമായി, എടുക്കണോ എന്ന് ആലോചിക്കുകയാണ്",purchase_interest
+"white shorts വാങ്ങാൻ താൽപ്പര്യമുണ്ട്, ഇപ്പോൾ ഓർഡർ ചെയ്യുന്നില്ല",purchase_interest
+"I might take the cream dupatta, still thinking about it",purchase_interest
+"I'm keen on the navy trousers but haven't decided",purchase_interest
+"pink nightwear ishtapettu, pinne decide cheyyam",purchase_interest
+"cream dupatta edukkan oru thalparyam undu, ippol urappilla",purchase_interest
+"black leggings ഇഷ്ടമായി, എടുക്കണോ എന്ന് ആലോചിക്കുകയാണ്",purchase_interest
+"silk kurta വാങ്ങാൻ താൽപ്പര്യമുണ്ട്, ഇപ്പോൾ ഓർഡർ ചെയ്യുന്നില്ല",purchase_interest
+"I might take the brown skirt, still thinking about it",purchase_interest
+"I'm keen on the cream dupatta but haven't decided",purchase_interest
+"white cotton shirt ishtapettu, pinne decide cheyyam",purchase_interest
+"pink chiffon kurti edukkan oru thalparyam undu, ippol urappilla",purchase_interest
+"red saree ഇഷ്ടമായി, എടുക്കണോ എന്ന് ആലോചിക്കുകയാണ്",purchase_interest
+"striped tee വാങ്ങാൻ താൽപ്പര്യമുണ്ട്, ഇപ്പോൾ ഓർഡർ ചെയ്യുന്നില്ല",purchase_interest
+"I might take the yellow top, still thinking about it",purchase_interest
+"I'm keen on the maroon blouse but haven't decided",purchase_interest
+"white shorts ishtapettu, pinne decide cheyyam",purchase_interest
+"white cotton shirt edukkan oru thalparyam undu, ippol urappilla",purchase_interest
+"plain abaya ഇഷ്ടമായി, എടുക്കണോ എന്ന് ആലോചിക്കുകയാണ്",purchase_interest
+"pink nightwear വാങ്ങാൻ താൽപ്പര്യമുണ്ട്, ഇപ്പോൾ ഓർഡർ ചെയ്യുന്നില്ല",purchase_interest
+"I might take the floral frock, still thinking about it",purchase_interest
+"I'm keen on the red saree but haven't decided",purchase_interest
+"red saree ishtapettu, pinne decide cheyyam",purchase_interest
+"blue hoodie edukkan oru thalparyam undu, ippol urappilla",purchase_interest
+"silk kurta ഇഷ്ടമായി, എടുക്കണോ എന്ന് ആലോചിക്കുകയാണ്",purchase_interest
+"brown skirt വാങ്ങാൻ താൽപ്പര്യമുണ്ട്, ഇപ്പോൾ ഓർഡർ ചെയ്യുന്നില്ല",purchase_interest
+"I need to initiate a return of the cream dupatta from my order",return_request
+"Kindly arrange to collect the cream dupatta I bought",return_request
+"vangicha floral frock return aakki tharane",return_request
+"kittiya floral frock thirichu edukku pls",return_request
+"വാങ്ങിയ pink chiffon kurti മടക്കി നൽകാനുള്ള നടപടികൾ തുടങ്ങൂ",return_request
+"എനിക്ക് കിട്ടിയ yellow top തിരികെ എടുക്കണം",return_request
+"I need to initiate a return of the navy trousers from my order",return_request
+"Kindly arrange to collect the black jeans I bought",return_request
+"vangicha denim jacket return aakki tharane",return_request
+"kittiya denim jacket thirichu edukku pls",return_request
+"വാങ്ങിയ brown skirt മടക്കി നൽകാനുള്ള നടപടികൾ തുടങ്ങൂ",return_request
+"എനിക്ക് കിട്ടിയ grey t-shirt തിരികെ എടുക്കണം",return_request
+"I need to initiate a return of the blue hoodie from my order",return_request
+"Kindly arrange to collect the striped tee I bought",return_request
+"vangicha cream dupatta return aakki tharane",return_request
+"kittiya purple gown thirichu edukku pls",return_request
+"വാങ്ങിയ blue hoodie മടക്കി നൽകാനുള്ള നടപടികൾ തുടങ്ങൂ",return_request
+"എനിക്ക് കിട്ടിയ black leggings തിരികെ എടുക്കണം",return_request
+"I need to initiate a return of the white shorts from my order",return_request
+"Kindly arrange to collect the printed dress I bought",return_request
+"vangicha yellow top return aakki tharane",return_request
+"kittiya brown skirt thirichu edukku pls",return_request
+"വാങ്ങിയ striped tee മടക്കി നൽകാനുള്ള നടപടികൾ തുടങ്ങൂ",return_request
+"എനിക്ക് കിട്ടിയ white cotton shirt തിരികെ എടുക്കണം",return_request
+"I need to initiate a return of the grey t-shirt from my order",return_request
+"Kindly arrange to collect the white shorts I bought",return_request
+"vangicha red saree return aakki tharane",return_request
+"kittiya black jeans thirichu edukku pls",return_request
+"വാങ്ങിയ silk kurta മടക്കി നൽകാനുള്ള നടപടികൾ തുടങ്ങൂ",return_request
+"എനിക്ക് കിട്ടിയ white shorts തിരികെ എടുക്കണം",return_request
+"I need to initiate a return of the denim jacket from my order",return_request
+"Kindly arrange to collect the maroon blouse I bought",return_request
+"vangicha beige palazzo return aakki tharane",return_request
+"kittiya yellow top thirichu edukku pls",return_request
+"വാങ്ങിയ denim jacket മടക്കി നൽകാനുള്ള നടപടികൾ തുടങ്ങൂ",return_request
+"എനിക്ക് കിട്ടിയ red saree തിരികെ എടുക്കണം",return_request
+"I need to initiate a return of the pink chiffon kurti from my order",return_request
+"Kindly arrange to collect the navy trousers I bought",return_request
+"vangicha grey t-shirt return aakki tharane",return_request
+"kittiya printed dress thirichu edukku pls",return_request
+"വാങ്ങിയ yellow top മടക്കി നൽകാനുള്ള നടപടികൾ തുടങ്ങൂ",return_request
+"എനിക്ക് കിട്ടിയ purple gown തിരികെ എടുക്കണം",return_request
+"I need to initiate a return of the beige palazzo from my order",return_request
+"Kindly arrange to collect the plain abaya I bought",return_request
+"vangicha olive cargo pants return aakki tharane",return_request
+"kittiya cream dupatta thirichu edukku pls",return_request
+"വാങ്ങിയ printed dress മടക്കി നൽകാനുള്ള നടപടികൾ തുടങ്ങൂ",return_request
+"എനിക്ക് കിട്ടിയ black jeans തിരികെ എടുക്കണം",return_request
+"I need to initiate a return of the pink nightwear from my order",return_request
+"Kindly arrange to collect the brown skirt I bought",return_request
+"vangicha striped tee return aakki tharane",return_request
+"kittiya green salwar thirichu edukku pls",return_request
+"വാങ്ങിയ plain abaya മടക്കി നൽകാനുള്ള നടപടികൾ തുടങ്ങൂ",return_request
+"എനിക്ക് കിട്ടിയ pink chiffon kurti തിരികെ എടുക്കണം",return_request
+"I need to initiate a return of the red saree from my order",return_request
+"Kindly arrange to collect the beige palazzo I bought",return_request
+"vangicha maroon blouse return aakki tharane",return_request
+"kittiya blue hoodie thirichu edukku pls",return_request
+"വാങ്ങിയ white shorts മടക്കി നൽകാനുള്ള നടപടികൾ തുടങ്ങൂ",return_request
+"എനിക്ക് കിട്ടിയ floral frock തിരികെ എടുക്കണം",return_request
+"I'd like a replacement size for the white shorts I purchased",exchange_request
+"Arrange an exchange of the received white cotton shirt for another size",exchange_request
+"kittiya blue hoodie mattoru size aakki tharane",exchange_request
+"vangicha grey t-shirt exchange aakkanam chechi",exchange_request
+"കിട്ടിയ pink nightwear മറ്റൊരു സൈസിലേക്ക് മാറ്റിത്തരൂ",exchange_request
+"വാങ്ങിയ purple gown മാറ്റി വാങ്ങാൻ നടപടി തുടങ്ങണം",exchange_request
+"I'd like a replacement size for the floral frock I purchased",exchange_request
+"Arrange an exchange of the received purple gown for another size",exchange_request
+"kittiya printed dress mattoru size aakki tharane",exchange_request
+"vangicha black jeans exchange aakkanam chechi",exchange_request
+"കിട്ടിയ floral frock മറ്റൊരു സൈസിലേക്ക് മാറ്റിത്തരൂ",exchange_request
+"വാങ്ങിയ maroon blouse മാറ്റി വാങ്ങാൻ നടപടി തുടങ്ങണം",exchange_request
+"I'd like a replacement size for the silk kurta I purchased",exchange_request
+"Arrange an exchange of the received floral frock for another size",exchange_request
+"kittiya olive cargo pants mattoru size aakki tharane",exchange_request
+"vangicha silk kurta exchange aakkanam chechi",exchange_request
+"കിട്ടിയ printed dress മറ്റൊരു സൈസിലേക്ക് മാറ്റിത്തരൂ",exchange_request
+"വാങ്ങിയ yellow top മാറ്റി വാങ്ങാൻ നടപടി തുടങ്ങണം",exchange_request
+"I'd like a replacement size for the black jeans I purchased",exchange_request
+"Arrange an exchange of the received silk kurta for another size",exchange_request
+"kittiya brown skirt mattoru size aakki tharane",exchange_request
+"vangicha red saree exchange aakkanam chechi",exchange_request
+"കിട്ടിയ purple gown മറ്റൊരു സൈസിലേക്ക് മാറ്റിത്തരൂ",exchange_request
+"വാങ്ങിയ beige palazzo മാറ്റി വാങ്ങാൻ നടപടി തുടങ്ങണം",exchange_request
+"I'd like a replacement size for the pink nightwear I purchased",exchange_request
+"Arrange an exchange of the received cream dupatta for another size",exchange_request
+"kittiya floral frock mattoru size aakki tharane",exchange_request
+"vangicha printed dress exchange aakkanam chechi",exchange_request
+"കിട്ടിയ silk kurta മറ്റൊരു സൈസിലേക്ക് മാറ്റിത്തരൂ",exchange_request
+"വാങ്ങിയ striped tee മാറ്റി വാങ്ങാൻ നടപടി തുടങ്ങണം",exchange_request
+"I'd like a replacement size for the striped tee I purchased",exchange_request
+"Arrange an exchange of the received navy trousers for another size",exchange_request
+"kittiya maroon blouse mattoru size aakki tharane",exchange_request
+"vangicha white shorts exchange aakkanam chechi",exchange_request
+"കിട്ടിയ green salwar മറ്റൊരു സൈസിലേക്ക് മാറ്റിത്തരൂ",exchange_request
+"വാങ്ങിയ printed dress മാറ്റി വാങ്ങാൻ നടപടി തുടങ്ങണം",exchange_request
+"I'd like a replacement size for the grey t-shirt I purchased",exchange_request
+"Arrange an exchange of the received white shorts for another size",exchange_request
+"kittiya purple gown mattoru size aakki tharane",exchange_request
+"vangicha striped tee exchange aakkanam chechi",exchange_request
+"കിട്ടിയ maroon blouse മറ്റൊരു സൈസിലേക്ക് മാറ്റിത്തരൂ",exchange_request
+"വാങ്ങിയ blue hoodie മാറ്റി വാങ്ങാൻ നടപടി തുടങ്ങണം",exchange_request
+"I'd like a replacement size for the navy trousers I purchased",exchange_request
+"Arrange an exchange of the received yellow top for another size",exchange_request
+"kittiya beige palazzo mattoru size aakki tharane",exchange_request
+"vangicha green salwar exchange aakkanam chechi",exchange_request
+"കിട്ടിയ navy trousers മറ്റൊരു സൈസിലേക്ക് മാറ്റിത്തരൂ",exchange_request
+"വാങ്ങിയ olive cargo pants മാറ്റി വാങ്ങാൻ നടപടി തുടങ്ങണം",exchange_request
+"I'd like a replacement size for the blue hoodie I purchased",exchange_request
+"Arrange an exchange of the received striped tee for another size",exchange_request
+"kittiya silk kurta mattoru size aakki tharane",exchange_request
+"vangicha denim jacket exchange aakkanam chechi",exchange_request
+"കിട്ടിയ black jeans മറ്റൊരു സൈസിലേക്ക് മാറ്റിത്തരൂ",exchange_request
+"വാങ്ങിയ silk kurta മാറ്റി വാങ്ങാൻ നടപടി തുടങ്ങണം",exchange_request
+"I'd like a replacement size for the denim jacket I purchased",exchange_request
+"Arrange an exchange of the received blue hoodie for another size",exchange_request
+"kittiya striped tee mattoru size aakki tharane",exchange_request
+"vangicha navy trousers exchange aakkanam chechi",exchange_request
+"കിട്ടിയ plain abaya മറ്റൊരു സൈസിലേക്ക് മാറ്റിത്തരൂ",exchange_request
+"വാങ്ങിയ grey t-shirt മാറ്റി വാങ്ങാൻ നടപടി തുടങ്ങണം",exchange_request
+"What are your opening and closing hours on a holiday?",business_hours_query
+"Will you be open for in-person shopping on Wednesday?",business_hours_query
+"tomorrow morning shop thurakkunna time paranju tharumo",business_hours_query
+"Saturday kada eppo adaykkum",business_hours_query
+"this evening കട തുറക്കുന്ന സമയമെന്ത്",business_hours_query
+"Sunday ഷോപ്പ് അടയ്ക്കുന്ന സമയം അറിയണം",business_hours_query
+"What are your opening and closing hours on today?",business_hours_query
+"Will you be open for in-person shopping on Friday?",business_hours_query
+"Thursday shop thurakkunna time paranju tharumo",business_hours_query
+"Tuesday kada eppo adaykkum",business_hours_query
+"Eid day കട തുറക്കുന്ന സമയമെന്ത്",business_hours_query
+"Wednesday ഷോപ്പ് അടയ്ക്കുന്ന സമയം അറിയണം",business_hours_query
+"What are your opening and closing hours on Thursday?",business_hours_query
+"Will you be open for in-person shopping on today?",business_hours_query
+"a holiday shop thurakkunna time paranju tharumo",business_hours_query
+"next Friday kada eppo adaykkum",business_hours_query
+"next Friday കട തുറക്കുന്ന സമയമെന്ത്",business_hours_query
+"Tuesday ഷോപ്പ് അടയ്ക്കുന്ന സമയം അറിയണം",business_hours_query
+"What are your opening and closing hours on next Friday?",business_hours_query
+"Will you be open for in-person shopping on the next public holiday?",business_hours_query
+"Christmas Day shop thurakkunna time paranju tharumo",business_hours_query
+"next Sunday kada eppo adaykkum",business_hours_query
+"tomorrow morning കട തുറക്കുന്ന സമയമെന്ത്",business_hours_query
+"Friday ഷോപ്പ് അടയ്ക്കുന്ന സമയം അറിയണം",business_hours_query
+"What are your opening and closing hours on Friday?",business_hours_query
+"Will you be open for in-person shopping on next Sunday?",business_hours_query
+"next Sunday shop thurakkunna time paranju tharumo",business_hours_query
+"tomorrow morning kada eppo adaykkum",business_hours_query
+"this weekend കട തുറക്കുന്ന സമയമെന്ത്",business_hours_query
+"Monday ഷോപ്പ് അടയ്ക്കുന്ന സമയം അറിയണം",business_hours_query
+"What are your opening and closing hours on Christmas Day?",business_hours_query
+"Will you be open for in-person shopping on a holiday?",business_hours_query
+"Onam day shop thurakkunna time paranju tharumo",business_hours_query
+"a working day kada eppo adaykkum",business_hours_query
+"Friday കട തുറക്കുന്ന സമയമെന്ത്",business_hours_query
+"next Friday ഷോപ്പ് അടയ്ക്കുന്ന സമയം അറിയണം",business_hours_query
+"What are your opening and closing hours on Onam day?",business_hours_query
+"Will you be open for in-person shopping on Saturday?",business_hours_query
+"the next public holiday shop thurakkunna time paranju tharumo",business_hours_query
+"Eid day kada eppo adaykkum",business_hours_query
+"Christmas Day കട തുറക്കുന്ന സമയമെന്ത്",business_hours_query
+"this evening ഷോപ്പ് അടയ്ക്കുന്ന സമയം അറിയണം",business_hours_query
+"What are your opening and closing hours on tomorrow morning?",business_hours_query
+"Will you be open for in-person shopping on Tuesday?",business_hours_query
+"Sunday shop thurakkunna time paranju tharumo",business_hours_query
+"a holiday kada eppo adaykkum",business_hours_query
+"the next public holiday കട തുറക്കുന്ന സമയമെന്ത്",business_hours_query
+"next Sunday ഷോപ്പ് അടയ്ക്കുന്ന സമയം അറിയണം",business_hours_query
+"What are your opening and closing hours on Tuesday?",business_hours_query
+"Will you be open for in-person shopping on Christmas Day?",business_hours_query
+"Saturday shop thurakkunna time paranju tharumo",business_hours_query
+"Monday kada eppo adaykkum",business_hours_query
+"Saturday കട തുറക്കുന്ന സമയമെന്ത്",business_hours_query
+"today ഷോപ്പ് അടയ്ക്കുന്ന സമയം അറിയണം",business_hours_query
+"What are your opening and closing hours on Monday?",business_hours_query
+"Will you be open for in-person shopping on Eid day?",business_hours_query
+"Wednesday shop thurakkunna time paranju tharumo",business_hours_query
+"Christmas Day kada eppo adaykkum",business_hours_query
+"a holiday കട തുറക്കുന്ന സമയമെന്ത്",business_hours_query
+"Christmas Day ഷോപ്പ് അടയ്ക്കുന്ന സമയം അറിയണം",business_hours_query
+"Is your business an apparel shop catering to boutiques?",store_intro
+"What kind of business do you run for school children?",store_intro
+"working women inu vendiyulla clothing store aano ningal",store_intro
+"ningalude business people shopping for gifts ne focus cheyyunnathaano",store_intro
+"നിങ്ങളുടെ സ്ഥാപനം office workers നുള്ള വസ്ത്രവ്യാപാരമാണോ",store_intro
+"college students നെ ലക്ഷ്യമിടുന്ന ഏത് തരത്തിലുള്ള സ്ഥാപനമാണ് ഇത്?",store_intro
+"Is your business an apparel shop catering to working women?",store_intro
+"What kind of business do you run for women?",store_intro
+"teenagers inu vendiyulla clothing store aano ningal",store_intro
+"ningalude business children ne focus cheyyunnathaano",store_intro
+"നിങ്ങളുടെ സ്ഥാപനം local customers നുള്ള വസ്ത്രവ്യാപാരമാണോ",store_intro
+"teenagers നെ ലക്ഷ്യമിടുന്ന ഏത് തരത്തിലുള്ള സ്ഥാപനമാണ് ഇത്?",store_intro
+"Is your business an apparel shop catering to people shopping for gifts?",store_intro
+"What kind of business do you run for budget shoppers?",store_intro
+"retail buyers inu vendiyulla clothing store aano ningal",store_intro
+"ningalude business school children ne focus cheyyunnathaano",store_intro
+"നിങ്ങളുടെ സ്ഥാപനം people shopping for gifts നുള്ള വസ്ത്രവ്യാപാരമാണോ",store_intro
+"men നെ ലക്ഷ്യമിടുന്ന ഏത് തരത്തിലുള്ള സ്ഥാപനമാണ് ഇത്?",store_intro
+"Is your business an apparel shop catering to office workers?",store_intro
+"What kind of business do you run for wedding shoppers?",store_intro
+"customers outside Kerala inu vendiyulla clothing store aano ningal",store_intro
+"ningalude business customers outside Kerala ne focus cheyyunnathaano",store_intro
+"നിങ്ങളുടെ സ്ഥാപനം wedding shoppers നുള്ള വസ്ത്രവ്യാപാരമാണോ",store_intro
+"office workers നെ ലക്ഷ്യമിടുന്ന ഏത് തരത്തിലുള്ള സ്ഥാപനമാണ് ഇത്?",store_intro
+"Is your business an apparel shop catering to resellers?",store_intro
+"What kind of business do you run for online shoppers?",store_intro
+"wedding shoppers inu vendiyulla clothing store aano ningal",store_intro
+"ningalude business wholesale buyers ne focus cheyyunnathaano",store_intro
+"നിങ്ങളുടെ സ്ഥാപനം women നുള്ള വസ്ത്രവ്യാപാരമാണോ",store_intro
+"wedding shoppers നെ ലക്ഷ്യമിടുന്ന ഏത് തരത്തിലുള്ള സ്ഥാപനമാണ് ഇത്?",store_intro
+"Is your business an apparel shop catering to wholesale buyers?",store_intro
+"What kind of business do you run for retail buyers?",store_intro
+"budget shoppers inu vendiyulla clothing store aano ningal",store_intro
+"ningalude business online shoppers ne focus cheyyunnathaano",store_intro
+"നിങ്ങളുടെ സ്ഥാപനം wholesale buyers നുള്ള വസ്ത്രവ്യാപാരമാണോ",store_intro
+"budget shoppers നെ ലക്ഷ്യമിടുന്ന ഏത് തരത്തിലുള്ള സ്ഥാപനമാണ് ഇത്?",store_intro
+"Is your business an apparel shop catering to families?",store_intro
+"What kind of business do you run for working women?",store_intro
+"office workers inu vendiyulla clothing store aano ningal",store_intro
+"ningalude business teenagers ne focus cheyyunnathaano",store_intro
+"നിങ്ങളുടെ സ്ഥാപനം families നുള്ള വസ്ത്രവ്യാപാരമാണോ",store_intro
+"wholesale buyers നെ ലക്ഷ്യമിടുന്ന ഏത് തരത്തിലുള്ള സ്ഥാപനമാണ് ഇത്?",store_intro
+"Is your business an apparel shop catering to customers outside Kerala?",store_intro
+"What kind of business do you run for college students?",store_intro
+"online shoppers inu vendiyulla clothing store aano ningal",store_intro
+"ningalude business retail buyers ne focus cheyyunnathaano",store_intro
+"നിങ്ങളുടെ സ്ഥാപനം retail buyers നുള്ള വസ്ത്രവ്യാപാരമാണോ",store_intro
+"boutiques നെ ലക്ഷ്യമിടുന്ന ഏത് തരത്തിലുള്ള സ്ഥാപനമാണ് ഇത്?",store_intro
+"Is your business an apparel shop catering to local customers?",store_intro
+"What kind of business do you run for customers outside Kerala?",store_intro
+"wholesale buyers inu vendiyulla clothing store aano ningal",store_intro
+"ningalude business local customers ne focus cheyyunnathaano",store_intro
+"നിങ്ങളുടെ സ്ഥാപനം school children നുള്ള വസ്ത്രവ്യാപാരമാണോ",store_intro
+"young adults നെ ലക്ഷ്യമിടുന്ന ഏത് തരത്തിലുള്ള സ്ഥാപനമാണ് ഇത്?",store_intro
+"Is your business an apparel shop catering to school children?",store_intro
+"What kind of business do you run for resellers?",store_intro
+"school children inu vendiyulla clothing store aano ningal",store_intro
+"ningalude business budget shoppers ne focus cheyyunnathaano",store_intro
+"നിങ്ങളുടെ സ്ഥാപനം budget shoppers നുള്ള വസ്ത്രവ്യാപാരമാണോ",store_intro
+"families നെ ലക്ഷ്യമിടുന്ന ഏത് തരത്തിലുള്ള സ്ഥാപനമാണ് ഇത്?",store_intro
