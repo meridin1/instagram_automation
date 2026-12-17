@@ -166,26 +166,22 @@ async def _process_inbound_unlocked(
     # cannot cause an image to be resent after a greeting or unrelated question.
     context.pop("send_product_image", None)
     context.pop("reply_product_ids", None)
-    # A newly shared post without a mapping must not inherit a different product.
-    if source_type == "instagram_media" and source_product is None:
-        context.pop("product_id", None)
-        context.pop("last_products", None)
-        context.pop("presented_product_ids", None)
-        context.pop("last_search_query", None)
-        context.pop("last_search_entities", None)
-        context.pop("last_search_offset", None)
+    from app.services.context_manager import prepare_context, remember_turn, product_choice
+    explicit_product = product_id or (str(source_product["_id"]) if source_product else None)
+    prepare_context(context, new_source=source_type == "instagram_media",
+                    image=bool(image_url), explicit_product=explicit_product)
 
     # Reuse the last product selected in this conversation so short follow-ups
     # like "Price?", "image ayakuo", and "ithinte size?" do not require the
     # customer to repeat the product name in every message.
-    from app.services.context_manager import product_choice
     last_products = context.get("last_products") or []
     presented = context.get("presented_product_ids") or []
     # Explicit new source takes priority over old list choices.
     choosing, selected = product_choice(text, presented) if not (product_id or source_product or image_url) else (False, None)
     if choosing:
         context["product_id"] = selected
-        context.pop("presented_product_ids", None)
+        if selected:
+            context.pop("presented_product_ids", None)
     context_product_id = (
         product_id
         or (str(source_product["_id"]) if source_product else None)
@@ -193,6 +189,10 @@ async def _process_inbound_unlocked(
         or (str(last_products[0]) if len(last_products) == 1 and not choosing and not presented else None)
     )
     product = await get_product(client_id, context_product_id)
+    if not product or product.get("active") is False:
+        product = None
+        context_product_id = None
+        context["product_id"] = None
 
     automation = await database.automation_settings.find_one({"client_id": client_id}) or {}
     llm_enabled = bool(automation.get("llm_enabled"))
@@ -325,6 +325,7 @@ async def _process_inbound_unlocked(
     context["last_intent"] = intent.intent
     context["last_entities"] = intent.entities
     context["last_customer_message"] = text[:500]
+    remember_turn(context, intent, context_product_id, status)
     if product:
         context["last_products"] = [str(product["_id"])] + [x for x in context.get("last_products", []) if x != str(product["_id"])][:4]
 
