@@ -364,3 +364,19 @@ async def test_catalogue_list_view_preserves_variant_stock_and_omits_editor_fiel
     assert "description" not in row and "variants" not in row
     full = await http.get(f"/api/products/{item.inserted_id}", headers=owner)
     assert full.status_code == 200 and full.json()["description"] == "Editor description"
+
+
+@pytest.mark.asyncio
+async def test_training_candidate_is_tenant_scoped_and_requires_consent(mongo_app):
+    database, client = mongo_app
+    a, headers_a = await _tenant(database, "learning-a")
+    b, headers_b = await _tenant(database, "learning-b")
+    row = await database.ai_evaluation_events.insert_one({"client_id": a, "event": "message_processed", "intent": "unknown"})
+    path = f"/api/ai/evaluations/{row.inserted_id}/training-candidate"
+    payload = {"text": "kurti price ethra", "corrected_intent": "product_price", "consent": True}
+    assert (await client.post(path, headers=headers_b, json=payload)).status_code == 404
+    assert (await client.post(path, headers=headers_a, json={**payload, "consent": False})).status_code == 400
+    assert (await client.post(path, headers=headers_a, json={**payload, "text": "call 9876543210"})).status_code == 400
+    assert (await client.post(path, headers=headers_a, json=payload)).status_code == 201
+    assert (await database.training_candidates.find_one({"client_id": a}))["status"] == "pending"
+    assert (await client.get("/api/admin/training-candidates", headers=headers_a)).status_code == 403

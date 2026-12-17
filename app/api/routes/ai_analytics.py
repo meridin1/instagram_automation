@@ -1,7 +1,9 @@
 from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Depends, Query, HTTPException
 from bson import ObjectId
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from app.services.intent import INTENTS
+from app.services.learning_service import validate_candidate
 from app.core.security import get_client_id
 from app.database.mongo import db
 from app.services.usage_service import get_client_usage
@@ -55,7 +57,7 @@ async def list_evaluations(days: int = Query(default=7, ge=1, le=90), limit: int
                      "intent": item.get("intent", "unknown"), "intent_source": item.get("intent_source", ""),
                      "confidence": item.get("intent_confidence", 0), "outcome": item.get("outcome", ""),
                      "intent_correct": item.get("intent_correct"), "catalogue_correct": item.get("catalogue_correct"),
-                     "reply_grounded": item.get("reply_grounded"), "created_at": item.get("created_at")})
+                     "reply_grounded": item.get("reply_grounded"), "corrected_intent": item.get("corrected_intent"), "created_at": item.get("created_at")})
     return rows
 
 @router.post("/evaluations/{event_id}/review")
@@ -67,3 +69,32 @@ async def review_event(event_id: str, payload: ReviewInput, client_id: str = Dep
     result = await db().ai_evaluation_events.update_one({"_id": oid, "client_id": client_id, "event": "message_processed"}, {"$set": updates})
     if not result.matched_count: raise HTTPException(404, "Evaluation event not found")
     return {"ok": True, "reviewed": True}
+
+
+@router.get("/intent-labels")
+async def intent_labels(client_id: str = Depends(get_client_id)):
+    return sorted(INTENTS)
+
+
+class LearningCandidate(BaseModel):
+    text: str = Field(min_length=3, max_length=500)
+    corrected_intent: str
+    consent: bool = False
+
+
+@router.post("/evaluations/{event_id}/training-candidate", status_code=201)
+async def submit_training_candidate(event_id: str, payload: LearningCandidate, client_id: str = Depends(get_client_id)):
+    if not payload.consent:
+        raise HTTPException(400, "Confirm that this rewritten example is de-identified and may be used for shared training.")
+    try:
+        oid = ObjectId(event_id)
+        text, intent = validate_candidate(payload.text, payload.corrected_intent)
+    except Exception as exc:
+        raise HTTPException(400, "Invalid example, intent, or event id; remove all personal details.") from exc
+    event = await db().ai_evaluation_events.find_one({"_id": oid, "client_id": client_id, "event": "message_processed"})
+    if not event:
+        raise HTTPException(404, "Evaluation event not found")
+    now = datetime.now(timezone.utc)
+    await db().training_candidates.update_one({"client_id": client_id, "event_id": event_id}, {"$set": {"text": text, "intent": intent, "status": "pending", "updated_at": now}, "$setOnInsert": {"created_at": now}}, upsert=True)
+    await db().ai_evaluation_events.update_one({"_id": oid, "client_id": client_id}, {"$set": {"corrected_intent": intent, "intent_correct": event.get("intent") == intent, "reviewed_at": now}})
+    return {"ok": True, "status": "pending"}

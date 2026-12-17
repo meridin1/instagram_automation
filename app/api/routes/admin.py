@@ -299,7 +299,50 @@ async def delete_client(client_id:str,user=Depends(get_admin_user)):
     except Exception: raise HTTPException(400,"Invalid client id")
     client=await db().clients.find_one({"_id":oid})
     if not client: raise HTTPException(404,"Client not found")
-    for collection in ["users","products","conversations","messages","instagram_accounts","product_mappings","business_settings","automation_settings","client_usage","client_usage_totals","client_rate_windows","llm_usage_events"]:
+    for collection in ["users","products","conversations","messages","instagram_accounts","product_mappings","business_settings","automation_settings","client_usage","client_usage_totals","client_rate_windows","llm_usage_events","ai_evaluation_events","training_candidates"]:
         await db()[collection].delete_many({"client_id":client_id})
     await db().clients.delete_one({"_id":oid})
     return {"ok":True,"deleted_client_id":client_id}
+
+
+@router.get("/training-candidates")
+async def training_candidates(user=Depends(get_admin_user)):
+    rows = []
+    async for item in db().training_candidates.find({}, {"text": 1, "intent": 1, "status": 1}).sort("updated_at", -1).limit(200):
+        rows.append({"id": str(item["_id"]), "text": item["text"], "intent": item["intent"], "status": item["status"]})
+    return rows
+
+
+@router.post("/training-candidates/{candidate_id}/{decision}")
+async def decide_training_candidate(candidate_id: str, decision: str, user=Depends(get_admin_user)):
+    if decision not in {"approved", "rejected"}:
+        raise HTTPException(400, "Invalid decision")
+    try:
+        oid = ObjectId(candidate_id)
+    except Exception as exc:
+        raise HTTPException(400, "Invalid candidate id") from exc
+    result = await db().training_candidates.update_one({"_id": oid, "status": "pending"}, {"$set": {"status": decision, "updated_at": _now()}})
+    if not result.matched_count:
+        raise HTTPException(404, "Pending candidate not found")
+    return {"ok": True, "status": decision}
+
+
+@router.get("/training-export")
+async def export_training_candidates(user=Depends(get_admin_user)):
+    import csv
+    import io
+    from app.services.learning_service import validate_candidate
+    stream = io.StringIO()
+    writer = csv.writer(stream)
+    writer.writerow(["text", "intent"])
+    seen = set()
+    async for item in db().training_candidates.find({"status": "approved"}):
+        try:
+            text, intent = validate_candidate(item["text"], item["intent"])
+        except ValueError:
+            continue
+        key = (text.casefold(), intent)
+        if key not in seen:
+            seen.add(key)
+            writer.writerow([text, intent])
+    return {"csv": stream.getvalue(), "count": len(seen)}

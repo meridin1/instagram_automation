@@ -110,6 +110,7 @@ async def ensure_indexes():
     await database.llm_usage_events.create_index([("client_id", 1), ("created_at", -1)])
     await database.knowledge_documents.create_index([("client_id", 1), ("active", 1), ("updated_at", -1)])
     await database.ai_evaluation_events.create_index([("client_id", 1), ("created_at", -1)])
+    await database.training_candidates.create_index([("client_id", 1), ("event_id", 1)], unique=True)
 
     await database.instagram_oauth_states.create_index(
         "state_hash", unique=True, name="instagram_oauth_state_unique"
