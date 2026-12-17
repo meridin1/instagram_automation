@@ -35,8 +35,10 @@ def eligible_visual_matches(items, threshold):
     return [item for _, item in sorted(matches, key=lambda x: x[0], reverse=True)]
 
 def confident_visual_target(items, threshold, margin):
-    matches = eligible_visual_matches(items, threshold)
-    if not matches:
+    # Consider the runner-up even when it is slightly below the acceptance threshold.
+    # Otherwise a near-tie straddling the threshold can incorrectly select a product.
+    matches = eligible_visual_matches(items, 0.0)
+    if not matches or float(matches[0]["visual_similarity"]) < threshold:
         return None
     if len(matches) > 1 and float(matches[0]["visual_similarity"]) - float(matches[1]["visual_similarity"]) < margin:
         return None
