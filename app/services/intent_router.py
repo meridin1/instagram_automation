@@ -28,6 +28,8 @@ async def route_intent(
     if local_valid:
         local.intent, local.entities = local_valid
     accepted_local = tier1_is_accepted(local.intent, local.confidence, local_confidence_threshold)
+    if local.source == 'ml' and local.confidence_margin is not None and local.confidence_margin < 0.15:
+        accepted_local = False
 
     if accepted_local and local.intent == "delivery_time_query" and is_delivery_deadline_query(text):
         return local

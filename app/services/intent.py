@@ -3,6 +3,15 @@ import re
 from pathlib import Path
 import joblib
 import numpy as np
+from functools import lru_cache
+
+@lru_cache(maxsize=4)
+def _load_model(path, modified_ns):
+    return joblib.load(path)
+
+def _cached_model(path):
+    return _load_model(str(path), path.stat().st_mtime_ns)
+
 
 BASE = Path(__file__).resolve().parents[1] / "ml"
 MODEL_PATH = BASE / "ml" / "models" / "intent_model.joblib"
@@ -32,6 +41,7 @@ class IntentResult:
     secondary_intents: list[str] = field(default_factory=list)
     needs_context: bool = False
     clarification_required: bool = False
+    confidence_margin: float | None = None
 
 
 # Shared taxonomy used by Tier 1, Tier 2, analytics, and response routing.
@@ -82,21 +92,21 @@ def _ml_predict(text: str):
     if not model_path:
         return None
     try:
-        model = joblib.load(model_path)
+        model = _cached_model(model_path)
         # The original Phase 2 trainer saves a single sklearn Pipeline.
         if hasattr(model, "predict_proba") and hasattr(model, "classes_") and hasattr(model, "steps"):
             probabilities = model.predict_proba([text])[0]
             idx = int(np.argmax(probabilities))
             label = str(model.classes_[idx])
-            return (canonical_intent(label), float(probabilities[idx]))
+            return (canonical_intent(label), float(probabilities[idx]), float(np.sort(probabilities)[-1] - np.sort(probabilities)[-2]) if len(probabilities) > 1 else 1.0)
         if not vec_path:
             return None
-        vectorizer = joblib.load(vec_path)
+        vectorizer = _cached_model(vec_path)
         X = vectorizer.transform([text])
         probabilities = model.predict_proba(X)[0]
         idx = int(np.argmax(probabilities))
         label = str(model.classes_[idx])
-        return (canonical_intent(label), float(probabilities[idx]))
+        return (canonical_intent(label), float(probabilities[idx]), float(np.sort(probabilities)[-1] - np.sort(probabilities)[-2]) if len(probabilities) > 1 else 1.0)
     except Exception:
         return None
 
@@ -422,11 +432,13 @@ def detect(text: str, product: dict | None = None) -> IntentResult:
 
     prediction = _ml_predict(normalized)
     if prediction:
-        label, confidence = prediction
+        label, confidence = prediction[:2]
+        margin = prediction[2] if len(prediction) > 2 else None
         return IntentResult(
             intent=canonical_intent(label),
             confidence=confidence,
             source="ml",
+            confidence_margin=margin,
             entities=entities,
             max_price=entities.get("PRICE"),
         )

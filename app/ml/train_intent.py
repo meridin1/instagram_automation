@@ -8,7 +8,7 @@ import csv
 import joblib
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.pipeline import Pipeline
+from sklearn.pipeline import Pipeline, FeatureUnion
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import classification_report, accuracy_score
 
@@ -37,12 +37,10 @@ def main():
         raise RuntimeError("Not enough training examples. Add more examples to app/ml/data/intents.csv")
 
     pipeline = Pipeline([
-        ("tfidf", TfidfVectorizer(
-            lowercase=True,
-            ngram_range=(1, 2),
-            sublinear_tf=True,
-            min_df=1,
-        )),
+        ("features", FeatureUnion([
+            ("word", TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True)),
+            ("char", TfidfVectorizer(analyzer="char", ngram_range=(2, 5), sublinear_tf=True, min_df=2)),
+        ], transformer_weights={"word": 1.0, "char": 0.8})),
         ("classifier", LogisticRegression(
             max_iter=2000,
             class_weight="balanced",
