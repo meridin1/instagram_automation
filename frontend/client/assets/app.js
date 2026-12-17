@@ -323,11 +323,13 @@
   }
 
   function thread(conversation) {
+    const draft = conversation.context?.order_draft;
+    const draftSummary = draft ? `<div class="knowledge-row" style="padding:10px 14px"><strong>Checkout draft · Merchant review required</strong><div>${esc(draft.product_name)} · ${esc(draft.size || "Size not applicable")} · ${esc(draft.color || "Colour not applicable")} · Qty ${esc(draft.quantity)} · ${money(draft.subtotal)}</div><div class="sub">Catalogue quote only. Stock is not reserved; payment, delivery and order confirmation are pending. Recheck before confirming.</div></div>` : "";
     return `<header class="thread-head">
       <button type="button" class="btn inbox-back" data-inbox-back><span aria-hidden="true">← </span>Inbox</button>
       <div class="thread-contact"><span class="overview-avatar" aria-hidden="true">${esc((conversation.sender_username || 'Instagram').charAt(0).toUpperCase())}</span><div><strong>${esc(senderLabel(conversation))}</strong><div class="sub">${conversation.automation_enabled ? 'Automation active' : 'Human takeover'}</div></div></div>
       <div class="thread-action">${conversation.automation_enabled ? `<button class="btn" data-take="${esc(conversation.id)}">Take over</button>` : `<button class="btn success" data-resume="${esc(conversation.id)}">Resume automation</button>`}</div>
-    </header><div class="messages" id="messages"><div class="empty">Loading messages.</div></div>
+    </header>${draftSummary}<div class="messages" id="messages"><div class="empty">Loading messages.</div></div>
     <form class="composer" id="replyForm"><textarea class="textarea" id="replyText" rows="1" aria-label="Reply" placeholder="Write a reply…" required></textarea><button class="btn primary" type="submit">Send</button></form>`;
   }
 

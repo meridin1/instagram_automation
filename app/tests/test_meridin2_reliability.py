@@ -192,3 +192,36 @@ async def test_policy_reply_does_not_invent_refund_conditions(monkeypatch):
     assert status == "automated"
     assert "No cash refunds; exchange only." in reply
     llm.assert_not_awaited()
+
+
+def test_checkout_draft_uses_verified_variant_and_never_reserves():
+    from app.services.order_draft import checkout_draft
+    product = {"_id": "p", "name": "Kurti", "category": "kurti", "active": True,
+               "price": 999, "variants": [
+                   {"options": {"size": "XL", "color": "black"}, "quantity": 2, "price": 899},
+                   {"options": {"size": "M", "color": "blue"}, "quantity": 3, "price": 799},
+               ]}
+    context = {"product_id": "p", "product_preferences": {"product_id": "p", "SIZE": "XL", "COLOR": "black"}}
+    result = checkout_draft(product, {"QUANTITY": 2}, context)
+    assert result["subtotal"] == "1798.00"
+    assert result["state"] == "pending_merchant_review"
+    assert result["stock_reserved"] is False and result["payment_confirmed"] is False
+    assert checkout_draft(product, {"QUANTITY": 3}, context) is None
+    assert checkout_draft(product, {"CATEGORY": "shirt"}, context) is None
+    assert checkout_draft(product, {}, {"product_id": "p"}) is None
+    assert checkout_draft(product, {}, {"product_id": "other"}) is None
+
+
+@pytest.mark.asyncio
+async def test_purchase_creates_draft_but_remains_human_handoff(monkeypatch):
+    from unittest.mock import AsyncMock
+    from app.services import response_service as service
+    from app.services.intent import IntentResult
+    monkeypatch.setattr(service, "business_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(service, "automation_settings", AsyncMock(return_value={}))
+    product = {"_id": "p", "name": "Plain shirt", "price": 600, "stock": True, "quantity": 3}
+    context = {"product_id": "p"}
+    _, status = await service.build_response("shop", IntentResult("order_request", .99, "rules", {}), product, "order this", context=context)
+    assert status == "human"
+    assert context["order_draft"]["subtotal"] == "600.00"
+    assert context["order_draft"]["payment_confirmed"] is False

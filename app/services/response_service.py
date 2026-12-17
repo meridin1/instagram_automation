@@ -287,6 +287,13 @@ async def _build_single_response(
         return handoff_notice(language, "I'll connect you with our team so they can help with the return/exchange request and confirm the applicable policy. 😊")
     if intent.intent in {"purchase_interest", "order_request", "cancel_order", "order_status", "complaint", "delivery_issue"}:
         if intent.intent in {"purchase_interest", "order_request"}:
+            if intent.intent == "order_request":
+                from app.services.order_draft import checkout_draft
+                context.pop("order_draft", None)
+                if not has_image:
+                    draft = checkout_draft(product, intent.entities, context)
+                    if draft:
+                        context["order_draft"] = draft
             message = "Great 😊 I'll connect you with our team so they can help you complete the purchase."
         elif intent.intent == "cancel_order":
             message = "I'll connect you with our team to review your cancellation request. 😊"

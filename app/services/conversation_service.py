@@ -31,6 +31,9 @@ async def get_or_create_conversation(client_id, sender_id, product_id=None, inst
         updates = {"updated_at": now()}
         context = dict(convo.get("context", {}))
         if product_id:
+            if str(context.get("product_id")) != str(product_id):
+                from app.services.context_manager import clear_product_state
+                clear_product_state(context)
             context["product_id"] = product_id
         updates["context"] = context
         if instagram_account_id:
@@ -363,14 +366,12 @@ async def _process_inbound_unlocked(
         if send_photo and product and not photo_ids:
             photo_ids = [str(product["_id"])]
         if not photo_ids and image_url and not source_product and visual_filtered_candidates:
-            candidates = visual_filtered_candidates
-            top = candidates[0]
-            score = float(top.get("visual_similarity", 0))
-            runner_up = float(candidates[1].get("visual_similarity", 0)) if len(candidates) > 1 else 0
-            if score >= settings.visual_similarity_threshold and (
-                len(candidates) == 1 or score - runner_up >= settings.visual_match_margin
-            ):
-                photo_ids = [str(top["_id"])]
+            from app.services.reliability import confident_visual_target
+            target = confident_visual_target(visual_filtered_candidates,
+                                             settings.visual_similarity_threshold,
+                                             settings.visual_match_margin)
+            if target and not context.get("presented_product_ids"):
+                photo_ids = [str(target["_id"])]
         photos = []
         for photo_id in (photo_ids[:3] if status != "human" else []):
             candidate = product if product and str(product["_id"]) == photo_id else await get_product(client_id, photo_id)
