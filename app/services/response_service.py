@@ -1,7 +1,7 @@
 import re
 
 from app.database.mongo import db
-from app.services.customer_language import customer_language, handoff_notice, matches_reply_language
+from app.services.customer_language import customer_language, handoff_notice
 from app.services.reply_text import reply_text
 from app.services.intent import (
     IntentResult, is_broad_catalogue_query, is_catalogue_availability_query,
@@ -200,24 +200,9 @@ async def _build_single_response(
     )
     outfit_question = tr("outfit_question")
 
-    async def grounded_reply(facts: list[dict], fallback: str) -> str:
-        if not automation.get("llm_enabled", False):
-            return fallback
-        from app.services.response_generation_service import generate_grounded_reply
-        try:
-            generated = await generate_grounded_reply(
-                client_id, original_text, facts,
-                tone=automation.get("tone", "Friendly"), language=language,
-            )
-        except Exception:
-            return fallback
-        return generated if matches_reply_language(generated, language) else fallback
-
     async def shop_guidance(kind: str, value: str) -> str:
-        fallback = tr(kind, value=value)
-        if language == "English" or matches_reply_language(value, language):
-            return fallback
-        return await grounded_reply([{"content": value}], fallback)
+        # Preserve saved policy conditions rather than letting an LLM rewrite them.
+        return tr(kind, value=value)
 
     requested_detail = None
     if intent.intent == "product_details":
@@ -258,11 +243,7 @@ async def _build_single_response(
             docs = await retrieve_knowledge(client_id, original_text, limit=3)
             # Conservative relevance gate prevents unrelated FAQ text from becoming an answer.
             if docs and float(docs[0].get("retrieval_score", 0)) >= 0.34:
-                facts = [
-                    {"title": doc["title"], "content": doc["content"], "category": doc.get("category", "faq")}
-                    for doc in docs[:3]
-                ]
-                answer = await grounded_reply(facts, tr("saved_info", value=docs[0]["content"]))
+                answer = tr("saved_info", value=docs[0]["content"])
                 if answer and len(answer) <= 1500:
                     return answer, "automated"
         except Exception:
@@ -548,7 +529,7 @@ async def _build_single_response(
                     ))
             requested_color = str(intent.entities.get("COLOR", "")).strip()
             if requested_color:
-                has_requested_color = in_stock_for_size(target, color=requested_color)
+                has_requested_color = in_stock_for_size(target, size=str(intent.entities.get("SIZE") or ""), color=requested_color)
                 if has_requested_color:
                     price = _display_price(target, language, {**intent.entities, "IN_STOCK": True})
                     key = "visual_color_listed" if has_image else "item_in_stock"

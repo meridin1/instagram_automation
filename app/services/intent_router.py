@@ -15,6 +15,12 @@ async def route_intent(
     if text.startswith("[instagram_attachment:"):
         return IntentResult(intent="unknown", confidence=1.0, source="rules", entities={})
 
+    from app.services.context_manager import short_product_followup
+    if product and product.get("_id") and not (context or {}).get("presented_product_ids"):
+        variant = short_product_followup(text, str(product["_id"]))
+        if variant is not None:
+            return variant
+
     full_history = llm_enabled and (context or {}).get("history_mode") == "full"
     if not full_history and normalize(text).strip(" .!?…") in {"i need", "i want", "i am looking for", "looking for"}:
         return IntentResult(intent="unknown", confidence=0.0, source="rules",

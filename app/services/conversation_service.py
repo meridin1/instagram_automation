@@ -166,7 +166,7 @@ async def _process_inbound_unlocked(
     # cannot cause an image to be resent after a greeting or unrelated question.
     context.pop("send_product_image", None)
     context.pop("reply_product_ids", None)
-    from app.services.context_manager import prepare_context, remember_turn, product_choice
+    from app.services.context_manager import prepare_context, remember_turn, product_choice, apply_product_preferences
     explicit_product = product_id or (str(source_product["_id"]) if source_product else None)
     prepare_context(context, new_source=source_type == "instagram_media",
                     image=bool(image_url), explicit_product=explicit_product)
@@ -240,6 +240,8 @@ async def _process_inbound_unlocked(
             intent = IntentResult("product_availability", 0.99, "rules", {})
         else:
             intent = IntentResult("unknown", 0.0, "rules", {}, clarification_required=True)
+    if not (image_url or source_product or choosing):
+        intent = apply_product_preferences(intent, context, context_product_id)
     inference_latency_ms = int((time.monotonic() - inference_started) * 1000)
 
     visual_candidates = []

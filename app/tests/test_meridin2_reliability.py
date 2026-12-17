@@ -150,3 +150,45 @@ def test_malayalam_entity_tokenizer_preserves_offsets():
     tokens = tokenize(text)
     assert [t[0] for t in tokens] == ["നീല", "കുർത്തി", "XL"]
     assert all(text[start:end] == token for token, start, end in tokens)
+
+
+def test_product_preferences_are_reused_only_on_same_item():
+    from app.services.context_manager import apply_product_preferences
+    from app.services.intent import IntentResult
+    context = {"product_id": "a", "product_preferences": {"product_id": "a", "SIZE": "XL", "COLOR": "black"}}
+    assert apply_product_preferences(IntentResult("product_price", .99, "rules", {}), context, "a").entities == {"SIZE": "XL", "COLOR": "black"}
+    assert apply_product_preferences(IntentResult("product_price", .99, "rules", {"CATEGORY": "jeans"}), context, "a").entities == {"CATEGORY": "jeans"}
+    assert not apply_product_preferences(IntentResult("product_price", .99, "rules", {}), context, "b").entities
+    assert not apply_product_preferences(IntentResult("product_size", .99, "rules", {}), context, "a").entities
+    assert apply_product_preferences(IntentResult("product_size", .99, "rules", {"SIZE": "M"}), context, "a").entities == {"SIZE": "M", "COLOR": "black"}
+
+
+def test_stale_product_context_expires():
+    from app.services.context_manager import prepare_context, PRODUCT_STATE_TTL_SECONDS
+    context = {"language": "Malayalam", "product_id": "old", "presented_product_ids": ["old"], "product_state_updated_at": 10}
+    prepare_context(context, now_ts=10 + PRODUCT_STATE_TTL_SECONDS + 1)
+    assert context == {"language": "Malayalam", "state_version": 2}
+
+
+@pytest.mark.asyncio
+async def test_short_variant_followup_routes_without_llm():
+    from app.services.intent_router import route_intent
+    result = await route_intent("XL", {"_id": "selected"}, {}, True, "unused")
+    assert result.intent == "product_size"
+    assert result.entities == {"SIZE": "XL"}
+
+
+@pytest.mark.asyncio
+async def test_policy_reply_does_not_invent_refund_conditions(monkeypatch):
+    from unittest.mock import AsyncMock
+    from app.services import response_service as service
+    from app.services.intent import IntentResult
+    monkeypatch.setattr(service, "business_settings", AsyncMock(return_value={"return_policy": "No cash refunds; exchange only."}))
+    monkeypatch.setattr(service, "automation_settings", AsyncMock(return_value={"llm_enabled": True}))
+    monkeypatch.setattr("app.services.knowledge_service.retrieve_knowledge", AsyncMock(return_value=[]))
+    llm = AsyncMock(return_value="Cash refunds are available.")
+    monkeypatch.setattr("app.services.response_generation_service.generate_grounded_reply", llm)
+    reply, status = await service.build_response("shop", IntentResult("return_policy_query", .99, "rules", {}), None, "return policy entha")
+    assert status == "automated"
+    assert "No cash refunds; exchange only." in reply
+    llm.assert_not_awaited()
