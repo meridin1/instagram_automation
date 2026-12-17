@@ -300,6 +300,38 @@ def is_delivery_deadline_query(text: str) -> bool:
     return bool(_ARRIVAL.search(text) and _DEADLINE.search(text))
 
 
+
+# More specific commerce language must precede broad terms such as "undo",
+# "stock", "price" and "delivery". Keep transactional requests conservative.
+def _specific_intent(t: str) -> str:
+    patterns = (
+        ("delivery_issue", r"(?:shipment|parcel|courier|tracking|delivery)[^.!?]{0,70}(?:overdue|stuck|lost|nothing (?:came|arrived)|never (?:came|arrived))|എത്തിച്ചെന്ന്[^.!?]{0,40}കിട്ടിയില്ല"),
+        ("cancel_order", r"\b(?:cancel|stop|void)\b[^.!?]{0,35}\b(?:order|booking|purchase)\b|(?:order|booking)[^.!?]{0,20}(?:niruth\w*|radd\w*)|(?:ഓർഡർ|ബുക്കിംഗ്)[^.!?]{0,45}റദ്ദാക്ക"),
+        ("order_status", r"\b(?:progress|status|dispatch|shipped|warehouse)\b[^.!?]{0,30}\b(?:order|reference|booking)\b|\b(?:order|reference|booking)\b[^.!?]{0,45}\b(?:progress|dispatch(?:ed)?|shipped|warehouse)\b"),
+        ("business_hours_query", r"\b(?:shop|store|outlet|branch)\b[^.!?]{0,50}\b(?:open|close|shut)\b|\b(?:open|close)\b[^.!?]{0,25}\b(?:shop|store|outlet|branch)\b|(?:കട|ഷോപ്പ്)[^.!?]{0,30}(?:തുറക്കും|അടയ്ക്കും)"),
+        ("human_handoff", r"\b(?:staff|employee|human agent|real person)\b[^.!?]{0,35}\b(?:take over|assist|talk|chat|speak)\b|\b(?:talk|discuss|speak|chat)\b[^.!?]{0,55}\b(?:employee|staff member|real person)\b"),
+        ("complaint", r"\b(?:defect|fault|stitching|seam|zipper|zip)\b[^.!?]{0,45}\b(?:broken|apart|poor|mosham|faulty|defect)\b|\b(?:defect|fault)\b[^.!?]{0,55}\b(?:received|delivered|sent|bought)\b"),
+        ("exchange_policy_query", r"(?:conditions|rules|policy|terms)[^.!?]{0,60}\b(?:swap|exchange)\b|(?:swap|exchange)[^.!?]{0,50}\b(?:conditions|rules|policy|terms)\b|മാറ്റാനുള്ള\s+വ്യവസ്ഥ"),
+        ("return_policy_query", r"(?:conditions|rules|policy|terms)[^.!?]{0,60}\b(?:return|send back)\b|(?:return|send back)[^.!?]{0,50}\b(?:conditions|rules|policy|terms)\b|തിരിച്ചു നൽകാനുള്ള\s+വ്യവസ്ഥ"),
+        ("return_request", r"\b(?:start|request|initiate)\s+(?:a\s+)?return\b|\b(?:want|need|please)\b[^.!?]{0,25}\bsend back\b|(?:കിട്ടിയ|വാങ്ങിയ)[^.!?]{0,60}തിരിച്ചു നൽകണം"),
+        ("exchange_request", r"\b(?:please|want to|need to)\s+(?:swap|exchange)\b|\b(?:vangiya|kittiya)\b[^.!?]{0,60}\bmaatti\s+thar\w*"),
+        ("delivery_time_query", r"\b(?:estimated|expected)\s+(?:arrival|delivery)\b|\b(?:arrival|delivery|shipping)\s+(?:duration|lead time|estimate)\b|\b(?:when|how soon)\b[^.!?]{0,45}\b(?:arrive|reach|delivered)\b|\bethunna\s+(?:divasam|samayam)\b|എത്തുന്ന\s+(?:സമയം|ദിവസം)"),
+        ("discount_inquiry", r"\b(?:promo(?:tional)?\s+code|coupon|price reduction|markdown)\b|\b(?:amount|rate|vila|price)\s+(?:kurachu|kurach|kurakkan)\b|\b(?:take|knock)\b[^.!?]{0,20}\boff\b[^.!?]{0,20}\bprice\b|വില\s+കുറയ്ക്ക"),
+        ("media_product_identification", r"\b(?:reel|story|video|post)\b[^.!?]{0,45}\b(?:identify|which listing|which item|which product)\b|\b(?:identify|which listing|which item|which product)\b[^.!?]{0,55}\b(?:reel|story|video|post)\b"),
+        ("product_link", r"\b(?:checkout page|purchase page|product page|buying link|buying page)\b|\bwhere\s+can\s+i\s+click\b[^.!?]{0,45}\b(?:shop|buy|order)\b|വാങ്ങുന്ന\s+പേജിന്റെ"),
+        ("product_comparison", r"തമ്മിൽ\s+വ്യത്യാസ|\b(?:difference|compare)\b[^.!?]{0,40}\b(?:versions|models|designs)\b"),
+        ("product_alternatives", r"\b(?:different|another|similar)\s+(?:style|pattern|version|take|model)\b|സാമ്യമുള്ള\s+(?:മറ്റേതെങ്കിലും|മറ്റൊരു)|\bpole\s+ulla\s+matto\w*"),
+        ("product_details", r"\b(?:made from|made of|cloth|textile|fabric composition|material composition|wash care|care instructions)\b|\bthuni\b|തുണി[^.!?]{0,35}ആണോ"),
+        ("product_size", r"\b(?:measurement|fitting|waist)\b[^.!?]{0,25}\b(?:stock|available|undo|\d{2})\b|\b(?:runs? in|comes? in)\s+(?:\d{2}|[xsml]+)\b|\b\d{2}\s+(?:measurement|fitting|waist)\b|\d{2}\s+അളവിൽ"),
+        ("product_color", r"\b(?:shade|hue)\b[^.!?]{0,35}\b(?:choose|available|stock|undo|kitt\w*)\b|\b(?:choose|available|stock)\b[^.!?]{0,35}\b(?:shade|hue)\b|നിറത്തിൽ\s+തിരഞ്ഞെടുക്ക"),
+        ("product_price", r"\b(?:quote|tell)\b[^.!?]{0,20}\b(?:amount|cost)\b|\b(?:enthu|entha|ethra)\s+amount\b|എത്ര\s+പണം"),
+        ("product_availability", r"\b(?:any|some)\b[^.!?]{0,45}\bleft\s+(?:for sale|in stock)\b|(?:ഇനി|ഇപ്പോൾ)\s+വാങ്ങാൻ\s+ലഭിക്ക"),
+    )
+    for label, pattern in patterns:
+        if re.search(pattern, t):
+            return label
+    return "unknown"
+
 def _rule_intent(text: str) -> str:
     t = normalize(text)
     short_query = t.strip(" .!?")
@@ -311,6 +343,9 @@ def _rule_intent(text: str) -> str:
         return "human_handoff"
     if is_product_photo_request(t):
         return "media_product_identification"
+    specific = _specific_intent(t)
+    if specific != "unknown":
+        return specific
     # Follow-up pagination is treated as a catalogue continuation request.
     if any(x in t for x in ["show more", "more products", "more designs", "see more", "next page", "vere items", "kurach koodi", "more options"]):
         return "product_search"
