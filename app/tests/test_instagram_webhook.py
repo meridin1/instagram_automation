@@ -155,3 +155,18 @@ async def test_unmatched_echo_records_native_reply_and_pauses_automation():
     assert await _record_instagram_echo(database, "tenant", "thread", event) == "manual_outbound_echo"
     assert database.messages.update_one.await_args.args[1]["$setOnInsert"]["sender_id"] == "human"
     assert database.conversations.update_one.await_args.args[1]["$set"]["automation_enabled"] is False
+
+
+def test_extracts_voice_note_without_transcription():
+    payload = {"entry": [{"messaging": [{
+        "sender": {"id": "customer-1"},
+        "recipient": {"id": "business-1"},
+        "message": {"mid": "mid-audio-1", "attachments": [{
+            "type": "audio", "payload": {"url": "https://example.com/audio.m4a"}
+        }]},
+    }]}]}
+    events = _extract_message_events(payload)
+    assert len(events) == 1
+    assert events[0]["text"] == "[instagram_attachment:audio]"
+    assert events[0]["attachment_type"] == "audio"
+    assert not events[0].get("image_url")
