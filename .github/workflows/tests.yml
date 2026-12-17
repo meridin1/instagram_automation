@@ -6,10 +6,13 @@ on:
       - main
       - phase-*
       - fix/production-readiness
+      - feature/meridin-2.0-intelligence
   pull_request:
     branches:
       - main
       - phase-*
+
+  workflow_dispatch:
 
 jobs:
   pytest:
@@ -41,3 +44,20 @@ jobs:
           JWT_SECRET: test-only-jwt-secret-not-for-production
           TOKEN_ENCRYPTION_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
         run: python -m pytest -q
+
+      - name: Audit intent dataset
+        if: always()
+        run: |
+          python - <<'PY'
+          import csv
+          from pathlib import Path
+          from collections import Counter
+          for name in ("intents.csv", "test_intents.csv", "boutique_routing_eval.csv"):
+              with (Path("app/ml/data") / name).open(encoding="utf-8", newline="") as f:
+                  rows = [r for r in csv.DictReader(f) if r["text"].strip() and r["intent"].strip()]
+              print(name, "rows:", len(rows), "unique texts:", len({r["text"].strip().casefold() for r in rows}))
+              print(Counter(r["intent"] for r in rows))
+          PY
+      - name: Evaluate current committed ML model
+        if: always()
+        run: python -m app.ml.evaluate_intent
