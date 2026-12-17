@@ -252,3 +252,15 @@ def test_approved_training_queue_deduplicates_and_rejects_conflicts():
 def test_specific_question_cues_do_not_get_swallowed_by_generic_rules(text, label):
     from app.services.intent import detect
     assert detect(text).intent == label
+
+
+def test_reviewed_training_rejects_conflicts_and_evaluation_leakage():
+    from app.ml.reviewed_training import merge_reviewed_examples
+    base = {"format": "meridin-reviewed-training-v1"}
+    texts, labels = ["price please", "hello"], ["product_price", "greeting"]
+    good = {**base, "examples": [{"text": "Price please!", "intent": "product_price"}, {"text": "rate on this one", "intent": "product_price"}]}
+    out, out_labels = merge_reviewed_examples(texts, labels, good, ["unseen test"])
+    assert len(out) == len(out_labels) == 3
+    for text, label in [("unseen test!", "greeting"), ("PRICE PLEASE", "greeting"), ("call 9876543210", "greeting")]:
+        with pytest.raises(ValueError):
+            merge_reviewed_examples(texts, labels, {**base, "examples": [{"text": text, "intent": label}]}, ["unseen test"])

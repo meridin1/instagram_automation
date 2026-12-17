@@ -4,6 +4,7 @@ Run from the project root:
     python -m app.ml.train_intent
 """
 from pathlib import Path
+import argparse
 import csv
 import joblib
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -33,7 +34,19 @@ def load_data():
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--reviewed', type=Path, help='Approved, anonymized workspace JSON export')
+    parser.add_argument('--output', type=Path, help='Separate candidate model path')
+    args = parser.parse_args()
+    if args.reviewed and (not args.output or args.output.resolve() == MODEL_PATH.resolve()):
+        parser.error('--reviewed requires a separate --output candidate path')
+    if args.reviewed and args.output.exists():
+        parser.error('Candidate output already exists; use a new versioned path')
+    output = args.output or MODEL_PATH
     texts, labels = load_data()
+    if args.reviewed:
+        from app.ml.reviewed_training import read_reviewed
+        texts, labels = read_reviewed(args.reviewed, texts, labels, DATA_PATH.parent)
     if len(texts) < 50:
         raise RuntimeError("Not enough training examples. Add more examples to app/ml/data/intents.csv")
 
@@ -73,10 +86,10 @@ def main():
     print(f"Accuracy on development holdout: {accuracy_score(y_test, predictions):.3f}")
     print(classification_report(y_test, predictions, zero_division=0))
 
-    MODEL_DIR.mkdir(parents=True, exist_ok=True)
+    output.parent.mkdir(parents=True, exist_ok=True)
     pipeline.fit(texts, labels)
-    joblib.dump(pipeline, MODEL_PATH)
-    print(f"Saved model: {MODEL_PATH}")
+    joblib.dump(pipeline, output)
+    print(f"Saved model: {output}")
 
 
 if __name__ == "__main__":

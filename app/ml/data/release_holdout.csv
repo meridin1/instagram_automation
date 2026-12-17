@@ -1,0 +1,100 @@
+text,intent
+"Hey hey, good afternoon!",greeting
+"Haii chechi 😊",greeting
+"എല്ലാവർക്കും സുഖമല്ലേ, നമസ്കാരം",greeting
+"That's very kind of you, cheers!",thanks
+"Help aayitto, nanni",thanks
+"ഇത്ര പെട്ടെന്ന് മറുപടി തന്നതിന് നന്ദി",thanks
+"I must go now, speak soon",goodbye
+"Innathekk mathi, pinne kaanam",goodbye
+"ഇനി പിന്നീട് സംസാരിക്കാം, ബൈ",goodbye
+"Before I shop, may I know who runs this page?",store_intro
+"Ithu shop page aano, ningal aara",store_intro
+"നിങ്ങളുടെ കടയെ ഒന്ന് പരിചയപ്പെടുത്താമോ",store_intro
+"I'm attending a graduation; help me pick a modest outfit below 1450",product_search
+"Function inu simple palazzo set nokki tharuo",product_search
+"ദിവസേന ഇടാൻ പറ്റുന്ന കോട്ടൺ വസ്ത്രം കാണിക്കാമോ",product_search
+"Are those ribbed tops back on the shelves?",product_availability
+"Linen pant ippo stock baaki indo",product_availability
+"കഴിഞ്ഞ ആഴ്ച കണ്ട പാവാട ഇപ്പോഴും വാങ്ങാൻ പറ്റുമോ",product_availability
+"May I ask a few things about the new officewear range?",product_inquiry
+"Aa festival collection patti ariyanund",product_inquiry
+"പുതിയ വസ്ത്ര ശേഖരത്തെപ്പറ്റി ഒന്ന് പറയുമോ",product_inquiry
+"What's the damage to my wallet for this piece?",product_price
+"Ee setinu total amount onnu paranjude",product_price
+"ഈ മോഡലിന് നൽകേണ്ട തുക എത്രയാകും",product_price
+"Will the material shrink after the first wash?",product_details
+"Ee blouse stitch cheytha thuni etha",product_details
+"ഇതിന് അകത്ത് ലൈനിംഗ് നൽകിയിട്ടുണ്ടോ",product_details
+"Anything with a similar cut but a different print?",product_alternatives
+"Ithupole vere pattern eduthu kaanikk",product_alternatives
+"ഇതുപോലെ വേറൊരു ഡിസൈൻ കാണാമോ",product_alternatives
+"Is a waist measurement of 36 offered for this pair?",product_size
+"Ithil 2XL fit kittuvo",product_size
+"ഈ മോഡലിൽ വലിയ അളവ് ലഭിക്കുമോ",product_size
+"Could I get this in a muted burgundy?",product_color
+"Aa jacketinu vere shade undel parayoo",product_color
+"ഈ മോഡലിൽ മഞ്ഞ നിറം ലഭിക്കുമോ",product_color
+"Please share the exact webpage where I can purchase the item",product_link
+"Ith order cheyyanulla direct URL tharuo",product_link
+"ഇത് വാങ്ങാനുള്ള വെബ്സൈറ്റ് ലിങ്ക് എവിടെയാണ്",product_link
+"Which landmark should I look for when visiting your showroom?",location_query
+"Kada eth junctionil aan, vazhi parayuo",location_query
+"കടയിൽ നേരിട്ട് വരാൻ സ്ഥലം പറഞ്ഞു തരാമോ",location_query
+"Would you be able to ship a package to my village in Idukki?",delivery_query
+"Punalur vare courier cheyyarundo",delivery_query
+"എന്റെ നാട്ടിലേക്ക് പാഴ്സൽ അയച്ചുതരുമോ",delivery_query
+"If I purchase this evening, when should I expect the parcel?",delivery_time_query
+"Innu order cheythal eppozhekkum kayyil ethum",delivery_time_query
+"ഇന്ന് വാങ്ങിയാൽ പാഴ്സൽ എത്താൻ എത്ര ദിവസം എടുക്കും",delivery_time_query
+"Are your showroom doors open on Sunday afternoons?",business_hours_query
+"Ningalude kada vaikunneram ethra manikku adakkum",business_hours_query
+"ഞായറാഴ്ച കട പ്രവർത്തിക്കുന്ന സമയം പറയാമോ",business_hours_query
+"Has the package associated with order QP684 left the shop?",order_status
+"Booking ref QP684 evide vare aayi",order_status
+"എന്റെ ഓർഡർ അയച്ചുകഴിഞ്ഞോ എന്ന് പരിശോധിക്കാമോ",order_status
+"I'd like to place an order for this exact piece now",order_request
+"Ee design confirm aakki book cheyyu",order_request
+"ഇത് തന്നെ ഓർഡർ ചെയ്യാൻ സഹായിക്കാമോ",order_request
+"Please stop processing reference RK348; I no longer want the order",cancel_order
+"Aa booking radd aakkanam, venda",cancel_order
+"ഇപ്പോൾ കൊടുത്ത ഓർഡർ റദ്ദാക്കി തരാമോ",cancel_order
+"I received the item, and I need to initiate a return",return_request
+"Kittiya piece thirichu kodukkanam",return_request
+"വാങ്ങിയ സാധനം തിരികെ നൽകാനുള്ള നടപടി തുടങ്ങണം",return_request
+"Please swap the piece you sent me for a larger one",exchange_request
+"Kittiya dress M aanu, L aayi maatti tharane",exchange_request
+"കിട്ടിയ വസ്ത്രം മറ്റൊരു അളവിലേക്ക് മാറ്റിത്തരണം",exchange_request
+"The stitching came apart as soon as I opened the package",complaint
+"Kittiya productinte quality valare mosham aanu",complaint
+"അയച്ച വസ്ത്രത്തിൽ വലിയ കീറൽ ഉണ്ട്, പരാതി നൽകണം",complaint
+"Could I speak directly to an actual shop employee?",human_handoff
+"Bot venda, ownerodu mindanam",human_handoff
+"സ്റ്റാഫിൽ ഒരാളോട് നേരിട്ട് സംസാരിക്കാൻ പറ്റുമോ",human_handoff
+"Is there any promotional rate for this purchase?",discount_inquiry
+"Ithinte rate kurachu koodi kurakkaan pattumo",discount_inquiry
+"ഈ വിലയിൽ എന്തെങ്കിലും ഇളവ് കിട്ടുമോ",discount_inquiry
+"Can I settle the bill with a credit card instead?",payment_query
+"QR scan cheythu amount transfer cheyyatte",payment_query
+"കാർഡ് വഴി പണമടയ്ക്കാൻ കഴിയുമോ",payment_query
+"Tracking shows delivered but nobody at my home received it",delivery_issue
+"Parcel ithuvare ethiyilla, tracking stuck aanu",delivery_issue
+"പാഴ്സൽ എത്തിയതായി കാണിക്കുന്നു പക്ഷേ എനിക്ക് കിട്ടിയിട്ടില്ല",delivery_issue
+"Do returned items need to have their original tags attached?",return_policy_query
+"Return accept cheyyunnathinte niyamangal parayuo",return_policy_query
+"സാധനം തിരിച്ചു നൽകാനുള്ള നിബന്ധനകൾ പറയാമോ",return_policy_query
+"I really like this piece; still deciding whether to buy",purchase_interest
+"Ithu ishtayi, edukkan thalparyam und, urappichittilla",purchase_interest
+"ഈ മോഡൽ ഇഷ്ടമായി വാങ്ങാൻ ആലോചിക്കുന്നു",purchase_interest
+"What proof of purchase is needed if I want an exchange later?",exchange_policy_query
+"Exchange cheyyan bill mandatory aano",exchange_policy_query
+"വസ്ത്രം മാറ്റിയെടുക്കാൻ എന്തൊക്കെ വ്യവസ്ഥകളുണ്ട്",exchange_policy_query
+"How does the regular cut differ from the relaxed fit?",product_comparison
+"Rand model thammil enthokke difference und",product_comparison
+"ഈ രണ്ടു മോഡലിൽ ഏതിനാണ് കൂടുതൽ കനം",product_comparison
+"What is the product called in the clip you uploaded yesterday?",media_product_identification
+"Innala itta reelile dressinte model name entha",media_product_identification
+"ഇന്നലെ ഇട്ട വീഡിയോയിലെ വസ്ത്രത്തിന്റെ പേര് എന്താണ്",media_product_identification
+"Could you explain the Pythagorean theorem?",unknown
+"Laptop battery repair cheyyan ariyuo",unknown
+"എനിക്ക് ഒരു കവിത എഴുതി തരാമോ",unknown

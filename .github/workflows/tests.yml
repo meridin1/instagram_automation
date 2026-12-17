@@ -96,6 +96,7 @@ jobs:
         run: |
           python -m app.ml.evaluate_challenge
           python -m app.ml.evaluate_entities
+          python -m app.ml.evaluate_release
       - name: Check dashboard JavaScript syntax
         if: github.ref_name == 'feature/meridin-2.0-intelligence'
         run: |
@@ -118,4 +119,5 @@ jobs:
           path: |
             app/ml/models/intent_classifier.joblib
             app/ml/entity_models/*.joblib
+            release-intent-report.json
           if-no-files-found: error
