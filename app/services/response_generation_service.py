@@ -49,7 +49,11 @@ async def generate_grounded_reply(client_id: str, question: str, facts: list[dic
         usage = data.get("usage") or {}
         await record_llm_usage(client_id, usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0), data.get("model", settings.llm_model))
         await db().ai_evaluation_events.insert_one({"client_id":client_id,"event":"grounded_generation","latency_ms":int((time.monotonic()-started)*1000),"model":data.get("model",settings.llm_model),"prompt_tokens":usage.get("prompt_tokens",0),"completion_tokens":usage.get("completion_tokens",0),"created_at":__import__('datetime').datetime.now(__import__('datetime').timezone.utc)})
+        from app.services.reliability import grounded_tokens_valid
         if len(answer) > 1200 or not matches_reply_language(answer, language): return None
+        if not grounded_tokens_valid(answer, facts):
+            logger.warning("Grounded response rejected: unsupported number or URL")
+            return None
         return answer
     except Exception as exc:
         logger.warning("Grounded response generation failed: %s", type(exc).__name__)

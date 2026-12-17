@@ -112,8 +112,9 @@ async def build_response(
     has_image: bool = False,
     context: dict | None = None,
 ):
-    visual_candidates = visual_candidates or []
-    visual_filtered_candidates = visual_filtered_candidates or []
+    from app.services.reliability import eligible_visual_matches
+    visual_candidates = eligible_visual_matches(visual_candidates or [], app_settings.visual_similarity_threshold)
+    visual_filtered_candidates = eligible_visual_matches(visual_filtered_candidates or [], app_settings.visual_similarity_threshold)
     context = {} if context is None else context
     attachment = original_text.startswith("[instagram_attachment:")
     automation = {} if attachment else await automation_settings(client_id)
@@ -129,15 +130,8 @@ async def build_response(
         return _product_list(items, heading or tr("matching_products"), language, entities)
 
     def visual_target(items: list[dict]):
-        if not items:
-            return None
-        if len(items) == 1:
-            return items[0]
-        # Only auto-select when the best visual match is clearly ahead. Otherwise
-        # show choices rather than risk quoting another design's price.
-        if float(items[0].get("visual_similarity", 0)) - float(items[1].get("visual_similarity", 0)) >= app_settings.visual_match_margin:
-            return items[0]
-        return None
+        from app.services.reliability import confident_visual_target
+        return confident_visual_target(items, app_settings.visual_similarity_threshold, app_settings.visual_match_margin)
 
     # If the shop just asked whether the customer wants a photo, treat a short
     # affirmative reply as consent to send the current product image. Require the

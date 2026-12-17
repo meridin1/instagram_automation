@@ -8,6 +8,7 @@ import csv
 import joblib
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.pipeline import Pipeline, FeatureUnion
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import classification_report, accuracy_score
@@ -46,10 +47,11 @@ def main():
                 sublinear_tf=True, min_df=2,
             )),
         ])),
-        ("classifier", LogisticRegression(
-            max_iter=2000,
-            class_weight="balanced",
-            random_state=42,
+        ("classifier", CalibratedClassifierCV(
+            estimator=LogisticRegression(
+                max_iter=2000, class_weight="balanced", random_state=42,
+            ),
+            method="sigmoid", cv=3,
         )),
     ])
 

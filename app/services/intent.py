@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 import re
 from pathlib import Path
 import joblib
+from functools import lru_cache
 import numpy as np
 
 BASE = Path(__file__).resolve().parents[1] / "ml"
@@ -76,27 +77,45 @@ def _find_model(paths):
     return None
 
 
+@lru_cache(maxsize=8)
+def _load_model_file(path: str, modified_ns: int):
+    return joblib.load(path)
+
+
+def _load_cached(path):
+    return _load_model_file(str(path), path.stat().st_mtime_ns)
+
+
+def choose_ml_intent(classes, probabilities, min_margin: float = 0.10):
+    """Abstain when the runner-up is too close; routing applies a second confidence gate."""
+    scores = np.asarray(probabilities, dtype=float)
+    if not len(scores) or not np.all(np.isfinite(scores)):
+        return "unknown", 0.0
+    order = np.argsort(scores)
+    top = int(order[-1])
+    confidence = float(scores[top])
+    if len(order) > 1 and confidence - float(scores[order[-2]]) < min_margin:
+        return "unknown", confidence
+    return canonical_intent(str(classes[top])), confidence
+
+
 def _ml_predict(text: str):
     model_path = _find_model(MODEL_CANDIDATES)
     vec_path = _find_model(VECTORIZER_CANDIDATES)
     if not model_path:
         return None
     try:
-        model = joblib.load(model_path)
+        model = _load_cached(model_path)
         # The original Phase 2 trainer saves a single sklearn Pipeline.
         if hasattr(model, "predict_proba") and hasattr(model, "classes_") and hasattr(model, "steps"):
             probabilities = model.predict_proba([text])[0]
-            idx = int(np.argmax(probabilities))
-            label = str(model.classes_[idx])
-            return (canonical_intent(label), float(probabilities[idx]))
+            return choose_ml_intent(model.classes_, probabilities)
         if not vec_path:
             return None
-        vectorizer = joblib.load(vec_path)
+        vectorizer = _load_cached(vec_path)
         X = vectorizer.transform([text])
         probabilities = model.predict_proba(X)[0]
-        idx = int(np.argmax(probabilities))
-        label = str(model.classes_[idx])
-        return (canonical_intent(label), float(probabilities[idx]))
+        return choose_ml_intent(model.classes_, probabilities)
     except Exception:
         return None
 

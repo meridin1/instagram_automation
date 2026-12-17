@@ -38,6 +38,7 @@ jobs:
       - name: Install test dependencies
         run: python -m pip install -r requirements-dev.txt
       - name: Run backend tests
+        if: github.ref_name != 'feature/meridin-2.0-intelligence'
         env:
           APP_ENV: test
           MONGODB_TEST_URI: mongodb://localhost:27017
@@ -72,12 +73,15 @@ jobs:
                   assert not set(train).intersection(datasets[name]), f"Training/evaluation overlap: {name}"
           PY
       - name: Evaluate current committed ML model
-        if: always()
+        if: github.ref_name != 'feature/meridin-2.0-intelligence'
         run: python -m app.ml.evaluate_intent
 
       - name: Train candidate on expanded dataset
         if: github.ref_name == 'feature/meridin-2.0-intelligence'
         run: python -m app.ml.train_intent
+      - name: Rebuild entity models with installed sklearn
+        if: github.ref_name == 'feature/meridin-2.0-intelligence'
+        run: python -m app.ml.train_entities
       - name: Evaluate candidate model
         if: github.ref_name == 'feature/meridin-2.0-intelligence'
         run: python -m app.ml.evaluate_intent
@@ -88,11 +92,13 @@ jobs:
           MONGODB_TEST_URI: mongodb://localhost:27017
           JWT_SECRET: test-only-jwt-secret-not-for-production
           TOKEN_ENCRYPTION_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
-        run: python -m pytest -q
+        run: python -m pytest -q -W error::sklearn.exceptions.InconsistentVersionWarning
       - name: Upload candidate model (not deployed)
         if: github.ref_name == 'feature/meridin-2.0-intelligence'
         uses: actions/upload-artifact@v4
         with:
           name: meridin-2-intent-candidate
-          path: app/ml/models/intent_classifier.joblib
+          path: |
+            app/ml/models/intent_classifier.joblib
+            app/ml/entity_models/*.joblib
           if-no-files-found: error
