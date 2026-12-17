@@ -100,21 +100,6 @@
     ]
   },
   {
-    "text": "Cotton Dress below 1800",
-    "entities": [
-      [
-        0,
-        12,
-        "PRODUCT"
-      ],
-      [
-        20,
-        24,
-        "PRICE"
-      ]
-    ]
-  },
-  {
     "text": "black shirt",
     "entities": [
       [
@@ -145,6 +130,3918 @@
       [
         12,
         13,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "hello there",
+    "entities": []
+  },
+  {
+    "text": "delivery eppo aanu",
+    "entities": []
+  },
+  {
+    "text": "വിലാസം പറയാമോ",
+    "entities": []
+  },
+  {
+    "text": "I need a refund",
+    "entities": []
+  },
+  {
+    "text": "സാധനം എപ്പോഴെത്തും",
+    "entities": []
+  },
+  {
+    "text": "ശരി പിന്നെ വരാം",
+    "entities": []
+  },
+  {
+    "text": "can I return it",
+    "entities": []
+  },
+  {
+    "text": "thank you so much",
+    "entities": []
+  },
+  {
+    "text": "Would size 40 fit me in your green saree range?",
+    "entities": [
+      [
+        11,
+        13,
+        "SIZE"
+      ],
+      [
+        29,
+        34,
+        "COLOR"
+      ],
+      [
+        35,
+        40,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku red shade il trousers aanu vendathu 34 mathi",
+    "entities": [
+      [
+        7,
+        10,
+        "COLOR"
+      ],
+      [
+        20,
+        28,
+        "CATEGORY"
+      ],
+      [
+        43,
+        45,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "34 അളവിലുള്ള ഫ്രോക്ക് ബേജ് നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        2,
+        "SIZE"
+      ],
+      [
+        13,
+        21,
+        "CATEGORY"
+      ],
+      [
+        22,
+        26,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 649 for a top",
+    "entities": [
+      [
+        10,
+        13,
+        "PRICE"
+      ],
+      [
+        20,
+        23,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "abaya edukkan budget 1800 aanu",
+    "entities": [
+      [
+        0,
+        5,
+        "CATEGORY"
+      ],
+      [
+        21,
+        25,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 649 രൂപ ആണ് സ്കർട്ട് വേണം",
+    "entities": [
+      [
+        13,
+        16,
+        "PRICE"
+      ],
+      [
+        25,
+        33,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Levis in churidar?",
+    "entities": [
+      [
+        31,
+        36,
+        "BRAND"
+      ],
+      [
+        40,
+        48,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "I saw a listing called Nova Stripe yesterday",
+    "entities": [
+      [
+        23,
+        34,
+        "PRODUCT"
+      ]
+    ]
+  },
+  {
+    "text": "Ivory Wave എന്ന് പേരുള്ള മോഡലിന്റെ വില പറയാമോ",
+    "entities": [
+      [
+        0,
+        10,
+        "PRODUCT"
+      ]
+    ]
+  },
+  {
+    "text": "Would size 28 fit me in your beige trousers range?",
+    "entities": [
+      [
+        11,
+        13,
+        "SIZE"
+      ],
+      [
+        29,
+        34,
+        "COLOR"
+      ],
+      [
+        35,
+        43,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku yellow shade il churidar aanu vendathu XS mathi",
+    "entities": [
+      [
+        7,
+        13,
+        "COLOR"
+      ],
+      [
+        23,
+        31,
+        "CATEGORY"
+      ],
+      [
+        46,
+        48,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "XXL അളവിലുള്ള ബ്ലൗസ് നേവി നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        3,
+        "SIZE"
+      ],
+      [
+        14,
+        20,
+        "CATEGORY"
+      ],
+      [
+        21,
+        25,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 399 for a hoodie",
+    "entities": [
+      [
+        10,
+        13,
+        "PRICE"
+      ],
+      [
+        20,
+        26,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "kurta edukkan budget 2499 aanu",
+    "entities": [
+      [
+        0,
+        5,
+        "CATEGORY"
+      ],
+      [
+        21,
+        25,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 2200 രൂപ ആണ് ഷർട്ട് വേണം",
+    "entities": [
+      [
+        13,
+        17,
+        "PRICE"
+      ],
+      [
+        26,
+        32,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Zara in blouse?",
+    "entities": [
+      [
+        31,
+        35,
+        "BRAND"
+      ],
+      [
+        39,
+        45,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Coral Breeze എന്ന് പേരുള്ള മോഡലിന്റെ വില പറയാമോ",
+    "entities": [
+      [
+        0,
+        12,
+        "PRODUCT"
+      ]
+    ]
+  },
+  {
+    "text": "Would size M fit me in your purple shirt range?",
+    "entities": [
+      [
+        11,
+        12,
+        "SIZE"
+      ],
+      [
+        28,
+        34,
+        "COLOR"
+      ],
+      [
+        35,
+        40,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku black shade il palazzo aanu vendathu 38 mathi",
+    "entities": [
+      [
+        7,
+        12,
+        "COLOR"
+      ],
+      [
+        22,
+        29,
+        "CATEGORY"
+      ],
+      [
+        44,
+        46,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "34 അളവിലുള്ള ദുപ്പട്ട മഞ്ഞ നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        2,
+        "SIZE"
+      ],
+      [
+        13,
+        21,
+        "CATEGORY"
+      ],
+      [
+        22,
+        26,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 1499 for a top",
+    "entities": [
+      [
+        10,
+        14,
+        "PRICE"
+      ],
+      [
+        21,
+        24,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "abaya edukkan budget 2499 aanu",
+    "entities": [
+      [
+        0,
+        5,
+        "CATEGORY"
+      ],
+      [
+        21,
+        25,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 1200 രൂപ ആണ് ഗൗൺ വേണം",
+    "entities": [
+      [
+        13,
+        17,
+        "PRICE"
+      ],
+      [
+        26,
+        29,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Max in top?",
+    "entities": [
+      [
+        31,
+        34,
+        "BRAND"
+      ],
+      [
+        38,
+        41,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "I saw a listing called Aster Bloom yesterday",
+    "entities": [
+      [
+        23,
+        34,
+        "PRODUCT"
+      ]
+    ]
+  },
+  {
+    "text": "Cedar Loom എന്ന് പേരുള്ള മോഡലിന്റെ വില പറയാമോ",
+    "entities": [
+      [
+        0,
+        10,
+        "PRODUCT"
+      ]
+    ]
+  },
+  {
+    "text": "Would size L fit me in your maroon dupatta range?",
+    "entities": [
+      [
+        11,
+        12,
+        "SIZE"
+      ],
+      [
+        28,
+        34,
+        "COLOR"
+      ],
+      [
+        35,
+        42,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku yellow shade il blouse aanu vendathu 34 mathi",
+    "entities": [
+      [
+        7,
+        13,
+        "COLOR"
+      ],
+      [
+        23,
+        29,
+        "CATEGORY"
+      ],
+      [
+        44,
+        46,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "38 അളവിലുള്ള സാരി നീല നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        2,
+        "SIZE"
+      ],
+      [
+        13,
+        17,
+        "CATEGORY"
+      ],
+      [
+        18,
+        21,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 1200 for a blouse",
+    "entities": [
+      [
+        10,
+        14,
+        "PRICE"
+      ],
+      [
+        21,
+        27,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "dress edukkan budget 799 aanu",
+    "entities": [
+      [
+        0,
+        5,
+        "CATEGORY"
+      ],
+      [
+        21,
+        24,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 1499 രൂപ ആണ് ലെഗ്ഗിങ്സ് വേണം",
+    "entities": [
+      [
+        13,
+        17,
+        "PRICE"
+      ],
+      [
+        26,
+        36,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Zara in dress?",
+    "entities": [
+      [
+        31,
+        35,
+        "BRAND"
+      ],
+      [
+        39,
+        44,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "I saw a listing called Luna Classic yesterday",
+    "entities": [
+      [
+        23,
+        35,
+        "PRODUCT"
+      ]
+    ]
+  },
+  {
+    "text": "Would size XL fit me in your purple gown range?",
+    "entities": [
+      [
+        11,
+        13,
+        "SIZE"
+      ],
+      [
+        29,
+        35,
+        "COLOR"
+      ],
+      [
+        36,
+        40,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku green shade il shirt aanu vendathu S mathi",
+    "entities": [
+      [
+        7,
+        12,
+        "COLOR"
+      ],
+      [
+        22,
+        27,
+        "CATEGORY"
+      ],
+      [
+        42,
+        43,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "XXL അളവിലുള്ള ദുപ്പട്ട പച്ച നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        3,
+        "SIZE"
+      ],
+      [
+        14,
+        22,
+        "CATEGORY"
+      ],
+      [
+        23,
+        27,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 399 for a dupatta",
+    "entities": [
+      [
+        10,
+        13,
+        "PRICE"
+      ],
+      [
+        20,
+        27,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "gown edukkan budget 799 aanu",
+    "entities": [
+      [
+        0,
+        4,
+        "CATEGORY"
+      ],
+      [
+        20,
+        23,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 2499 രൂപ ആണ് ഹൂഡി വേണം",
+    "entities": [
+      [
+        13,
+        17,
+        "PRICE"
+      ],
+      [
+        26,
+        30,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Biba in jeans?",
+    "entities": [
+      [
+        31,
+        35,
+        "BRAND"
+      ],
+      [
+        39,
+        44,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "I saw a listing called Cedar Loom yesterday",
+    "entities": [
+      [
+        23,
+        33,
+        "PRODUCT"
+      ]
+    ]
+  },
+  {
+    "text": "Daisy Mist എന്ന് പേരുള്ള മോഡലിന്റെ വില പറയാമോ",
+    "entities": [
+      [
+        0,
+        10,
+        "PRODUCT"
+      ]
+    ]
+  },
+  {
+    "text": "Would size 28 fit me in your grey leggings range?",
+    "entities": [
+      [
+        11,
+        13,
+        "SIZE"
+      ],
+      [
+        29,
+        33,
+        "COLOR"
+      ],
+      [
+        34,
+        42,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku black shade il hoodie aanu vendathu L mathi",
+    "entities": [
+      [
+        7,
+        12,
+        "COLOR"
+      ],
+      [
+        22,
+        28,
+        "CATEGORY"
+      ],
+      [
+        43,
+        44,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "XXL അളവിലുള്ള കുർത്ത നീല നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        3,
+        "SIZE"
+      ],
+      [
+        14,
+        20,
+        "CATEGORY"
+      ],
+      [
+        21,
+        24,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 2200 for a kurti",
+    "entities": [
+      [
+        10,
+        14,
+        "PRICE"
+      ],
+      [
+        21,
+        26,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "dress edukkan budget 499 aanu",
+    "entities": [
+      [
+        0,
+        5,
+        "CATEGORY"
+      ],
+      [
+        21,
+        24,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 899 രൂപ ആണ് ഡ്രസ്സ് വേണം",
+    "entities": [
+      [
+        13,
+        16,
+        "PRICE"
+      ],
+      [
+        25,
+        32,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Biba in kurta?",
+    "entities": [
+      [
+        31,
+        35,
+        "BRAND"
+      ],
+      [
+        39,
+        44,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "I saw a listing called Indigo Dusk yesterday",
+    "entities": [
+      [
+        23,
+        34,
+        "PRODUCT"
+      ]
+    ]
+  },
+  {
+    "text": "Would size 44 fit me in your black saree range?",
+    "entities": [
+      [
+        11,
+        13,
+        "SIZE"
+      ],
+      [
+        29,
+        34,
+        "COLOR"
+      ],
+      [
+        35,
+        40,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku green shade il trousers aanu vendathu L mathi",
+    "entities": [
+      [
+        7,
+        12,
+        "COLOR"
+      ],
+      [
+        22,
+        30,
+        "CATEGORY"
+      ],
+      [
+        45,
+        46,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "30 അളവിലുള്ള ഷർട്ട് പിങ്ക് നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        2,
+        "SIZE"
+      ],
+      [
+        13,
+        19,
+        "CATEGORY"
+      ],
+      [
+        20,
+        26,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 3000 for a hoodie",
+    "entities": [
+      [
+        10,
+        14,
+        "PRICE"
+      ],
+      [
+        21,
+        27,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "hoodie edukkan budget 3000 aanu",
+    "entities": [
+      [
+        0,
+        6,
+        "CATEGORY"
+      ],
+      [
+        22,
+        26,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 1200 രൂപ ആണ് ഡ്രസ്സ് വേണം",
+    "entities": [
+      [
+        13,
+        17,
+        "PRICE"
+      ],
+      [
+        26,
+        33,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Fabindia in kurti?",
+    "entities": [
+      [
+        31,
+        39,
+        "BRAND"
+      ],
+      [
+        43,
+        48,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Would size 38 fit me in your navy kurta range?",
+    "entities": [
+      [
+        11,
+        13,
+        "SIZE"
+      ],
+      [
+        29,
+        33,
+        "COLOR"
+      ],
+      [
+        34,
+        39,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku yellow shade il kurta aanu vendathu XS mathi",
+    "entities": [
+      [
+        7,
+        13,
+        "COLOR"
+      ],
+      [
+        23,
+        28,
+        "CATEGORY"
+      ],
+      [
+        43,
+        45,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "30 അളവിലുള്ള സാരി പച്ച നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        2,
+        "SIZE"
+      ],
+      [
+        13,
+        17,
+        "CATEGORY"
+      ],
+      [
+        18,
+        22,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 2200 for a abaya",
+    "entities": [
+      [
+        10,
+        14,
+        "PRICE"
+      ],
+      [
+        21,
+        26,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "hoodie edukkan budget 899 aanu",
+    "entities": [
+      [
+        0,
+        6,
+        "CATEGORY"
+      ],
+      [
+        22,
+        25,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 1499 രൂപ ആണ് കുർത്തി വേണം",
+    "entities": [
+      [
+        13,
+        17,
+        "PRICE"
+      ],
+      [
+        26,
+        33,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Aurelia in trousers?",
+    "entities": [
+      [
+        31,
+        38,
+        "BRAND"
+      ],
+      [
+        42,
+        50,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "I saw a listing called Ivory Wave yesterday",
+    "entities": [
+      [
+        23,
+        33,
+        "PRODUCT"
+      ]
+    ]
+  },
+  {
+    "text": "Aster Bloom എന്ന് പേരുള്ള മോഡലിന്റെ വില പറയാമോ",
+    "entities": [
+      [
+        0,
+        11,
+        "PRODUCT"
+      ]
+    ]
+  },
+  {
+    "text": "Would size 40 fit me in your green skirt range?",
+    "entities": [
+      [
+        11,
+        13,
+        "SIZE"
+      ],
+      [
+        29,
+        34,
+        "COLOR"
+      ],
+      [
+        35,
+        40,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku green shade il leggings aanu vendathu 34 mathi",
+    "entities": [
+      [
+        7,
+        12,
+        "COLOR"
+      ],
+      [
+        22,
+        30,
+        "CATEGORY"
+      ],
+      [
+        45,
+        47,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "3XL അളവിലുള്ള ബ്ലൗസ് വെള്ള നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        3,
+        "SIZE"
+      ],
+      [
+        14,
+        20,
+        "CATEGORY"
+      ],
+      [
+        21,
+        26,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 999 for a skirt",
+    "entities": [
+      [
+        10,
+        13,
+        "PRICE"
+      ],
+      [
+        20,
+        25,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "palazzo edukkan budget 2200 aanu",
+    "entities": [
+      [
+        0,
+        7,
+        "CATEGORY"
+      ],
+      [
+        23,
+        27,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 999 രൂപ ആണ് ടോപ്പ് വേണം",
+    "entities": [
+      [
+        13,
+        16,
+        "PRICE"
+      ],
+      [
+        25,
+        31,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Levis in kurta?",
+    "entities": [
+      [
+        31,
+        36,
+        "BRAND"
+      ],
+      [
+        40,
+        45,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "I saw a listing called Meadow Weave yesterday",
+    "entities": [
+      [
+        23,
+        35,
+        "PRODUCT"
+      ]
+    ]
+  },
+  {
+    "text": "Would size 44 fit me in your grey gown range?",
+    "entities": [
+      [
+        11,
+        13,
+        "SIZE"
+      ],
+      [
+        29,
+        33,
+        "COLOR"
+      ],
+      [
+        34,
+        38,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku purple shade il shirt aanu vendathu XS mathi",
+    "entities": [
+      [
+        7,
+        13,
+        "COLOR"
+      ],
+      [
+        23,
+        28,
+        "CATEGORY"
+      ],
+      [
+        43,
+        45,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "34 അളവിലുള്ള ബ്ലൗസ് മഞ്ഞ നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        2,
+        "SIZE"
+      ],
+      [
+        13,
+        19,
+        "CATEGORY"
+      ],
+      [
+        20,
+        24,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 899 for a frock",
+    "entities": [
+      [
+        10,
+        13,
+        "PRICE"
+      ],
+      [
+        20,
+        25,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "dupatta edukkan budget 399 aanu",
+    "entities": [
+      [
+        0,
+        7,
+        "CATEGORY"
+      ],
+      [
+        23,
+        26,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 3000 രൂപ ആണ് ട്രൗസർ വേണം",
+    "entities": [
+      [
+        13,
+        17,
+        "PRICE"
+      ],
+      [
+        26,
+        32,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Zara in abaya?",
+    "entities": [
+      [
+        31,
+        35,
+        "BRAND"
+      ],
+      [
+        39,
+        44,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Rose Studio എന്ന് പേരുള്ള മോഡലിന്റെ വില പറയാമോ",
+    "entities": [
+      [
+        0,
+        11,
+        "PRODUCT"
+      ]
+    ]
+  },
+  {
+    "text": "Would size 38 fit me in your green leggings range?",
+    "entities": [
+      [
+        11,
+        13,
+        "SIZE"
+      ],
+      [
+        29,
+        34,
+        "COLOR"
+      ],
+      [
+        35,
+        43,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku black shade il churidar aanu vendathu L mathi",
+    "entities": [
+      [
+        7,
+        12,
+        "COLOR"
+      ],
+      [
+        22,
+        30,
+        "CATEGORY"
+      ],
+      [
+        45,
+        46,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "36 അളവിലുള്ള പലാസോ മെറൂൺ നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        2,
+        "SIZE"
+      ],
+      [
+        13,
+        18,
+        "CATEGORY"
+      ],
+      [
+        19,
+        24,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 1499 for a blouse",
+    "entities": [
+      [
+        10,
+        14,
+        "PRICE"
+      ],
+      [
+        21,
+        27,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "blouse edukkan budget 499 aanu",
+    "entities": [
+      [
+        0,
+        6,
+        "CATEGORY"
+      ],
+      [
+        22,
+        25,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 2499 രൂപ ആണ് ഗൗൺ വേണം",
+    "entities": [
+      [
+        13,
+        17,
+        "PRICE"
+      ],
+      [
+        26,
+        29,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Allen Solly in skirt?",
+    "entities": [
+      [
+        31,
+        42,
+        "BRAND"
+      ],
+      [
+        46,
+        51,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "I saw a listing called Rose Studio yesterday",
+    "entities": [
+      [
+        23,
+        34,
+        "PRODUCT"
+      ]
+    ]
+  },
+  {
+    "text": "Luna Classic എന്ന് പേരുള്ള മോഡലിന്റെ വില പറയാമോ",
+    "entities": [
+      [
+        0,
+        12,
+        "PRODUCT"
+      ]
+    ]
+  },
+  {
+    "text": "Would size 38 fit me in your black kurti range?",
+    "entities": [
+      [
+        11,
+        13,
+        "SIZE"
+      ],
+      [
+        29,
+        34,
+        "COLOR"
+      ],
+      [
+        35,
+        40,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku navy shade il hoodie aanu vendathu M mathi",
+    "entities": [
+      [
+        7,
+        11,
+        "COLOR"
+      ],
+      [
+        21,
+        27,
+        "CATEGORY"
+      ],
+      [
+        42,
+        43,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "XL അളവിലുള്ള പലാസോ ചുവപ്പ് നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        2,
+        "SIZE"
+      ],
+      [
+        13,
+        18,
+        "CATEGORY"
+      ],
+      [
+        19,
+        26,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 2200 for a dupatta",
+    "entities": [
+      [
+        10,
+        14,
+        "PRICE"
+      ],
+      [
+        21,
+        28,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "frock edukkan budget 899 aanu",
+    "entities": [
+      [
+        0,
+        5,
+        "CATEGORY"
+      ],
+      [
+        21,
+        24,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 2499 രൂപ ആണ് ലെഗ്ഗിങ്സ് വേണം",
+    "entities": [
+      [
+        13,
+        17,
+        "PRICE"
+      ],
+      [
+        26,
+        36,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Fabindia in gown?",
+    "entities": [
+      [
+        31,
+        39,
+        "BRAND"
+      ],
+      [
+        43,
+        47,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "I saw a listing called Lotus Grace yesterday",
+    "entities": [
+      [
+        23,
+        34,
+        "PRODUCT"
+      ]
+    ]
+  },
+  {
+    "text": "Amber Leaf എന്ന് പേരുള്ള മോഡലിന്റെ വില പറയാമോ",
+    "entities": [
+      [
+        0,
+        10,
+        "PRODUCT"
+      ]
+    ]
+  },
+  {
+    "text": "Would size 44 fit me in your yellow dupatta range?",
+    "entities": [
+      [
+        11,
+        13,
+        "SIZE"
+      ],
+      [
+        29,
+        35,
+        "COLOR"
+      ],
+      [
+        36,
+        43,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku grey shade il hoodie aanu vendathu 42 mathi",
+    "entities": [
+      [
+        7,
+        11,
+        "COLOR"
+      ],
+      [
+        21,
+        27,
+        "CATEGORY"
+      ],
+      [
+        42,
+        44,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "32 അളവിലുള്ള ലെഗ്ഗിങ്സ് ബേജ് നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        2,
+        "SIZE"
+      ],
+      [
+        13,
+        23,
+        "CATEGORY"
+      ],
+      [
+        24,
+        28,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 799 for a churidar",
+    "entities": [
+      [
+        10,
+        13,
+        "PRICE"
+      ],
+      [
+        20,
+        28,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "kurta edukkan budget 1800 aanu",
+    "entities": [
+      [
+        0,
+        5,
+        "CATEGORY"
+      ],
+      [
+        21,
+        25,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 399 രൂപ ആണ് ജീൻസ് വേണം",
+    "entities": [
+      [
+        13,
+        16,
+        "PRICE"
+      ],
+      [
+        25,
+        30,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "I saw a listing called Daisy Mist yesterday",
+    "entities": [
+      [
+        23,
+        33,
+        "PRODUCT"
+      ]
+    ]
+  },
+  {
+    "text": "Would size XXL fit me in your yellow churidar range?",
+    "entities": [
+      [
+        11,
+        14,
+        "SIZE"
+      ],
+      [
+        30,
+        36,
+        "COLOR"
+      ],
+      [
+        37,
+        45,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku white shade il shirt aanu vendathu 30 mathi",
+    "entities": [
+      [
+        7,
+        12,
+        "COLOR"
+      ],
+      [
+        22,
+        27,
+        "CATEGORY"
+      ],
+      [
+        42,
+        44,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "30 അളവിലുള്ള കുർത്തി പർപ്പിൾ നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        2,
+        "SIZE"
+      ],
+      [
+        13,
+        20,
+        "CATEGORY"
+      ],
+      [
+        21,
+        28,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 1800 for a kurta",
+    "entities": [
+      [
+        10,
+        14,
+        "PRICE"
+      ],
+      [
+        21,
+        26,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 499 രൂപ ആണ് അബായ വേണം",
+    "entities": [
+      [
+        13,
+        16,
+        "PRICE"
+      ],
+      [
+        25,
+        29,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Biba in leggings?",
+    "entities": [
+      [
+        31,
+        35,
+        "BRAND"
+      ],
+      [
+        39,
+        47,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Would size S fit me in your navy churidar range?",
+    "entities": [
+      [
+        11,
+        12,
+        "SIZE"
+      ],
+      [
+        28,
+        32,
+        "COLOR"
+      ],
+      [
+        33,
+        41,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku red shade il hoodie aanu vendathu XS mathi",
+    "entities": [
+      [
+        7,
+        10,
+        "COLOR"
+      ],
+      [
+        20,
+        26,
+        "CATEGORY"
+      ],
+      [
+        41,
+        43,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "XXL അളവിലുള്ള ലെഗ്ഗിങ്സ് കറുപ്പ് നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        3,
+        "SIZE"
+      ],
+      [
+        14,
+        24,
+        "CATEGORY"
+      ],
+      [
+        25,
+        32,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 1200 for a dupatta",
+    "entities": [
+      [
+        10,
+        14,
+        "PRICE"
+      ],
+      [
+        21,
+        28,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "hoodie edukkan budget 999 aanu",
+    "entities": [
+      [
+        0,
+        6,
+        "CATEGORY"
+      ],
+      [
+        22,
+        25,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 399 രൂപ ആണ് സാരി വേണം",
+    "entities": [
+      [
+        13,
+        16,
+        "PRICE"
+      ],
+      [
+        25,
+        29,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Levis in hoodie?",
+    "entities": [
+      [
+        31,
+        36,
+        "BRAND"
+      ],
+      [
+        40,
+        46,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Meadow Weave എന്ന് പേരുള്ള മോഡലിന്റെ വില പറയാമോ",
+    "entities": [
+      [
+        0,
+        12,
+        "PRODUCT"
+      ]
+    ]
+  },
+  {
+    "text": "Would size M fit me in your yellow dress range?",
+    "entities": [
+      [
+        11,
+        12,
+        "SIZE"
+      ],
+      [
+        28,
+        34,
+        "COLOR"
+      ],
+      [
+        35,
+        40,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku purple shade il abaya aanu vendathu XS mathi",
+    "entities": [
+      [
+        7,
+        13,
+        "COLOR"
+      ],
+      [
+        23,
+        28,
+        "CATEGORY"
+      ],
+      [
+        43,
+        45,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "36 അളവിലുള്ള സ്കർട്ട് നീല നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        2,
+        "SIZE"
+      ],
+      [
+        13,
+        21,
+        "CATEGORY"
+      ],
+      [
+        22,
+        25,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 2499 for a leggings",
+    "entities": [
+      [
+        10,
+        14,
+        "PRICE"
+      ],
+      [
+        21,
+        29,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 3000 രൂപ ആണ് കുർത്ത വേണം",
+    "entities": [
+      [
+        13,
+        17,
+        "PRICE"
+      ],
+      [
+        26,
+        32,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Levis in gown?",
+    "entities": [
+      [
+        31,
+        36,
+        "BRAND"
+      ],
+      [
+        40,
+        44,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Would size 38 fit me in your pink leggings range?",
+    "entities": [
+      [
+        11,
+        13,
+        "SIZE"
+      ],
+      [
+        29,
+        33,
+        "COLOR"
+      ],
+      [
+        34,
+        42,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku beige shade il dress aanu vendathu 40 mathi",
+    "entities": [
+      [
+        7,
+        12,
+        "COLOR"
+      ],
+      [
+        22,
+        27,
+        "CATEGORY"
+      ],
+      [
+        42,
+        44,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "30 അളവിലുള്ള ഹൂഡി പിങ്ക് നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        2,
+        "SIZE"
+      ],
+      [
+        13,
+        17,
+        "CATEGORY"
+      ],
+      [
+        18,
+        24,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 1499 for a churidar",
+    "entities": [
+      [
+        10,
+        14,
+        "PRICE"
+      ],
+      [
+        21,
+        29,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "kurti edukkan budget 999 aanu",
+    "entities": [
+      [
+        0,
+        5,
+        "CATEGORY"
+      ],
+      [
+        21,
+        24,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 649 രൂപ ആണ് ലെഗ്ഗിങ്സ് വേണം",
+    "entities": [
+      [
+        13,
+        16,
+        "PRICE"
+      ],
+      [
+        25,
+        35,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Zara in churidar?",
+    "entities": [
+      [
+        31,
+        35,
+        "BRAND"
+      ],
+      [
+        39,
+        47,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "I saw a listing called Amber Leaf yesterday",
+    "entities": [
+      [
+        23,
+        33,
+        "PRODUCT"
+      ]
+    ]
+  },
+  {
+    "text": "Would size L fit me in your navy hoodie range?",
+    "entities": [
+      [
+        11,
+        12,
+        "SIZE"
+      ],
+      [
+        28,
+        32,
+        "COLOR"
+      ],
+      [
+        33,
+        39,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku yellow shade il dupatta aanu vendathu 42 mathi",
+    "entities": [
+      [
+        7,
+        13,
+        "COLOR"
+      ],
+      [
+        23,
+        30,
+        "CATEGORY"
+      ],
+      [
+        45,
+        47,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "42 അളവിലുള്ള ഗൗൺ നേവി നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        2,
+        "SIZE"
+      ],
+      [
+        13,
+        16,
+        "CATEGORY"
+      ],
+      [
+        17,
+        21,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 1200 for a gown",
+    "entities": [
+      [
+        10,
+        14,
+        "PRICE"
+      ],
+      [
+        21,
+        25,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "shirt edukkan budget 649 aanu",
+    "entities": [
+      [
+        0,
+        5,
+        "CATEGORY"
+      ],
+      [
+        21,
+        24,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 399 രൂപ ആണ് ദുപ്പട്ട വേണം",
+    "entities": [
+      [
+        13,
+        16,
+        "PRICE"
+      ],
+      [
+        25,
+        33,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Levis in frock?",
+    "entities": [
+      [
+        31,
+        36,
+        "BRAND"
+      ],
+      [
+        40,
+        45,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Would size 28 fit me in your purple leggings range?",
+    "entities": [
+      [
+        11,
+        13,
+        "SIZE"
+      ],
+      [
+        29,
+        35,
+        "COLOR"
+      ],
+      [
+        36,
+        44,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku black shade il leggings aanu vendathu 44 mathi",
+    "entities": [
+      [
+        7,
+        12,
+        "COLOR"
+      ],
+      [
+        22,
+        30,
+        "CATEGORY"
+      ],
+      [
+        45,
+        47,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "32 അളവിലുള്ള ടോപ്പ് പർപ്പിൾ നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        2,
+        "SIZE"
+      ],
+      [
+        13,
+        19,
+        "CATEGORY"
+      ],
+      [
+        20,
+        27,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "trousers edukkan budget 1499 aanu",
+    "entities": [
+      [
+        0,
+        8,
+        "CATEGORY"
+      ],
+      [
+        24,
+        28,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 999 രൂപ ആണ് ചുരിദാർ വേണം",
+    "entities": [
+      [
+        13,
+        16,
+        "PRICE"
+      ],
+      [
+        25,
+        32,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Max in dress?",
+    "entities": [
+      [
+        31,
+        34,
+        "BRAND"
+      ],
+      [
+        38,
+        43,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Lotus Grace എന്ന് പേരുള്ള മോഡലിന്റെ വില പറയാമോ",
+    "entities": [
+      [
+        0,
+        11,
+        "PRODUCT"
+      ]
+    ]
+  },
+  {
+    "text": "Would size L fit me in your green top range?",
+    "entities": [
+      [
+        11,
+        12,
+        "SIZE"
+      ],
+      [
+        28,
+        33,
+        "COLOR"
+      ],
+      [
+        34,
+        37,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku yellow shade il top aanu vendathu 28 mathi",
+    "entities": [
+      [
+        7,
+        13,
+        "COLOR"
+      ],
+      [
+        23,
+        26,
+        "CATEGORY"
+      ],
+      [
+        41,
+        43,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "XS അളവിലുള്ള ലെഗ്ഗിങ്സ് പിങ്ക് നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        2,
+        "SIZE"
+      ],
+      [
+        13,
+        23,
+        "CATEGORY"
+      ],
+      [
+        24,
+        30,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 399 for a palazzo",
+    "entities": [
+      [
+        10,
+        13,
+        "PRICE"
+      ],
+      [
+        20,
+        27,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "palazzo edukkan budget 649 aanu",
+    "entities": [
+      [
+        0,
+        7,
+        "CATEGORY"
+      ],
+      [
+        23,
+        26,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 899 രൂപ ആണ് ടോപ്പ് വേണം",
+    "entities": [
+      [
+        13,
+        16,
+        "PRICE"
+      ],
+      [
+        25,
+        31,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Would size 40 fit me in your grey jeans range?",
+    "entities": [
+      [
+        11,
+        13,
+        "SIZE"
+      ],
+      [
+        29,
+        33,
+        "COLOR"
+      ],
+      [
+        34,
+        39,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku navy shade il kurta aanu vendathu M mathi",
+    "entities": [
+      [
+        7,
+        11,
+        "COLOR"
+      ],
+      [
+        21,
+        26,
+        "CATEGORY"
+      ],
+      [
+        41,
+        42,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "32 അളവിലുള്ള ജീൻസ് ചുവപ്പ് നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        2,
+        "SIZE"
+      ],
+      [
+        13,
+        18,
+        "CATEGORY"
+      ],
+      [
+        19,
+        26,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 899 for a kurta",
+    "entities": [
+      [
+        10,
+        13,
+        "PRICE"
+      ],
+      [
+        20,
+        25,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "trousers edukkan budget 399 aanu",
+    "entities": [
+      [
+        0,
+        8,
+        "CATEGORY"
+      ],
+      [
+        24,
+        27,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 1499 രൂപ ആണ് പലാസോ വേണം",
+    "entities": [
+      [
+        13,
+        17,
+        "PRICE"
+      ],
+      [
+        26,
+        31,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Aurelia in top?",
+    "entities": [
+      [
+        31,
+        38,
+        "BRAND"
+      ],
+      [
+        42,
+        45,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Would size 36 fit me in your pink leggings range?",
+    "entities": [
+      [
+        11,
+        13,
+        "SIZE"
+      ],
+      [
+        29,
+        33,
+        "COLOR"
+      ],
+      [
+        34,
+        42,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku white shade il leggings aanu vendathu M mathi",
+    "entities": [
+      [
+        7,
+        12,
+        "COLOR"
+      ],
+      [
+        22,
+        30,
+        "CATEGORY"
+      ],
+      [
+        45,
+        46,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "40 അളവിലുള്ള ഗൗൺ പിങ്ക് നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        2,
+        "SIZE"
+      ],
+      [
+        13,
+        16,
+        "CATEGORY"
+      ],
+      [
+        17,
+        23,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 649 for a skirt",
+    "entities": [
+      [
+        10,
+        13,
+        "PRICE"
+      ],
+      [
+        20,
+        25,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 649 രൂപ ആണ് ടോപ്പ് വേണം",
+    "entities": [
+      [
+        13,
+        16,
+        "PRICE"
+      ],
+      [
+        25,
+        31,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Fabindia in churidar?",
+    "entities": [
+      [
+        31,
+        39,
+        "BRAND"
+      ],
+      [
+        43,
+        51,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Would size L fit me in your green kurti range?",
+    "entities": [
+      [
+        11,
+        12,
+        "SIZE"
+      ],
+      [
+        28,
+        33,
+        "COLOR"
+      ],
+      [
+        34,
+        39,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku red shade il top aanu vendathu M mathi",
+    "entities": [
+      [
+        7,
+        10,
+        "COLOR"
+      ],
+      [
+        20,
+        23,
+        "CATEGORY"
+      ],
+      [
+        38,
+        39,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "XS അളവിലുള്ള ടോപ്പ് ഗ്രേ നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        2,
+        "SIZE"
+      ],
+      [
+        13,
+        19,
+        "CATEGORY"
+      ],
+      [
+        20,
+        24,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 1800 for a palazzo",
+    "entities": [
+      [
+        10,
+        14,
+        "PRICE"
+      ],
+      [
+        21,
+        28,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "gown edukkan budget 999 aanu",
+    "entities": [
+      [
+        0,
+        4,
+        "CATEGORY"
+      ],
+      [
+        20,
+        23,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 3000 രൂപ ആണ് ദുപ്പട്ട വേണം",
+    "entities": [
+      [
+        13,
+        17,
+        "PRICE"
+      ],
+      [
+        26,
+        34,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Allen Solly in palazzo?",
+    "entities": [
+      [
+        31,
+        42,
+        "BRAND"
+      ],
+      [
+        46,
+        53,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Indigo Dusk എന്ന് പേരുള്ള മോഡലിന്റെ വില പറയാമോ",
+    "entities": [
+      [
+        0,
+        11,
+        "PRODUCT"
+      ]
+    ]
+  },
+  {
+    "text": "Would size 42 fit me in your white palazzo range?",
+    "entities": [
+      [
+        11,
+        13,
+        "SIZE"
+      ],
+      [
+        29,
+        34,
+        "COLOR"
+      ],
+      [
+        35,
+        42,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku blue shade il kurti aanu vendathu XS mathi",
+    "entities": [
+      [
+        7,
+        11,
+        "COLOR"
+      ],
+      [
+        21,
+        26,
+        "CATEGORY"
+      ],
+      [
+        41,
+        43,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "3XL അളവിലുള്ള ഹൂഡി മെറൂൺ നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        3,
+        "SIZE"
+      ],
+      [
+        14,
+        18,
+        "CATEGORY"
+      ],
+      [
+        19,
+        24,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 899 for a saree",
+    "entities": [
+      [
+        10,
+        13,
+        "PRICE"
+      ],
+      [
+        20,
+        25,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "dress edukkan budget 1499 aanu",
+    "entities": [
+      [
+        0,
+        5,
+        "CATEGORY"
+      ],
+      [
+        21,
+        25,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 499 രൂപ ആണ് കുർത്ത വേണം",
+    "entities": [
+      [
+        13,
+        16,
+        "PRICE"
+      ],
+      [
+        25,
+        31,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label W in top?",
+    "entities": [
+      [
+        31,
+        32,
+        "BRAND"
+      ],
+      [
+        36,
+        39,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "I saw a listing called Coral Breeze yesterday",
+    "entities": [
+      [
+        23,
+        35,
+        "PRODUCT"
+      ]
+    ]
+  },
+  {
+    "text": "Would size L fit me in your white skirt range?",
+    "entities": [
+      [
+        11,
+        12,
+        "SIZE"
+      ],
+      [
+        28,
+        33,
+        "COLOR"
+      ],
+      [
+        34,
+        39,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku navy shade il palazzo aanu vendathu 36 mathi",
+    "entities": [
+      [
+        7,
+        11,
+        "COLOR"
+      ],
+      [
+        21,
+        28,
+        "CATEGORY"
+      ],
+      [
+        43,
+        45,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "44 അളവിലുള്ള ലെഗ്ഗിങ്സ് ചുവപ്പ് നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        2,
+        "SIZE"
+      ],
+      [
+        13,
+        23,
+        "CATEGORY"
+      ],
+      [
+        24,
+        31,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 1800 for a hoodie",
+    "entities": [
+      [
+        10,
+        14,
+        "PRICE"
+      ],
+      [
+        21,
+        27,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "blouse edukkan budget 399 aanu",
+    "entities": [
+      [
+        0,
+        6,
+        "CATEGORY"
+      ],
+      [
+        22,
+        25,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 2200 രൂപ ആണ് അബായ വേണം",
+    "entities": [
+      [
+        13,
+        17,
+        "PRICE"
+      ],
+      [
+        26,
+        30,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Max in kurti?",
+    "entities": [
+      [
+        31,
+        34,
+        "BRAND"
+      ],
+      [
+        38,
+        43,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Would size XXL fit me in your pink frock range?",
+    "entities": [
+      [
+        11,
+        14,
+        "SIZE"
+      ],
+      [
+        30,
+        34,
+        "COLOR"
+      ],
+      [
+        35,
+        40,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku blue shade il hoodie aanu vendathu 32 mathi",
+    "entities": [
+      [
+        7,
+        11,
+        "COLOR"
+      ],
+      [
+        21,
+        27,
+        "CATEGORY"
+      ],
+      [
+        42,
+        44,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "30 അളവിലുള്ള കുർത്തി മെറൂൺ നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        2,
+        "SIZE"
+      ],
+      [
+        13,
+        20,
+        "CATEGORY"
+      ],
+      [
+        21,
+        26,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 3000 for a jeans",
+    "entities": [
+      [
+        10,
+        14,
+        "PRICE"
+      ],
+      [
+        21,
+        26,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "shirt edukkan budget 999 aanu",
+    "entities": [
+      [
+        0,
+        5,
+        "CATEGORY"
+      ],
+      [
+        21,
+        24,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 2499 രൂപ ആണ് അബായ വേണം",
+    "entities": [
+      [
+        13,
+        17,
+        "PRICE"
+      ],
+      [
+        26,
+        30,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Fabindia in hoodie?",
+    "entities": [
+      [
+        31,
+        39,
+        "BRAND"
+      ],
+      [
+        43,
+        49,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Would size 44 fit me in your purple kurta range?",
+    "entities": [
+      [
+        11,
+        13,
+        "SIZE"
+      ],
+      [
+        29,
+        35,
+        "COLOR"
+      ],
+      [
+        36,
+        41,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku navy shade il palazzo aanu vendathu XS mathi",
+    "entities": [
+      [
+        7,
+        11,
+        "COLOR"
+      ],
+      [
+        21,
+        28,
+        "CATEGORY"
+      ],
+      [
+        43,
+        45,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "M അളവിലുള്ള ദുപ്പട്ട മെറൂൺ നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        1,
+        "SIZE"
+      ],
+      [
+        12,
+        20,
+        "CATEGORY"
+      ],
+      [
+        21,
+        26,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 799 for a gown",
+    "entities": [
+      [
+        10,
+        13,
+        "PRICE"
+      ],
+      [
+        20,
+        24,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "gown edukkan budget 2200 aanu",
+    "entities": [
+      [
+        0,
+        4,
+        "CATEGORY"
+      ],
+      [
+        20,
+        24,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 499 രൂപ ആണ് പലാസോ വേണം",
+    "entities": [
+      [
+        13,
+        16,
+        "PRICE"
+      ],
+      [
+        25,
+        30,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Fabindia in saree?",
+    "entities": [
+      [
+        31,
+        39,
+        "BRAND"
+      ],
+      [
+        43,
+        48,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Would size XXL fit me in your green shirt range?",
+    "entities": [
+      [
+        11,
+        14,
+        "SIZE"
+      ],
+      [
+        30,
+        35,
+        "COLOR"
+      ],
+      [
+        36,
+        41,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku purple shade il trousers aanu vendathu 44 mathi",
+    "entities": [
+      [
+        7,
+        13,
+        "COLOR"
+      ],
+      [
+        23,
+        31,
+        "CATEGORY"
+      ],
+      [
+        46,
+        48,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "44 അളവിലുള്ള ഡ്രസ്സ് പച്ച നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        2,
+        "SIZE"
+      ],
+      [
+        13,
+        20,
+        "CATEGORY"
+      ],
+      [
+        21,
+        25,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "dupatta edukkan budget 2200 aanu",
+    "entities": [
+      [
+        0,
+        7,
+        "CATEGORY"
+      ],
+      [
+        23,
+        27,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 3000 രൂപ ആണ് ഡ്രസ്സ് വേണം",
+    "entities": [
+      [
+        13,
+        17,
+        "PRICE"
+      ],
+      [
+        26,
+        33,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label W in kurta?",
+    "entities": [
+      [
+        31,
+        32,
+        "BRAND"
+      ],
+      [
+        36,
+        41,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Would size 34 fit me in your red dupatta range?",
+    "entities": [
+      [
+        11,
+        13,
+        "SIZE"
+      ],
+      [
+        29,
+        32,
+        "COLOR"
+      ],
+      [
+        33,
+        40,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku green shade il saree aanu vendathu 42 mathi",
+    "entities": [
+      [
+        7,
+        12,
+        "COLOR"
+      ],
+      [
+        22,
+        27,
+        "CATEGORY"
+      ],
+      [
+        42,
+        44,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "3XL അളവിലുള്ള ബ്ലൗസ് പച്ച നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        3,
+        "SIZE"
+      ],
+      [
+        14,
+        20,
+        "CATEGORY"
+      ],
+      [
+        21,
+        25,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 1800 for a kurti",
+    "entities": [
+      [
+        10,
+        14,
+        "PRICE"
+      ],
+      [
+        21,
+        26,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "gown edukkan budget 1800 aanu",
+    "entities": [
+      [
+        0,
+        4,
+        "CATEGORY"
+      ],
+      [
+        20,
+        24,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 2499 രൂപ ആണ് കുർത്തി വേണം",
+    "entities": [
+      [
+        13,
+        17,
+        "PRICE"
+      ],
+      [
+        26,
+        33,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Allen Solly in trousers?",
+    "entities": [
+      [
+        31,
+        42,
+        "BRAND"
+      ],
+      [
+        46,
+        54,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Nova Stripe എന്ന് പേരുള്ള മോഡലിന്റെ വില പറയാമോ",
+    "entities": [
+      [
+        0,
+        11,
+        "PRODUCT"
+      ]
+    ]
+  },
+  {
+    "text": "Would size L fit me in your pink palazzo range?",
+    "entities": [
+      [
+        11,
+        12,
+        "SIZE"
+      ],
+      [
+        28,
+        32,
+        "COLOR"
+      ],
+      [
+        33,
+        40,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku red shade il abaya aanu vendathu XL mathi",
+    "entities": [
+      [
+        7,
+        10,
+        "COLOR"
+      ],
+      [
+        20,
+        25,
+        "CATEGORY"
+      ],
+      [
+        40,
+        42,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "32 അളവിലുള്ള ഗൗൺ മെറൂൺ നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        2,
+        "SIZE"
+      ],
+      [
+        13,
+        16,
+        "CATEGORY"
+      ],
+      [
+        17,
+        22,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 499 for a top",
+    "entities": [
+      [
+        10,
+        13,
+        "PRICE"
+      ],
+      [
+        20,
+        23,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "frock edukkan budget 499 aanu",
+    "entities": [
+      [
+        0,
+        5,
+        "CATEGORY"
+      ],
+      [
+        21,
+        24,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 1800 രൂപ ആണ് കുർത്ത വേണം",
+    "entities": [
+      [
+        13,
+        17,
+        "PRICE"
+      ],
+      [
+        26,
+        32,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Does your shop carry the label Allen Solly in top?",
+    "entities": [
+      [
+        31,
+        42,
+        "BRAND"
+      ],
+      [
+        46,
+        49,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Would size 32 fit me in your maroon top range?",
+    "entities": [
+      [
+        11,
+        13,
+        "SIZE"
+      ],
+      [
+        29,
+        35,
+        "COLOR"
+      ],
+      [
+        36,
+        39,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku beige shade il dress aanu vendathu 38 mathi",
+    "entities": [
+      [
+        7,
+        12,
+        "COLOR"
+      ],
+      [
+        22,
+        27,
+        "CATEGORY"
+      ],
+      [
+        42,
+        44,
+        "SIZE"
+      ]
+    ]
+  },
+  {
+    "text": "32 അളവിലുള്ള ലെഗ്ഗിങ്സ് മെറൂൺ നിറത്തിൽ ലഭിക്കുമോ",
+    "entities": [
+      [
+        0,
+        2,
+        "SIZE"
+      ],
+      [
+        13,
+        23,
+        "CATEGORY"
+      ],
+      [
+        24,
+        29,
+        "COLOR"
+      ]
+    ]
+  },
+  {
+    "text": "Budget is 499 for a frock",
+    "entities": [
+      [
+        10,
+        13,
+        "PRICE"
+      ],
+      [
+        20,
+        25,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "frock edukkan budget 1499 aanu",
+    "entities": [
+      [
+        0,
+        5,
+        "CATEGORY"
+      ],
+      [
+        21,
+        25,
+        "PRICE"
+      ]
+    ]
+  },
+  {
+    "text": "എന്റെ ബജറ്റ് 1499 രൂപ ആണ് ടോപ്പ് വേണം",
+    "entities": [
+      [
+        13,
+        17,
+        "PRICE"
+      ],
+      [
+        26,
+        32,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Would size 30 fit me in your green abaya range?",
+    "entities": [
+      [
+        11,
+        13,
+        "SIZE"
+      ],
+      [
+        29,
+        34,
+        "COLOR"
+      ],
+      [
+        35,
+        40,
+        "CATEGORY"
+      ]
+    ]
+  },
+  {
+    "text": "Enikku pink shade il hoodie aanu vendathu L mathi",
+    "entities": [
+      [
+        7,
+        11,
+        "COLOR"
+      ],
+      [
+        21,
+        27,
+        "CATEGORY"
+      ],
+      [
+        42,
+        43,
         "SIZE"
       ]
     ]
