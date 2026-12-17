@@ -66,10 +66,16 @@ jobs:
               print(Counter(r["intent"] for r in rows))
               datasets[name] = [normalize(r["text"]) for r in rows]
           if os.environ.get("GITHUB_REF_NAME") == "feature/meridin-2.0-intelligence":
+              with (Path("app/ml/data") / "challenge_intents.csv").open(encoding="utf-8", newline="") as f:
+                  challenge = [normalize(r["text"]) for r in csv.DictReader(f) if r["text"].strip() and r["intent"].strip()]
+              assert len(challenge) == len(set(challenge)) == 2000
+              assert not set(challenge).intersection(datasets["test_intents.csv"] + datasets["boutique_routing_eval.csv"])
+              datasets["challenge_intents.csv"] = challenge
+              print("challenge_intents.csv rows:", len(challenge))
               train = datasets["intents.csv"]
               assert len(train) == 5000, "Expected exactly 5000 training examples"
               assert len(set(train)) == len(train), "Duplicate training messages"
-              for name in ("test_intents.csv", "boutique_routing_eval.csv"):
+              for name in ("test_intents.csv", "boutique_routing_eval.csv", "challenge_intents.csv"):
                   assert not set(train).intersection(datasets[name]), f"Training/evaluation overlap: {name}"
           PY
       - name: Evaluate current committed ML model
@@ -85,6 +91,17 @@ jobs:
       - name: Evaluate candidate model
         if: github.ref_name == 'feature/meridin-2.0-intelligence'
         run: python -m app.ml.evaluate_intent
+      - name: Evaluate synthetic challenge and entity extraction
+        if: github.ref_name == 'feature/meridin-2.0-intelligence'
+        run: |
+          python -m app.ml.evaluate_challenge
+          python -m app.ml.evaluate_entities
+      - name: Check dashboard JavaScript syntax
+        if: github.ref_name == 'feature/meridin-2.0-intelligence'
+        run: |
+          node --check frontend/admin/assets/app.js
+          node --check frontend/client/assets/app.js
+          node --check frontend/client/assets/clothing-taxonomy.js
       - name: Run regression tests with candidate model
         if: github.ref_name == 'feature/meridin-2.0-intelligence'
         env:
