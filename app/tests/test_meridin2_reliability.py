@@ -116,3 +116,37 @@ async def test_photo_near_threshold_does_not_quote_single_product():
     assert status == "automated"
     assert not context.get("product_id")
     assert "Which design" in reply
+
+
+def test_new_media_clears_previous_product_state():
+    from app.services.context_manager import prepare_context
+    context = {"product_id": "old", "last_products": ["old"], "presented_product_ids": ["a", "b"],
+               "product_preferences": {"product_id": "old", "SIZE": "XL"}, "language": "Manglish"}
+    prepare_context(context, image=True)
+    assert context == {"language": "Manglish", "state_version": 2}
+    prepare_context(context, explicit_product="new")
+    assert context["product_id"] == "new"
+
+
+def test_turn_state_preferences_are_scoped_to_selected_product():
+    from app.services.context_manager import remember_turn
+    from app.services.intent import IntentResult
+    context = {}
+    remember_turn(context, IntentResult("product_size", .99, "rules", {"SIZE": "XL"}), "a", "automated")
+    assert context["product_preferences"] == {"product_id": "a", "SIZE": "XL"}
+    remember_turn(context, IntentResult("product_color", .99, "rules", {"COLOR": "black"}), "a", "automated")
+    assert context["product_preferences"]["SIZE"] == "XL"
+    remember_turn(context, IntentResult("product_price", .99, "rules", {}), "b", "automated")
+    assert context["product_preferences"] == {"product_id": "b"}
+    remember_turn(context, IntentResult("unknown", .1, "ml", {}, clarification_required=True), "b", "automated")
+    assert context["pending_action"] == "clarify"
+    remember_turn(context, IntentResult("order_request", .99, "rules", {}), "b", "human")
+    assert context["pending_action"] == "human_review"
+
+
+def test_malayalam_entity_tokenizer_preserves_offsets():
+    from app.ml.entity_extractor import tokenize
+    text = "നീല കുർത്തി XL"
+    tokens = tokenize(text)
+    assert [t[0] for t in tokens] == ["നീല", "കുർത്തി", "XL"]
+    assert all(text[start:end] == token for token, start, end in tokens)
