@@ -113,8 +113,10 @@ async def _build_single_response(
     context: dict | None = None,
 ):
     from app.services.reliability import eligible_visual_matches
-    visual_candidates = eligible_visual_matches(visual_candidates or [], app_settings.visual_similarity_threshold)
-    visual_filtered_candidates = eligible_visual_matches(visual_filtered_candidates or [], app_settings.visual_similarity_threshold)
+    raw_visual_candidates = visual_candidates or []
+    raw_visual_filtered_candidates = visual_filtered_candidates or []
+    visual_candidates = eligible_visual_matches(raw_visual_candidates, app_settings.visual_similarity_threshold)
+    visual_filtered_candidates = eligible_visual_matches(raw_visual_filtered_candidates, app_settings.visual_similarity_threshold)
     context = {} if context is None else context
     attachment = original_text.startswith("[instagram_attachment:")
     automation = {} if attachment else await automation_settings(client_id)
@@ -169,7 +171,7 @@ async def _build_single_response(
     # Attachment-only messages can now be matched against indexed catalogue images.
     # If no confident visual match exists, ask for clarification rather than guessing.
     if original_text == "[instagram_attachment:image]":
-        target = visual_target(visual_candidates)
+        target = visual_target(raw_visual_candidates)
         if target:
             context["product_id"] = str(target.get("_id", "")) or context.get("product_id")
             context["last_products"] = [str(target.get("_id", ""))] + [x for x in context.get("last_products", []) if x != str(target.get("_id", ""))]
@@ -455,7 +457,7 @@ async def _build_single_response(
         # overrides the old conversation product. Never answer about the previous item.
         identity_filters = {key: intent.entities[key] for key in ("CATEGORY", "COLOR", "BRAND", "FIT")
                             if intent.entities.get(key)}
-        target = visual_target(visual_filtered_candidates) if has_image else product
+        target = visual_target(raw_visual_filtered_candidates) if has_image else product
         historical_name = (
             str(intent.entities.get("PRODUCT", "")) if intent.source == "tier2_full_history" and not has_image else ""
         )
