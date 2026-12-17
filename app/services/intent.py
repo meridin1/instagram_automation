@@ -246,14 +246,29 @@ def _extract_entities(text: str, product: dict | None = None) -> dict:
     try:
         from app.ml.entity_extractor import extract_entities
         extracted = extract_entities(text, product)
-        for key, values in (extracted.get("by_type") or {}).items():
-            if not values:
+        for entity in extracted.get("entities", []):
+            key = str(entity.get("type", "")).upper()
+            value = str(entity.get("value", "")).strip()
+            if not value or key in entities or key not in {"PRODUCT", "CATEGORY", "BRAND", "OCCASION"}:
                 continue
-            mapped_key = str(key).upper()
-            if is_catalogue_availability_query(text) and mapped_key in {"PRODUCT", "BRAND"}:
+            if is_catalogue_availability_query(text) and key in {"PRODUCT", "BRAND"}:
                 continue
-            if mapped_key in {"PRODUCT", "CATEGORY", "BRAND", "OCCASION"} and mapped_key not in entities:
-                entities[mapped_key] = values[0]
+            if entity.get("source") == "ml":
+                # Learned spans alone cannot override a known product or invent
+                # a catalogue filter from words such as "fabric" or "outfit".
+                if float(entity.get("confidence", 0)) < 0.85:
+                    continue
+                if key == "CATEGORY":
+                    if not _CATEGORY.fullmatch(normalize(value)):
+                        continue
+                    value = _CATEGORY_ALIASES.get(normalize(value), normalize(value))
+                elif key in {"PRODUCT", "BRAND"}:
+                    cue = r"\b(?:model|named|called|brand|label)\b|ബ്രാൻഡ്|മോഡൽ"
+                    if not re.search(cue, lower):
+                        continue
+                else:
+                    continue
+            entities[key] = value
     except Exception:
         # Entity model is an enhancement; regex extraction remains available if absent.
         pass
