@@ -51,3 +51,16 @@ async def test_read_only_secondary_reply_without_transaction(monkeypatch):
     assert calls == ["product_size", "product_price", "delivery_query"]
     assert status == "automated"
     assert reply == "product_size\nproduct_price\ndelivery_query"
+
+
+@pytest.mark.parametrize("text", [
+    "What colours, please?",
+    "Any trousers, in stock?",
+    "price,,,, please",
+    "Could you send the details for your shirts, please?",
+])
+def test_punctuation_does_not_become_a_price(text):
+    assert "PRICE" not in detect(text).entities
+
+def test_rupee_amount_with_comma_and_decimal():
+    assert detect("kurti under Rs 1,299.50").entities["MAX_PRICE"] == 1299.50

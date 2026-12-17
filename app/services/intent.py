@@ -152,7 +152,7 @@ _CATALOGUE_AVAILABILITY = re.compile(
     rf"{_CATALOGUE_ITEM}\s+(?:ഇപ്പോൾ\s+)?(?:സ്റ്റോക്കിൽ\s*)?"
     r"(?:vilk\w*|undo|undoo|ഉണ്ടോ|ലഭ്യമാണോ|കിട്ടുമോ|സ്റ്റോക്കിലുണ്ടോ|സ്റ്റോക്കിലാണോ))"
 )
-_MALAYALAM_BUDGET = re.compile(r"(?:₹\s*)?([\d,]+)(?:\s*രൂപ(?:യ്ക്ക്|യിൽ)?)?(?:[-–]ൽ)?\s+താഴെ")
+_MALAYALAM_BUDGET = re.compile(r"(?:₹\s*)?(\d+(?:,\d{3})*(?:\.\d+)?)(?:\s*രൂപ(?:യ്ക്ക്|യിൽ)?)?(?:[-–]ൽ)?\s+താഴെ")
 _MALAYALAM_CATALOGUE = re.compile(r"(?:എന്തൊക്കെ|ഏതൊക്കെ)\s+(?:ഡ്രസ്സുകൾ|ഡ്രസ്സുകളുണ്ട്|വസ്ത്രങ്ങൾ|വസ്ത്രങ്ങളുണ്ട്|തുണികൾ|പ്രോഡക്റ്റുകൾ|ഉൽപ്പന്നങ്ങൾ)")
 
 
@@ -210,9 +210,9 @@ def _extract_entities(text: str, product: dict | None = None) -> dict:
         entities["SIZE"] = size_match.group(1).upper()
 
     price_patterns = [
-        ("MAX_PRICE", r"(?:under|below|less than|upto|up to|max(?:imum)?|within)\s*(?:₹|rs\.?|inr)?\s*([\d,]+)"),
-        ("MIN_PRICE", r"(?:above|over|more than|at least)\s*(?:₹|rs\.?|inr)?\s*([\d,]+)"),
-        ("PRICE", r"(?:₹|rs\.?|inr)\s*([\d,]+)"),
+        ("MAX_PRICE", r"(?:under|below|less than|upto|up to|max(?:imum)?|within)\s*(?:₹|\brs\.?|\binr\b)?\s*(\d+(?:,\d{3})*(?:\.\d+)?)"),
+        ("MIN_PRICE", r"(?:above|over|more than|at least)\s*(?:₹|\brs\.?|\binr\b)?\s*(\d+(?:,\d{3})*(?:\.\d+)?)"),
+        ("PRICE", r"(?:₹|\brs\.?|\binr\b)\s*(\d+(?:,\d{3})*(?:\.\d+)?)"),
     ]
     for key, pattern in price_patterns:
         match = re.search(pattern, lower)
@@ -226,7 +226,7 @@ def _extract_entities(text: str, product: dict | None = None) -> dict:
         entities["MAX_PRICE"] = entities["PRICE"] = float(malayalam_budget.group(1).replace(",", ""))
     if "PRICE" not in entities and "MAX_PRICE" not in entities:
         # Avoid interpreting arbitrary numbers as prices unless price language is present.
-        match = re.search(r"(?:price|cost|rate|ethra)\D{0,12}([\d,]{2,})", lower)
+        match = re.search(r"(?:price|cost|rate|ethra)\D{0,12}(\d{2,}(?:,\d{3})*(?:\.\d+)?)", lower)
         if match:
             entities["PRICE"] = float(match.group(1).replace(",", ""))
 
@@ -397,10 +397,10 @@ def _rule_intent(text: str) -> str:
     if _AVAILABILITY.search(t):
         return "product_availability"
     if re.search(r"\b(?:show me|looking for|suggest|recommend|find me)\b", t) and re.search(
-        r"\b(?:under|below|within|up to)\s*(?:₹|rs\.?|inr)?\s*\d", t
+        r"\b(?:under|below|within|up to)\s*(?:₹|\brs\.?|\binr\b)?\s*\d", t
     ):
         return "product_search"
-    if clothing_category and re.search(r"\b(?:under|below|within|less than)\s*(?:₹|rs\.?|inr)?\s*\d", t):
+    if clothing_category and re.search(r"\b(?:under|below|within|less than)\s*(?:₹|\brs\.?|\binr\b)?\s*\d", t):
         return "product_search"
     if _PRICE_QUERY.search(t):
         return "product_price"
