@@ -443,6 +443,8 @@ def _rule_intent(text: str) -> str:
         return "product_link"
     if is_broad_catalogue_query(t) or any(x in t for x in ("do you sell", "which products do you sell", "entha products", "products undo")):
         return "product_search"
+    if re.fullmatch(r"(?:i(?:['’]ll| will) take it|edutholam|ഇത് എടുക്കാം)", short_query):
+        return "order_request"
     if any(x in t for x in ["interested in buying", "i am interested", "i want this", "i will take it", "yes i want", "venam", "vangan thalparyam", "vaangan thalparyam", "buy cheyyan", "edutholam"]):
         return "purchase_interest"
     if any(x in t for x in ["place an order", "place order", "i want to order", "i want to buy", "want to buy", "buy this", "order this", "how do i order", "how can i order", "how to order", "order cheyyanam", "ഓർഡർ ചെയ്യണം", "വാങ്ങണം", "vaangan", "edukkan", "book cheyy"]):

@@ -17,6 +17,36 @@
     return data;
   }
   let toastTimer;
+  let orderReviewCount = 0;
+  let newestOrderReview = null;
+  let checkingOrderReviews = false;
+
+  async function checkOrderReviews(notify = true) {
+    if (!token() || !state.client || document.hidden || checkingOrderReviews) return;
+    checkingOrderReviews = true;
+    try {
+      const {count, latest} = await api('/api/conversations/order-review-count');
+      if (notify && latest && (!newestOrderReview || latest > newestOrderReview)) {
+        toast('New order request in your Inbox.');
+      }
+      if (latest && (!newestOrderReview || latest > newestOrderReview)) newestOrderReview = latest;
+      orderReviewCount = count;
+      updateOrderReviewAlert();
+    } catch {
+      // Keep the last successful count during a temporary API outage.
+    } finally {
+      checkingOrderReviews = false;
+    }
+  }
+
+  function updateOrderReviewAlert() {
+    const alert = $('#orderReviewAlert');
+    if (!alert) return;
+    alert.hidden = orderReviewCount === 0;
+    alert.textContent = `Orders (${orderReviewCount})`;
+    alert.setAttribute("aria-label", `Orders to review (${orderReviewCount})`);
+  }
+
   function toast(message) {
     let notice = $('.toast');
     if (!notice) {
@@ -147,16 +177,14 @@
     if(!token()) return renderLogin();
     $('#app').innerHTML = '<div class="container" role="status">Loading workspace…</div>';
     try{
-      const [client,business,automation,products,conversations,accounts] = await Promise.all([
-        api('/api/clients/me'), api('/api/clients/business-settings'), api('/api/clients/automation-settings'),
-        api('/api/products?list_view=true'), api('/api/conversations'), api('/api/instagram/accounts'),
-      ]);
-      Object.assign(state, {client,business,automation,products,conversations,accounts,
-        selected: conversations[0]?.id || null});
-      if (!accounts.length) state.tab = 'instagram';
+      state.client = await api('/api/clients/me');
       renderShell();
-      if (dataPages[state.tab]) await openDataPage(state.tab);
-      else render();
+      void checkOrderReviews(false);
+      await openDataPage('dashboard');
+      if (state.accountsLoaded && !state.accounts.length && state.tab === 'dashboard') {
+        state.tab = 'instagram';
+        await openDataPage('instagram');
+      }
     }catch(e){ if(/token|authentication|401|unauthorized/i.test(e.message)) {logout();return;} $('#app').innerHTML = `<div class="container"><p role="alert">Could not load the workspace. ${esc(e.message)}</p><button id="retryClientBoot" class="btn">Try again</button></div>`;$('#retryClientBoot').onclick=boot; }
   }
   const compactNavigation = window.matchMedia('(max-width: 900px)');
@@ -181,7 +209,19 @@
 
   function renderShell(){
     const c=state.client||{};
-    $('#app').innerHTML=`<div class="shell app-shell"><div id="workspace-scrim" class="workspace-scrim" hidden></div><aside class="app-sidebar" id="workspace-navigation"><div class="sidebar-head"><div class="sidebar-logo"><img src="/dashboard/assets/meridin-logo.png" alt="Meridin"></div><span class="workspace-name" aria-hidden="true">Meridin</span><button type="button" class="btn workspace-close" id="workspace-close" aria-label="Close navigation"><span class="navigation-glyph navigation-glyph-close" aria-hidden="true"><i></i><i></i></span></button></div><nav class="nav" aria-label="Workspace">${[['dashboard','<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>','Overview'],['catalogue','<svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.5 7.5 7.5 4.3 7.5-4.3M12 12v9"/></svg>','Catalogue'],['conversations','<svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.2A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13.5h5"/></svg>','Inbox'],['instagram','<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.8" r=".8" fill="currentColor" stroke="none"/></svg>','Instagram'],['knowledge','<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h8"/></svg>','Knowledge'],['ai','<svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="5"/></svg>','AI quality'],['settings','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1 1.8-2 3.4-2.1-.6a8 8 0 0 1-2 .9L14 22h-4l-.5-1.4a8 8 0 0 1-2-.9l-2.1.6-2-3.4L4.5 15a8 8 0 0 1 0-2l-1.1-1.8 2-3.4 2.1.6a8 8 0 0 1 2-.9L10 6h4l.5 1.5a8 8 0 0 1 2 .9l2.1-.6 2 3.4-1.1 1.8a8 8 0 0 1-.1 2Z" transform="translate(0 -2)"/></svg>','Settings']].map(x=>`<button data-tab="${x[0]}" title="${x[2]}" aria-label="${x[2]}"><span class="nav-icon">${x[1]}</span><span class="nav-label">${x[2]}</span></button>`).join('')}</nav><div class="sidebar-bottom"><button class="sidebar-logout" id="logout" title="Sign out" aria-label="Sign out"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></span><span class="nav-label">Sign out</span></button></div></aside><section class="app-main"><header class="topbar"><button type="button" class="btn workspace-menu" id="workspace-menu" aria-label="Open navigation" aria-expanded="false" aria-controls="workspace-navigation"><span class="navigation-glyph" aria-hidden="true"><i></i><i></i><i></i></span></button><div class="topbar-context"><span class="brand-context">${esc(c.name||c.brand_name||'Workspace')}</span><span class="topbar-caption">Instagram</span></div><span class="channel-status ${!state.accounts.length?'pending':''}"><i class="dot" aria-hidden="true"></i>${state.accounts[0]?'@'+esc(state.accounts[0].username):'Instagram not connected'}</span></header><main class="container" id="content"></main></section></div>`;
+    $('#app').innerHTML=`<div class="shell app-shell"><div id="workspace-scrim" class="workspace-scrim" hidden></div><aside class="app-sidebar" id="workspace-navigation"><div class="sidebar-head"><div class="sidebar-logo"><img src="/dashboard/assets/meridin-logo.png" alt="Meridin"></div><span class="workspace-name" aria-hidden="true">Meridin</span><button type="button" class="btn workspace-close" id="workspace-close" aria-label="Close navigation"><span class="navigation-glyph navigation-glyph-close" aria-hidden="true"><i></i><i></i></span></button></div><nav class="nav" aria-label="Workspace">${[['dashboard','<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>','Overview'],['catalogue','<svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.5 7.5 7.5 4.3 7.5-4.3M12 12v9"/></svg>','Catalogue'],['conversations','<svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.2A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13.5h5"/></svg>','Inbox'],['instagram','<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.8" r=".8" fill="currentColor" stroke="none"/></svg>','Instagram'],['knowledge','<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h8"/></svg>','Knowledge'],['ai','<svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="5"/></svg>','AI quality'],['settings','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1 1.8-2 3.4-2.1-.6a8 8 0 0 1-2 .9L14 22h-4l-.5-1.4a8 8 0 0 1-2-.9l-2.1.6-2-3.4L4.5 15a8 8 0 0 1 0-2l-1.1-1.8 2-3.4 2.1.6a8 8 0 0 1 2-.9L10 6h4l.5 1.5a8 8 0 0 1 2 .9l2.1-.6 2 3.4-1.1 1.8a8 8 0 0 1-.1 2Z" transform="translate(0 -2)"/></svg>','Settings']].map(x=>`<button data-tab="${x[0]}" title="${x[2]}" aria-label="${x[2]}"><span class="nav-icon">${x[1]}</span><span class="nav-label">${x[2]}</span></button>`).join('')}</nav><div class="sidebar-bottom"><button class="sidebar-logout" id="logout" title="Sign out" aria-label="Sign out"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></span><span class="nav-label">Sign out</span></button></div></aside><section class="app-main"><header class="topbar"><button type="button" class="btn workspace-menu" id="workspace-menu" aria-label="Open navigation" aria-expanded="false" aria-controls="workspace-navigation"><span class="navigation-glyph" aria-hidden="true"><i></i><i></i><i></i></span></button><div class="topbar-context"><span class="brand-context">${esc(c.name||c.brand_name||'Workspace')}</span><span class="topbar-caption">Instagram</span></div><span class="channel-status ${!state.accounts.length?'pending':''}"><i class="dot" aria-hidden="true"></i>${state.accounts[0]?'@'+esc(state.accounts[0].username):state.accountsLoaded?'Instagram not connected':'Checking Instagram…'}</span><button type="button" class="btn" id="orderReviewAlert" hidden></button></header><main class="container" id="content"></main></section></div>`;
+    updateOrderReviewAlert();
+    $('#orderReviewAlert').onclick = async () => {
+      try {
+        await refresh('conversations');
+        dataPages.conversations.loaded = true;
+        dataPages.conversations.error = '';
+        state.tab = 'conversations';
+        state.selected = state.conversations.find(item => item.order_reviews?.length)?.id || state.selected;
+        state.mobileThreadOpen = Boolean(state.selected);
+        render();
+      } catch (error) { toast(error.message); }
+    };
     $('#workspace-menu').onclick = () => setNavigationOpen(true);
     $('#workspace-close').onclick = $('#workspace-scrim').onclick = () => setNavigationOpen(false);
     document.querySelectorAll('[data-tab]').forEach(button => {
@@ -189,16 +229,49 @@
         setNavigationOpen(false);
         state.tab = button.dataset.tab;
         state.mobileThreadOpen = false;
-        if (dataPages[state.tab]) openDataPage(state.tab);
+        if (dataPages[state.tab]) openDataPage(state.tab, state.tab === 'dashboard');
         else render();
       };
     });
     $('#logout').onclick=logout;
   }
+  let accountRequest;
+  function loadAccounts() {
+    if (state.accountsLoaded) return Promise.resolve();
+    if (!accountRequest) {
+      accountRequest = api('/api/instagram/accounts').then(accounts => {
+        state.accounts = accounts;
+        state.accountsLoaded = true;
+        const badge = $('.channel-status');
+        if (badge) {
+          badge.classList.toggle('pending', !accounts.length);
+          badge.innerHTML = '<i class="dot" aria-hidden="true"></i>'
+            + (accounts[0] ? '@' + esc(accounts[0].username) : 'Instagram not connected');
+        }
+      }).finally(() => { accountRequest = null; });
+    }
+    return accountRequest;
+  }
+
   const dataPages = {
+    dashboard: { title: 'Overview', load: async () => {
+      await Promise.all([
+        api('/api/clients/overview').then(overview => {
+          state.overview = overview;
+          if (state.tab === 'dashboard') {
+            state.business = {...state.business, ...overview.business};
+            state.automation = {...state.automation, ...overview.automation};
+          }
+        }),
+        loadAccounts(),
+      ]);
+    }},
+    catalogue: { title: 'Catalogue', load: () => refresh('catalogue') },
+    conversations: { title: 'Inbox', load: () => refresh('conversations') },
+    settings: { title: 'Settings', load: () => refresh('settings') },
     ai: { title: 'AI quality & usage', load: loadAiAnalytics },
     knowledge: { title: 'Knowledge base', load: loadKnowledge },
-    instagram: { title: 'Instagram connection', load: async () => { state.metaConfig = await api('/api/clients/meta-config'); } }
+    instagram: { title: 'Instagram connection', load: async () => { await Promise.all([loadAccounts(), api('/api/clients/meta-config').then(config => { state.metaConfig = config; })]); } }
   };
   async function openDataPage(tab, force = false) {
     const page = dataPages[tab];
@@ -231,10 +304,8 @@
   }
 
   function dashboard() {
-    const active = state.products.filter(product => product.active).length;
-    const low = state.products.filter(product => product.active && product.quantity > 0 && product.quantity <= 5).length;
-    const total = state.conversations.length;
-    const human = state.conversations.filter(conversation => !conversation.automation_enabled).length;
+    const {products, conversations} = state.overview;
+    const {total, human, recent} = conversations;
     const automationShare = total ? ((total - human) / total) * 100 : 0;
     const fallback = state.automation?.llm_available === false ? 'Unavailable' : state.automation?.llm_enabled ? 'On' : 'Off';
 
@@ -244,14 +315,14 @@
           <span class="kpi-label">Open conversations</span><strong class="kpi-value">${total}</strong><span class="kpi-note">${human} with human takeover</span>
           <span class="metric-progress" aria-hidden="true"><span style="inline-size:${automationShare}%"></span></span>
         </button>
-        <button type="button" class="card metric-link" data-go="catalogue"><span class="metric-arrow" aria-hidden="true"></span><span class="kpi-label">Active products</span><strong class="kpi-value">${active}</strong><span class="kpi-note">of ${state.products.length} catalogue items</span></button>
+        <button type="button" class="card metric-link" data-go="catalogue"><span class="metric-arrow" aria-hidden="true"></span><span class="kpi-label">Active products</span><strong class="kpi-value">${products.active}</strong><span class="kpi-note">of ${products.total} catalogue items</span></button>
         <button type="button" class="card metric-link" data-go="settings"><span class="metric-arrow" aria-hidden="true"></span><span class="kpi-label">Automation enabled</span><strong class="kpi-value">${total - human}</strong><span class="kpi-note">Conversations in the inbox</span></button>
-        <div class="card"><div class="kpi-label">Low stock</div><div class="kpi-value">${low}</div><div class="kpi-note">5 or fewer units</div></div>
+        <div class="card"><div class="kpi-label">Low stock</div><div class="kpi-value">${products.low_stock}</div><div class="kpi-note">5 or fewer units</div></div>
       </div>
       <div class="overview-panels">
         <section class="card overview-panel">
           <header class="overview-panel-head"><h2>Recent conversations</h2><button class="btn" data-go="conversations">Open inbox <span aria-hidden="true">→</span></button></header>
-          ${state.conversations.slice(0,5).map(conversation => `<button class="conversation overview-conversation" type="button" data-open-convo="${esc(conversation.id)}">
+          ${recent.map(conversation => `<button class="conversation overview-conversation" type="button" data-open-convo="${esc(conversation.id)}">
             <span class="overview-avatar" aria-hidden="true">${esc((conversation.sender_username || 'Instagram').charAt(0).toUpperCase())}</span>
             <span class="overview-row-detail"><strong>${esc(senderLabel(conversation))}</strong><span class="sub">${conversation.context?.product_id ? 'Product enquiry' : 'Instagram DM'}${conversation.updated_at ? ' · ' + esc(date(conversation.updated_at)) : ''}</span></span>
             <span class="overview-row-status">${conversation.automation_enabled ? 'Automated' : 'Human takeover'}</span>
@@ -315,6 +386,7 @@
           ${state.conversations.map(item => `<button type="button" class="conversation ${selected?.id === item.id ? 'selected' : ''}" data-select-convo="${esc(item.id)}" ${selected?.id === item.id ? 'aria-current="true"' : ''}>
             <span class="overview-avatar" aria-hidden="true">${esc((item.sender_username || 'Instagram').charAt(0).toUpperCase())}</span>
             <span class="inbox-row-detail"><span class="conversation-top"><span class="conversation-name">${esc(senderLabel(item))}</span><span class="thread-status ${item.automation_enabled ? 'automatic' : 'manual'}">${item.automation_enabled ? 'Automated' : 'Human'}</span></span>
+            ${item.order_reviews?.length ? '<span class="thread-status manual order-review-status">Order review pending</span>' : ''}
             <span class="conversation-preview">${item.context?.product_id ? 'Product enquiry' : 'Instagram DM'}${item.updated_at ? ' · ' + esc(date(item.updated_at)) : ''}</span></span>
           </button>`).join('') || '<div class="empty">No conversations yet.</div>'}
         </section>
@@ -325,12 +397,22 @@
   function thread(conversation) {
     const draft = conversation.context?.order_draft;
     const draftSummary = draft ? `<div class="knowledge-row" style="padding:10px 14px"><strong>Checkout draft · Merchant review required</strong><div>${esc(draft.product_name)} · ${esc(draft.size || "Size not applicable")} · ${esc(draft.color || "Colour not applicable")} · Qty ${esc(draft.quantity)} · ${money(draft.subtotal)}</div><div class="sub">Catalogue quote only. Stock is not reserved; payment, delivery and order confirmation are pending. Recheck before confirming.</div></div>` : "";
+    const reviews = conversation.order_reviews || [];
+    const orderReviews = reviews.length ? `<details class="order-review-panel" open>
+      <summary>Order requests (${reviews.length})</summary>
+      <ul>${reviews.map(review => `<li>
+        <p>${esc(review.request)}</p>
+        ${review.draft ? `<p>${esc(review.draft.product_name)} · ${[review.draft.size, review.draft.color].filter(Boolean).map(esc).join(' / ') || 'Standard'} · Qty ${esc(review.draft.quantity)} · ${money(review.draft.subtotal)}</p>` : '<p class="sub">Check the item, variant and stock with the customer.</p>'}
+        <span class="sub">${esc(date(review.requested_at))}</span>
+        <button type="button" class="btn" data-resolve-order-review="${esc(review.id)}" data-review-thread="${esc(conversation.id)}">Mark reviewed</button>
+      </li>`).join('')}</ul>
+    </details>` : '';
     return `<header class="thread-head">
       <button type="button" class="btn inbox-back" data-inbox-back><span aria-hidden="true">← </span>Inbox</button>
       <div class="thread-contact"><span class="overview-avatar" aria-hidden="true">${esc((conversation.sender_username || 'Instagram').charAt(0).toUpperCase())}</span><div><strong>${esc(senderLabel(conversation))}</strong><div class="sub">${conversation.automation_enabled ? 'Automation active' : 'Human takeover'}</div></div></div>
       <div class="thread-action">${conversation.automation_enabled ? `<button class="btn" data-take="${esc(conversation.id)}">Take over</button>` : `<button class="btn success" data-resume="${esc(conversation.id)}">Resume automation</button>`}</div>
-    </header>${draftSummary}<div class="messages" id="messages"><div class="empty">Loading messages.</div></div>
-    <form class="composer" id="replyForm"><textarea class="textarea" id="replyText" rows="1" aria-label="Reply" placeholder="Write a reply…" required></textarea><button class="btn primary" type="submit">Send</button></form>`;
+    </header>${orderReviews}${draftSummary}<div class="messages" id="messages"><div class="empty">Loading messages.</div></div>
+    <form class="composer" id="replyForm" data-keep-automation="${Boolean(conversation.automation_enabled && reviews.length)}"><textarea class="textarea" id="replyText" rows="1" aria-label="Reply" placeholder="Write a reply…" required></textarea><button class="btn primary" type="submit">Send</button></form>`;
   }
 
   function instagram() {
@@ -585,7 +667,21 @@
           apparelTaxonomy = cfg.taxonomy || apparelTaxonomy;
           variantPresets = cfg.variant_presets || variantPresets;
           state.catalogueOptions = options;
-        }).catch(() => { catalogueEditorRequest = null; });
+        }).catch(() => new Promise(resolve => {
+          const script = document.createElement('script');
+          script.src = '/dashboard/assets/clothing-taxonomy.js';
+          script.onload = () => {
+            apparelTaxonomy = window.MERIDIN_CLOTHING_TAXONOMY || {};
+            variantPresets = window.MERIDIN_VARIANT_PRESETS || {};
+            resolve();
+          };
+          script.onerror = () => {
+            script.remove();
+            toast('Catalogue options could not load.');
+            resolve();
+          };
+          document.head.appendChild(script);
+        }).finally(() => { catalogueEditorRequest = null; }));
     }
     await catalogueEditorRequest;
     const p=product||{};const m=document.createElement('div');m.className='modal-backdrop';
@@ -703,7 +799,7 @@
         if (details.open) expandedAiSections.add(section);
         else expandedAiSections.delete(section);
       };
-    });const back=$('[data-inbox-back]');if(back)back.onclick=()=>{state.mobileThreadOpen=false;render();$('.conversation.selected')?.focus()};document.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>{state.tab=x.dataset.go;if(dataPages[state.tab])openDataPage(state.tab);else render()});document.querySelectorAll('[data-open-convo]').forEach(x=>x.onclick=()=>{state.selected=x.dataset.openConvo;state.mobileThreadOpen=true;state.tab='conversations';render()});const search=$('#productSearch');
+    });const back=$('[data-inbox-back]');if(back)back.onclick=()=>{state.mobileThreadOpen=false;render();$('.conversation.selected')?.focus()};document.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>{state.tab=x.dataset.go;if(dataPages[state.tab])openDataPage(state.tab,state.tab==='dashboard');else render()});document.querySelectorAll('[data-open-convo]').forEach(x=>x.onclick=()=>{state.selected=x.dataset.openConvo;state.mobileThreadOpen=true;state.tab='conversations';openDataPage('conversations',true)});const search=$('#productSearch');
     const rows=$('#catalogueRows');
     if(search && rows){
       const pager = $('#cataloguePager');
@@ -730,7 +826,31 @@
         finally { button.disabled = false; }
       };
     }
-    document.querySelectorAll('[data-add-product]').forEach(x=>x.onclick=()=>openProductModal());document.querySelectorAll('[data-visual-reindex]').forEach(x=>x.onclick=async()=>{x.disabled=true;x.textContent='Indexing.';try{const r=await api('/api/products/visual-reindex',{method:'POST'});toast(`Image search index: ${r.indexed} indexed, ${r.failed} failed`)}catch(e){toast(e.message)}finally{x.disabled=false;x.textContent='Reindex image search'}});document.querySelectorAll('[data-refresh]').forEach(x=>x.onclick=async()=>{x.disabled=true;try{await refresh(state.tab);render();toast('Data refreshed')}catch(e){toast(e.message)}finally{x.disabled=false}});const toggle=$('[data-toggle-auto]');if(toggle)toggle.onclick=async()=>{try{await api('/api/clients/automation-settings',{method:'PATCH',body:JSON.stringify({automation_enabled:!state.automation.automation_enabled})});state.automation.automation_enabled=!state.automation.automation_enabled;render();toast('Automation updated')}catch(e){toast(e.message)}};document.querySelectorAll('[data-select-convo]').forEach(x=>x.onclick=()=>{state.selected=x.dataset.selectConvo;state.mobileThreadOpen=true;render();if(matchMedia('(max-width: 760px)').matches)$('[data-inbox-back]')?.focus()});document.querySelectorAll('[data-take]').forEach(x=>x.onclick=async()=>{await changeConversation(x,'take','takeover','Conversation handed to you')});document.querySelectorAll('[data-resume]').forEach(x=>x.onclick=async()=>{await changeConversation(x,'resume','resume','Automation resumed')});const rf=$('#replyForm');if(rf)rf.onsubmit=async e=>{e.preventDefault();const id=state.selected,input=rf.querySelector('#replyText'),submit=rf.querySelector('button[type="submit"]');submit.disabled=true;try{const delivery=await api('/api/conversations/'+id+'/reply',{method:'POST',body:JSON.stringify({text:input.value})});input.value='';historyCache.delete(id);if(rf.isConnected)await loadMessages(id,{force:true});toast(delivery.status==='pending'?'Reply queued':'Reply sent')}catch(err){toast(err.message)}finally{submit.disabled=false}};if($('#messages')&&state.selected)loadMessages(state.selected);const mf=$('#clientMetaForm');if(mf)mf.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(mf));try{const saved=await api('/api/clients/meta-config',{method:'PUT',body:JSON.stringify(d)});state.metaConfig=saved;toast('Meta app settings saved securely. Configure the same webhook verify token in Meta.');await refresh('instagram');render()}catch(err){toast(err.message)}};const imf=$('#manualInstagramForm');if(imf)imf.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(imf));if(!String(d.access_token||'').trim())delete d.access_token;try{await api('/api/instagram/accounts',{method:'POST',body:JSON.stringify(d)});await refresh('instagram');render();toast('Instagram credentials saved securely. Enable messaging after checking the webhook setup.')}catch(err){toast(err.message)}};document.querySelectorAll('[data-instagram-oauth]').forEach(b=>b.onclick=async()=>{const popup=window.open('about:blank','meridin-instagram-oauth','popup,width=620,height=780');if(!popup){toast('Allow popups to connect your Instagram account.');return}b.disabled=true;try{const result=await api('/api/instagram/oauth/start',{method:'POST',body:'{}'});popup.location.href=result.authorization_url}catch(e){popup.close();toast(e.message)}finally{b.disabled=false}});if(!window.__meridinInstagramOAuthListener){window.__meridinInstagramOAuthListener=true;window.addEventListener('message',async e=>{const c=state.metaConfig||{};let expected='';try{expected=new URL(c.instagram_oauth_callback_url).origin}catch{}if(!expected||e.origin!==expected||e.data?.type!=='meridin-instagram-oauth')return;if(e.data.status==='connected'||e.data.status==='subscription_pending'){try{await refresh('instagram');renderShell();render();toast(e.data.status==='connected'?'Instagram connected and messaging enabled.':'Instagram connected; enable messaging to finish setup.')}catch(err){toast('Instagram connected. Refresh the dashboard to update its status.')}}else if(e.data.status==='cancelled'){toast('Instagram connection was cancelled.')}else if(e.data.status==='already_connected'){toast('This Instagram account is connected to another Meridin workspace.')}else{toast('Instagram could not be connected. Reopen the login flow and try again.')}})};document.querySelectorAll('[data-copy-meta-url]').forEach(b=>b.onclick=async()=>{const el=$('#metaWebhookUrl');try{await navigator.clipboard.writeText(el.value);toast('Webhook URL copied')}catch(e){el.select();toast('Select and copy the URL manually')}});document.querySelectorAll('[data-subscribe]').forEach(x=>x.onclick=async()=>{try{await api('/api/instagram/accounts/'+x.dataset.subscribe+'/subscribe',{method:'POST'});await refresh('instagram');render();toast('Instagram messaging enabled')}catch(e){toast(e.message)}});const map=$('[data-map]');if(map)map.onclick=async()=>{try{await api('/api/instagram/mappings',{method:'POST',body:JSON.stringify({instagram_media_id:$('#mapMedia').value,instagram_post_id:$('#mapPost').value,product_id:$('#mapProduct').value})});toast('Product mapping saved')}catch(e){toast(e.message)}};bindAutomationSwitch('#autoToggle','automation_enabled');bindAutomationSwitch('#llmToggle','llm_enabled');const kf=$('#knowledgeForm');if(kf)kf.onsubmit=async e=>{e.preventDefault();const fd=new FormData(kf);try{await api('/api/knowledge',{method:'POST',body:JSON.stringify({title:fd.get('title'),category:fd.get('category'),content:fd.get('content'),tags:String(fd.get('tags_text')||'').split(',').map(x=>x.trim()).filter(Boolean)})});await loadKnowledge();render();toast('Knowledge document saved')}catch(err){toast(err.message)}};document.querySelectorAll('[data-delete-knowledge]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this knowledge document?'))return;try{await api('/api/knowledge/'+b.dataset.deleteKnowledge,{method:'DELETE'});await loadKnowledge();render();toast('Document deleted')}catch(err){toast(err.message)}});const rk=$('[data-refresh-knowledge]');if(rk)rk.onclick=()=>openDataPage('knowledge', true);const ra=$('[data-refresh-ai]');if(ra)ra.onclick=()=>openDataPage('ai', true);document.querySelectorAll('[data-review-event]').forEach(b=>b.onclick=async()=>{try{await api('/api/ai/evaluations/'+b.dataset.reviewEvent+'/review',{method:'POST',body:JSON.stringify({intent_correct:b.dataset.reviewValue==='true'})});await loadAiAnalytics();render();toast('Evaluation review saved')}catch(err){toast(err.message)}});document.querySelectorAll('[data-training-correction]').forEach(b=>b.onclick=async()=>{const label=prompt('Enter the correct intent label (e.g. product_price, product_size, delivery_query, unknown).');if(!label)return;const text=prompt('Enter an anonymized training example. Remove all names, phone numbers, addresses, order IDs and other private details.');if(!text||!confirm('Approve this anonymized example for your workspace training review queue?'))return;b.disabled=true;try{await api('/api/ai/evaluations/'+b.dataset.trainingCorrection+'/training-correction',{method:'POST',body:JSON.stringify({corrected_intent:label.trim(),anonymized_text:text.trim(),approved:true})});await loadAiAnalytics();render();toast('Training correction saved for review')}catch(e){toast(e.message)}finally{b.disabled=false}});document.querySelectorAll('[data-export-training]').forEach(b=>b.onclick=()=>{const payload={format:'meridin-reviewed-training-v1',examples:state.trainingCandidates.map(({text,intent})=>({text,intent}))};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='meridin-reviewed-training.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)});document.querySelectorAll('[data-revoke-training]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await api('/api/ai/evaluations/'+encodeURIComponent(b.dataset.revokeTraining)+'/training-correction',{method:'DELETE'});await loadAiAnalytics();render();toast('Training approval revoked')}catch(e){toast(e.message)}finally{b.disabled=false}});const save=$('[data-save-settings]');if(save)save.onclick=async()=>{try{await api('/api/clients/business-settings',{method:'PATCH',body:JSON.stringify({business_information:$('#businessInfo').value,location:$('#location').value,delivery_info:$('#delivery').value,business_hours:$('#hours').value,contact:$('#contact').value,language:$('#language').value,tone:$('#tone').value})});await api('/api/clients/automation-settings',{method:'PATCH',body:JSON.stringify({language:$('#language').value,tone:$('#tone').value,low_confidence_threshold:Number($('#threshold').value),llm_history_mode:$('#llmHistoryMode').value})});await refresh('settings');render();toast('Settings saved')}catch(e){toast(e.message)}}}
+    document.querySelectorAll('[data-add-product]').forEach(x=>x.onclick=()=>openProductModal());document.querySelectorAll('[data-visual-reindex]').forEach(x=>x.onclick=async()=>{x.disabled=true;x.textContent='Indexing.';try{const r=await api('/api/products/visual-reindex',{method:'POST'});toast(`Image search index: ${r.indexed} indexed, ${r.failed} failed`)}catch(e){toast(e.message)}finally{x.disabled=false;x.textContent='Reindex image search'}});document.querySelectorAll('[data-refresh]').forEach(x=>x.onclick=async()=>{x.disabled=true;try{await refresh(state.tab);render();toast('Data refreshed')}catch(e){toast(e.message)}finally{x.disabled=false}});const toggle=$('[data-toggle-auto]');if(toggle)toggle.onclick=async()=>{try{await api('/api/clients/automation-settings',{method:'PATCH',body:JSON.stringify({automation_enabled:!state.automation.automation_enabled})});state.automation.automation_enabled=!state.automation.automation_enabled;render();toast('Automation updated')}catch(e){toast(e.message)}};document.querySelectorAll('[data-select-convo]').forEach(x=>x.onclick=()=>{state.selected=x.dataset.selectConvo;state.mobileThreadOpen=true;render();if(matchMedia('(max-width: 760px)').matches)$('[data-inbox-back]')?.focus()});document.querySelectorAll('[data-take]').forEach(x=>x.onclick=async()=>{await changeConversation(x,'take','takeover','Conversation handed to you')});document.querySelectorAll('[data-resume]').forEach(x=>x.onclick=async()=>{await changeConversation(x,'resume','resume','Automation resumed')});document.querySelectorAll('[data-resolve-order-review]').forEach(button => {
+      button.onclick = async () => {
+        const {reviewThread, resolveOrderReview} = button.dataset;
+        button.disabled = true;
+        try {
+          await api('/api/conversations/' + reviewThread + '/order-review/resolve?review_id=' + encodeURIComponent(resolveOrderReview), {method:'POST'});
+          const conversation = state.conversations.find(item => item.id === reviewThread);
+          if (conversation) conversation.order_reviews = conversation.order_reviews.filter(review => review.id !== resolveOrderReview);
+          const panel = button.closest('.order-review-panel');
+          button.closest('li').remove();
+          if (panel && panel.querySelectorAll('li').length === 0) panel.remove();
+          else if (panel) panel.querySelector('summary').textContent = `Order requests (${panel.querySelectorAll('li').length})`;
+          if (conversation && !conversation.order_reviews.length) {
+            const form = $('#replyForm');
+            if (form && state.selected === reviewThread) form.dataset.keepAutomation = 'false';
+            [...document.querySelectorAll('[data-select-convo]')].find(row => row.dataset.selectConvo === reviewThread)
+              ?.querySelector('.order-review-status')?.remove();
+          }
+          await checkOrderReviews(false);
+          toast('Order request marked reviewed.');
+        } catch (error) { toast(error.message); }
+        finally { button.disabled = false; }
+      };
+    });
+    const rf=$('#replyForm');if(rf)rf.onsubmit=async e=>{e.preventDefault();const id=state.selected,input=rf.querySelector('#replyText'),submit=rf.querySelector('button[type="submit"]');submit.disabled=true;try{const delivery=await api('/api/conversations/'+id+'/reply',{method:'POST',body:JSON.stringify({text:input.value, keep_automation:rf.dataset.keepAutomation === "true"})});input.value='';historyCache.delete(id);if(rf.isConnected)await loadMessages(id,{force:true});toast(delivery.status==='pending'?'Reply queued':'Reply sent')}catch(err){toast(err.message)}finally{submit.disabled=false}};if($('#messages')&&state.selected)loadMessages(state.selected);const mf=$('#clientMetaForm');if(mf)mf.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(mf));try{const saved=await api('/api/clients/meta-config',{method:'PUT',body:JSON.stringify(d)});state.metaConfig=saved;toast('Meta app settings saved securely. Configure the same webhook verify token in Meta.');await refresh('instagram');render()}catch(err){toast(err.message)}};const imf=$('#manualInstagramForm');if(imf)imf.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(imf));if(!String(d.access_token||'').trim())delete d.access_token;try{await api('/api/instagram/accounts',{method:'POST',body:JSON.stringify(d)});await refresh('instagram');render();toast('Instagram credentials saved securely. Enable messaging after checking the webhook setup.')}catch(err){toast(err.message)}};document.querySelectorAll('[data-instagram-oauth]').forEach(b=>b.onclick=async()=>{const popup=window.open('about:blank','meridin-instagram-oauth','popup,width=620,height=780');if(!popup){toast('Allow popups to connect your Instagram account.');return}b.disabled=true;try{const result=await api('/api/instagram/oauth/start',{method:'POST',body:'{}'});popup.location.href=result.authorization_url}catch(e){popup.close();toast(e.message)}finally{b.disabled=false}});if(!window.__meridinInstagramOAuthListener){window.__meridinInstagramOAuthListener=true;window.addEventListener('message',async e=>{const c=state.metaConfig||{};let expected='';try{expected=new URL(c.instagram_oauth_callback_url).origin}catch{}if(!expected||e.origin!==expected||e.data?.type!=='meridin-instagram-oauth')return;if(e.data.status==='connected'||e.data.status==='subscription_pending'){try{await refresh('instagram');renderShell();render();toast(e.data.status==='connected'?'Instagram connected and messaging enabled.':'Instagram connected; enable messaging to finish setup.')}catch(err){toast('Instagram connected. Refresh the dashboard to update its status.')}}else if(e.data.status==='cancelled'){toast('Instagram connection was cancelled.')}else if(e.data.status==='already_connected'){toast('This Instagram account is connected to another Meridin workspace.')}else{toast('Instagram could not be connected. Reopen the login flow and try again.')}})};document.querySelectorAll('[data-copy-meta-url]').forEach(b=>b.onclick=async()=>{const el=$('#metaWebhookUrl');try{await navigator.clipboard.writeText(el.value);toast('Webhook URL copied')}catch(e){el.select();toast('Select and copy the URL manually')}});document.querySelectorAll('[data-subscribe]').forEach(x=>x.onclick=async()=>{try{await api('/api/instagram/accounts/'+x.dataset.subscribe+'/subscribe',{method:'POST'});await refresh('instagram');render();toast('Instagram messaging enabled')}catch(e){toast(e.message)}});const map=$('[data-map]');if(map)map.onclick=async()=>{try{await api('/api/instagram/mappings',{method:'POST',body:JSON.stringify({instagram_media_id:$('#mapMedia').value,instagram_post_id:$('#mapPost').value,product_id:$('#mapProduct').value})});toast('Product mapping saved')}catch(e){toast(e.message)}};bindAutomationSwitch('#autoToggle','automation_enabled');bindAutomationSwitch('#llmToggle','llm_enabled');const kf=$('#knowledgeForm');if(kf)kf.onsubmit=async e=>{e.preventDefault();const fd=new FormData(kf);try{await api('/api/knowledge',{method:'POST',body:JSON.stringify({title:fd.get('title'),category:fd.get('category'),content:fd.get('content'),tags:String(fd.get('tags_text')||'').split(',').map(x=>x.trim()).filter(Boolean)})});await loadKnowledge();render();toast('Knowledge document saved')}catch(err){toast(err.message)}};document.querySelectorAll('[data-delete-knowledge]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this knowledge document?'))return;try{await api('/api/knowledge/'+b.dataset.deleteKnowledge,{method:'DELETE'});await loadKnowledge();render();toast('Document deleted')}catch(err){toast(err.message)}});const rk=$('[data-refresh-knowledge]');if(rk)rk.onclick=()=>openDataPage('knowledge', true);const ra=$('[data-refresh-ai]');if(ra)ra.onclick=()=>openDataPage('ai', true);document.querySelectorAll('[data-review-event]').forEach(b=>b.onclick=async()=>{try{await api('/api/ai/evaluations/'+b.dataset.reviewEvent+'/review',{method:'POST',body:JSON.stringify({intent_correct:b.dataset.reviewValue==='true'})});await loadAiAnalytics();render();toast('Evaluation review saved')}catch(err){toast(err.message)}});document.querySelectorAll('[data-training-correction]').forEach(b=>b.onclick=async()=>{const label=prompt('Enter the correct intent label (e.g. product_price, product_size, delivery_query, unknown).');if(!label)return;const text=prompt('Enter an anonymized training example. Remove all names, phone numbers, addresses, order IDs and other private details.');if(!text||!confirm('Approve this anonymized example for your workspace training review queue?'))return;b.disabled=true;try{await api('/api/ai/evaluations/'+b.dataset.trainingCorrection+'/training-correction',{method:'POST',body:JSON.stringify({corrected_intent:label.trim(),anonymized_text:text.trim(),approved:true})});await loadAiAnalytics();render();toast('Training correction saved for review')}catch(e){toast(e.message)}finally{b.disabled=false}});document.querySelectorAll('[data-export-training]').forEach(b=>b.onclick=()=>{const payload={format:'meridin-reviewed-training-v1',examples:state.trainingCandidates.map(({text,intent})=>({text,intent}))};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='meridin-reviewed-training.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)});document.querySelectorAll('[data-revoke-training]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await api('/api/ai/evaluations/'+encodeURIComponent(b.dataset.revokeTraining)+'/training-correction',{method:'DELETE'});await loadAiAnalytics();render();toast('Training approval revoked')}catch(e){toast(e.message)}finally{b.disabled=false}});const save=$('[data-save-settings]');if(save)save.onclick=async()=>{try{await api('/api/clients/business-settings',{method:'PATCH',body:JSON.stringify({business_information:$('#businessInfo').value,location:$('#location').value,delivery_info:$('#delivery').value,business_hours:$('#hours').value,contact:$('#contact').value,language:$('#language').value,tone:$('#tone').value})});await api('/api/clients/automation-settings',{method:'PATCH',body:JSON.stringify({language:$('#language').value,tone:$('#tone').value,low_confidence_threshold:Number($('#threshold').value),llm_history_mode:$('#llmHistoryMode').value})});await refresh('settings');render();toast('Settings saved')}catch(e){toast(e.message)}}}
   async function changeConversation(button, key, action, notice) {
     const id = button.dataset[key];
     button.disabled = true;
@@ -759,5 +879,7 @@
     }
   }
 
+  window.setInterval(checkOrderReviews, 15000);
+  document.addEventListener('visibilitychange', () => { void checkOrderReviews(); });
   boot();
 })();

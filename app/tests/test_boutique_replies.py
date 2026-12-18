@@ -18,7 +18,7 @@ from app.services.intent import detect
     ("കട എവിടെയാണ്?", None, {"location": "MG Road, Kasaragod"}, "MG Road, Kasaragod", "automated"),
     ("Kanhangad delivery ethra divasam edukkum?", None, {}, "ivide urappichittilla", "automated"),
     ("Kanhangad delivery ethra divasam edukkum?", None, {"delivery_time": "2–3 working days"}, "2–3 working days", "automated"),
-    ("I want to buy this", {"name": "Kurti"}, {}, "complete the purchase", "human"),
+    ("I want to buy this", {"name": "Kurti"}, {}, "complete the purchase", "automated"),
 ])
 async def test_boutique_replies(monkeypatch, message, item, settings, expected, status):
     monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value=settings))
@@ -50,7 +50,6 @@ async def test_alternative_design_query_excludes_current_item(monkeypatch):
 @pytest.mark.parametrize(("message", "expected"), [
     ("Chechi, shop ownerod nerittu samsarikan pattuo?", "shop teaminu kaimari"),
     ("കടക്കാരനോട് നേരിട്ട് സംസാരിക്കാൻ പറ്റുമോ?", "കടയിലെ ടീമിന് കൈമാറി"),
-    ("ഈ ഷർട്ട് വാങ്ങണം", "കടയിലെ ടീമിന് കൈമാറി"),
     ("Can I speak to a real person?", "They’ll reply here"),
 ])
 async def test_customer_receives_a_notice_when_the_bot_hands_off(monkeypatch, message, expected):
@@ -231,8 +230,10 @@ async def test_unconfirmed_payment_keeps_automation_available(monkeypatch, payme
     assert status == "automated"
 
     buy = "How do I order the black one in L?"
-    _, status = await response_service.build_response("shop", detect(buy), None, buy)
-    assert status == "human"
+    context = {}
+    _, status = await response_service.build_response("shop", detect(buy), None, buy, context=context)
+    assert status == "automated"
+    assert context["new_order_review"] == {"draft": None}
 
 
 @pytest.mark.asyncio

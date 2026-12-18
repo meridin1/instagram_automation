@@ -18,6 +18,33 @@ async def conversations(status: str | None = Query(default=None), client_id: str
     return await list_conversations(client_id, status)
 
 
+@router.get("/order-review-count")
+async def order_review_count(client_id: str = Depends(get_client_id)):
+    results = await db().conversations.aggregate([
+        {"$match": {"client_id": client_id, "order_reviews.0": {"$exists": True}}},
+        {"$project": {"count": {"$size": "$order_reviews"}, "latest": {"$max": "$order_reviews.requested_at"}}},
+        {"$group": {"_id": None, "count": {"$sum": "$count"}, "latest": {"$max": "$latest"}}},
+        {"$project": {"_id": 0, "count": 1, "latest": 1}},
+    ]).to_list(length=1)
+    return results[0] if results else {"count": 0, "latest": None}
+
+
+@router.post("/{conversation_id}/order-review/resolve")
+async def resolve_order_review(
+    conversation_id: str, review_id: Annotated[str, Query(min_length=1, max_length=512)],
+    client_id: str = Depends(get_client_id),
+):
+    if not ObjectId.is_valid(conversation_id):
+        raise HTTPException(400, "Invalid conversation id")
+    result = await db().conversations.update_one(
+        {"_id": ObjectId(conversation_id), "client_id": client_id},
+        {"$pull": {"order_reviews": {"id": review_id}}},
+    )
+    if result.matched_count == 0:
+        raise HTTPException(404, "Conversation not found")
+    return {"ok": True}
+
+
 @router.get("/{conversation_id}/messages")
 async def messages(
     conversation_id: str,
@@ -117,10 +144,11 @@ async def human_reply(conversation_id: str, payload: HumanMessage, client_id: st
         "delivery_recipient_id": convo["sender_id"],
         "created_at": created_at,
     }
-    # Pause automation as soon as the seller takes ownership of the thread.
+    updates = {"updated_at": created_at}
+    if not (payload.keep_automation and convo.get("order_reviews")):
+        updates.update(status="human", automation_enabled=False)
     await db().conversations.update_one(
-        {"_id": oid, "client_id": client_id},
-        {"$set": {"status": "human", "automation_enabled": False, "updated_at": created_at}},
+        {"_id": oid, "client_id": client_id}, {"$set": updates},
     )
     await db().messages.insert_one(outbound)
     await record_message(client_id, "outbound", payload.text)

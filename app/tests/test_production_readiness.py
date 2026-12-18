@@ -252,7 +252,7 @@ async def test_full_history_reaches_provider_and_resumes_purchase(mongo_app, mon
         client_id=tenant, sender_id="buyer", text="I mean the T-shirt from earlier", external_message_id="current",
     )
 
-    assert result["status"] == "human"
+    assert result["status"] == "automated"
     assert result["intent_source"] == "tier2_full_history"
     assert sent_payload[0]["message"] == "I mean the T-shirt from earlier"
     context = sent_payload[0]["context"]
@@ -364,3 +364,87 @@ async def test_catalogue_list_view_preserves_variant_stock_and_omits_editor_fiel
     assert "description" not in row and "variants" not in row
     full = await http.get(f"/api/products/{item.inserted_id}", headers=owner)
     assert full.status_code == 200 and full.json()["description"] == "Editor description"
+
+
+@pytest.mark.asyncio
+async def test_order_review_keeps_catalogue_replies_active(mongo_app, monkeypatch):
+    from app.api.routes import conversations
+    from app.services.conversation_service import process_inbound
+
+    database, api = mongo_app
+    tenant, headers = await _tenant(database, "order-review")
+    _, other_headers = await _tenant(database, "other-order-review")
+    product = await database.products.insert_one({
+        "client_id": tenant, "active": True, "name": "Plain shirt",
+        "category": "shirt", "price": 600, "stock": True, "quantity": 3,
+    })
+    account = await database.instagram_accounts.insert_one({
+        "client_id": tenant, "active": True, "instagram_user_id": "shop", "username": "shop",
+    })
+    thread = await get_or_create_conversation(tenant, "buyer", str(product.inserted_id), str(account.inserted_id))
+    base = f"/api/conversations/{thread['_id']}"
+    order = dict(client_id=tenant, sender_id="buyer", text="Order this", external_message_id="order-1")
+    assert (await process_inbound(**order))["status"] == "automated"
+    assert (await process_inbound(**order))["status"] == "duplicate"
+    saved = await database.conversations.find_one({"_id": thread["_id"]})
+    assert saved["automation_enabled"] is True
+    assert len(saved["order_reviews"]) == 1
+    assert saved["order_reviews"][0]["draft"]["subtotal"] == "600.00"
+    assert (await api.get("/api/conversations/order-review-count", headers=headers)).json()["count"] == 1
+    assert (await api.get("/api/conversations/order-review-count", headers=other_headers)).json()["count"] == 0
+
+    async def delivered(message):
+        await database.messages.update_one({"_id": message["_id"]}, {"$set": {
+            "delivery_status": "sent", "meta_message_id": "staff-reply",
+        }})
+
+    monkeypatch.setattr(conversations, "deliver_reply", delivered)
+    reply = await api.post(base + "/reply", headers=headers, json={
+        "text": "We are checking your order.", "keep_automation": True,
+    })
+    assert reply.status_code == 200
+    result = await process_inbound(
+        client_id=tenant, sender_id="buyer", text="Do you have shirts?", external_message_id="follow-up",
+    )
+    assert result["status"] == "automated"
+    assert "Plain shirt" in result["reply"]
+    assert (await api.post(base + "/order-review/resolve?review_id=order-1", headers=other_headers)).status_code == 404
+    assert (await api.post(base + "/order-review/resolve?review_id=order-1", headers=headers)).status_code == 200
+    assert (await api.get("/api/conversations/order-review-count", headers=headers)).json()["count"] == 0
+
+    assert (await api.post(base + "/takeover", headers=headers)).status_code == 200
+    paused = await process_inbound(
+        client_id=tenant, sender_id="buyer", text="Do you have shirts?", external_message_id="while-paused",
+    )
+    assert paused["status"] == "human" and paused["reply"] is None
+
+
+@pytest.mark.asyncio
+async def test_dashboard_overview_is_small_and_tenant_scoped(mongo_app, monkeypatch):
+    database, api = mongo_app
+    tenant, headers = await _tenant(database, "overview")
+    other, _ = await _tenant(database, "other-overview")
+    await database.products.insert_many([
+        {"client_id": tenant, "active": True, "quantity": 100,
+         "variants": [{"options": {"Size": "M"}, "quantity": 3}], "description": "Private catalogue detail"},
+        {"client_id": tenant, "active": False, "quantity": 1},
+        {"client_id": other, "active": True, "quantity": 1},
+    ])
+    stamp = instagram_delivery.now()
+    await database.conversations.insert_many([
+        {"client_id": tenant, "sender_id": str(i), "updated_at": stamp + timedelta(seconds=i),
+         "automation_enabled": i != 5, "context": {"product_id": "p", "last_customer_message": "Private text"}}
+        for i in range(6)
+    ] + [{"client_id": other, "sender_id": "another-store", "updated_at": stamp}])
+    lookup = AsyncMock(side_effect=AssertionError("Overview must not contact Instagram"))
+    monkeypatch.setattr("app.services.instagram_service.InstagramService.get_sender_username", lookup)
+    response = await api.get("/api/clients/overview", headers=headers)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["products"] == {"total": 2, "active": 1, "low_stock": 1}
+    assert data["conversations"]["total"] == 6
+    assert data["conversations"]["human"] == 1
+    recent = data["conversations"]["recent"]
+    assert [row["sender_id"] for row in recent] == ["5", "4", "3", "2", "1"]
+    assert recent[0]["context"] == {"product_id": "p"}
+    lookup.assert_not_awaited()
