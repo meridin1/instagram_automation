@@ -417,3 +417,34 @@ async def test_order_review_keeps_catalogue_replies_active(mongo_app, monkeypatc
         client_id=tenant, sender_id="buyer", text="Do you have shirts?", external_message_id="while-paused",
     )
     assert paused["status"] == "human" and paused["reply"] is None
+
+
+@pytest.mark.asyncio
+async def test_dashboard_overview_is_small_and_tenant_scoped(mongo_app, monkeypatch):
+    database, api = mongo_app
+    tenant, headers = await _tenant(database, "overview")
+    other, _ = await _tenant(database, "other-overview")
+    await database.products.insert_many([
+        {"client_id": tenant, "active": True, "quantity": 100,
+         "variants": [{"options": {"Size": "M"}, "quantity": 3}], "description": "Private catalogue detail"},
+        {"client_id": tenant, "active": False, "quantity": 1},
+        {"client_id": other, "active": True, "quantity": 1},
+    ])
+    stamp = instagram_delivery.now()
+    await database.conversations.insert_many([
+        {"client_id": tenant, "sender_id": str(i), "updated_at": stamp + timedelta(seconds=i),
+         "automation_enabled": i != 5, "context": {"product_id": "p", "last_customer_message": "Private text"}}
+        for i in range(6)
+    ] + [{"client_id": other, "sender_id": "another-store", "updated_at": stamp}])
+    lookup = AsyncMock(side_effect=AssertionError("Overview must not contact Instagram"))
+    monkeypatch.setattr("app.services.instagram_service.InstagramService.get_sender_username", lookup)
+    response = await api.get("/api/clients/overview", headers=headers)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["products"] == {"total": 2, "active": 1, "low_stock": 1}
+    assert data["conversations"]["total"] == 6
+    assert data["conversations"]["human"] == 1
+    recent = data["conversations"]["recent"]
+    assert [row["sender_id"] for row in recent] == ["5", "4", "3", "2", "1"]
+    assert recent[0]["context"] == {"product_id": "p"}
+    lookup.assert_not_awaited()
