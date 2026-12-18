@@ -298,6 +298,17 @@ async def _process_inbound_unlocked(
         has_image=bool(image_url and source_product is None),
         context=context,
     )
+    order_review = context.pop("new_order_review", None)
+    if order_review is not None:
+        # Store the review before acknowledging it to the customer. Instagram
+        # retries for the same event must not create duplicate requests.
+        review_id = str(external_message_id or ObjectId())
+        await database.conversations.update_one(
+            {"_id": convo["_id"], "client_id": client_id, "order_reviews.id": {"$ne": review_id}},
+            {"$push": {"order_reviews": {
+                **order_review, "id": review_id, "requested_at": now(), "request": text[:500],
+            }}},
+        )
     # build_response may resolve a product through catalogue search. Reload it
     # from the conversation context so a requested photo can be sent after text.
     context_product_id = context.get("product_id", context_product_id)
@@ -387,14 +398,11 @@ async def _process_inbound_unlocked(
     await database.messages.insert_one(outbound)
     await record_message(client_id, "outbound", reply)
 
+    updates = {"updated_at": now(), "context": context}
+    if status == "human":
+        updates.update(status="human", automation_enabled=False)
     await database.conversations.update_one(
-        {"_id": convo["_id"], "client_id": client_id},
-        {"$set": {
-            "updated_at": now(),
-            "status": "human" if status == "human" else "active",
-            "automation_enabled": status != "human",
-            "context": context,
-        }},
+        {"_id": convo["_id"], "client_id": client_id}, {"$set": updates},
     )
 
     result = {
@@ -425,7 +433,14 @@ async def list_conversations(client_id: str, status: str | None = None):
     query = {"client_id": client_id}
     if status:
         query["status"] = status
-    docs = await database.conversations.find(query).sort("updated_at", -1).limit(100).to_list(length=100)
+    pending = await database.conversations.find(
+        {**query, "order_reviews.0": {"$exists": True}},
+    ).sort("updated_at", -1).limit(100).to_list(length=100)
+    remaining = 100 - len(pending)
+    other = await database.conversations.find(
+        {**query, "order_reviews.0": {"$exists": False}},
+    ).sort("updated_at", -1).limit(remaining).to_list(length=remaining) if remaining else []
+    docs = pending + other
     try:
         async with asyncio.timeout(3):
             await _resolve_sender_usernames(database, client_id, docs)
@@ -513,6 +528,7 @@ def serialize_conversation(doc):
         "status": doc.get("status", "active"),
         "automation_enabled": doc.get("automation_enabled", True),
         "context": doc.get("context", {}),
+        "order_reviews": doc.get("order_reviews", []),
         "created_at": doc.get("created_at"),
         "updated_at": doc.get("updated_at"),
     }

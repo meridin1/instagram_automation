@@ -80,7 +80,7 @@ def test_training_corrections_require_approved_anonymized_text():
             TrainingCorrectionInput(**invalid)
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("kind", ["order_request", "order_status", "cancel_order", "return_request", "exchange_request"])
+@pytest.mark.parametrize("kind", ["order_status", "cancel_order", "return_request", "exchange_request"])
 async def test_unimplemented_transactions_are_handed_to_staff(monkeypatch, kind):
     from unittest.mock import AsyncMock
     from app.services import response_service as service
@@ -213,7 +213,7 @@ def test_checkout_draft_uses_verified_variant_and_never_reserves():
 
 
 @pytest.mark.asyncio
-async def test_purchase_creates_draft_but_remains_human_handoff(monkeypatch):
+async def test_purchase_creates_a_draft_without_pausing_automation(monkeypatch):
     from unittest.mock import AsyncMock
     from app.services import response_service as service
     from app.services.intent import IntentResult
@@ -222,9 +222,9 @@ async def test_purchase_creates_draft_but_remains_human_handoff(monkeypatch):
     product = {"_id": "p", "name": "Plain shirt", "price": 600, "stock": True, "quantity": 3}
     context = {"product_id": "p"}
     _, status = await service.build_response("shop", IntentResult("order_request", .99, "rules", {}), product, "order this", context=context)
-    assert status == "human"
-    assert context["order_draft"]["subtotal"] == "600.00"
-    assert context["order_draft"]["payment_confirmed"] is False
+    assert status == "automated"
+    assert context["new_order_review"]["draft"]["subtotal"] == "600.00"
+    assert context["new_order_review"]["draft"]["payment_confirmed"] is False
 
 
 def test_approved_training_queue_deduplicates_and_rejects_conflicts():
