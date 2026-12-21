@@ -256,7 +256,7 @@ async def create_client(payload: AdminClientCreate, user=Depends(get_admin_user)
 async def update_client(client_id:str,payload:AdminClientUpdate,user=Depends(get_admin_user)):
     try: oid=ObjectId(client_id)
     except Exception: raise HTTPException(400,"Invalid client id")
-    current=await db().clients.find_one({"_id":oid})
+    current=await db().clients.find_one({"_id":oid,"is_system":{"$ne":True}})
     if not current: raise HTTPException(404,"Client not found")
     data=payload.model_dump(exclude_unset=True)
     if "brand_name" in data:
@@ -287,19 +287,29 @@ async def enable_client(client_id:str,user=Depends(get_admin_user)):
 async def _set_client_active(client_id, active):
     try: oid=ObjectId(client_id)
     except Exception: raise HTTPException(400,"Invalid client id")
-    r=await db().clients.update_one({"_id":oid},{"$set":{"active":active,"updated_at":_now()}})
+    r=await db().clients.update_one({"_id":oid,"is_system":{"$ne":True}},{"$set":{"active":active,"updated_at":_now()}})
     if not r.matched_count: raise HTTPException(404,"Client not found")
     await db().users.update_many({"client_id":client_id},{"$set":{"active":active,"updated_at":_now()}})
-    if not active: await db().conversations.update_many({"client_id":client_id},{"$set":{"automation_enabled":False,"status":"human"}})
     return {"ok":True,"active":active,"client_id":client_id}
 
 @router.delete("/clients/{client_id}")
 async def delete_client(client_id:str,user=Depends(get_admin_user)):
     try: oid=ObjectId(client_id)
     except Exception: raise HTTPException(400,"Invalid client id")
-    client=await db().clients.find_one({"_id":oid})
-    if not client: raise HTTPException(404,"Client not found")
-    for collection in ["users","products","conversations","messages","instagram_accounts","product_mappings","business_settings","automation_settings","client_usage","client_usage_totals","client_rate_windows","llm_usage_events"]:
-        await db()[collection].delete_many({"client_id":client_id})
-    await db().clients.delete_one({"_id":oid})
+    database = db()
+    workspace = {"_id": oid, "is_system": {"$ne": True}}
+    # Block new work first. A failed cleanup can safely be retried.
+    result = await database.clients.update_one(workspace, {"$set": {"active": False, "updated_at": _now()}})
+    if not result.matched_count:
+        raise HTTPException(404, "Client not found")
+    tenant_collections = (
+        "users", "products", "conversations", "messages", "instagram_accounts",
+        "product_mappings", "business_settings", "automation_settings",
+        "client_usage", "client_usage_totals", "client_rate_windows", "llm_usage_events",
+        "client_meta_configs", "instagram_oauth_states", "instagram_text_batches",
+        "webhook_events", "knowledge_documents", "ai_evaluation_events",
+    )
+    for collection in tenant_collections:
+        await database[collection].delete_many({"client_id": client_id})
+    await database.clients.delete_one(workspace)
     return {"ok":True,"deleted_client_id":client_id}

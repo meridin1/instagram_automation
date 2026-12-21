@@ -155,7 +155,7 @@ async def _process_inbound_unlocked(
             )
 
     if not convo.get("automation_enabled", True) or not client_doc.get("automation_enabled", True):
-        await database.conversations.update_one({"_id": convo["_id"], "client_id": client_id}, {"$set": {"status": "human", "automation_enabled": False, "updated_at": now()}})
+        # The workspace switch is temporary. Preserve the thread’s manual-takeover setting.
         await save_inbound({
             "conversation_id": convo["_id"], "client_id": client_id, "direction": "inbound",
             "sender_id": sender_id, "text": text, "source_type": source_type, "source_id": source_id,

@@ -6,10 +6,12 @@ on:
       - main
       - phase-*
       - fix/production-readiness
+      - fix/meridin-2-order-review
       - feature/meridin-2.0-intelligence
   pull_request:
     branches:
       - main
+      - feature/meridin-2.0-intelligence
       - phase-*
 
   workflow_dispatch:

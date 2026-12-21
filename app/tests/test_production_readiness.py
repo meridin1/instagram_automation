@@ -97,7 +97,7 @@ async def test_shared_post_variant_price_and_duplicate_webhook(mongo_app, monkey
     database, client = mongo_app
     tenant, headers = await _tenant(database, "jeans")
     await database.instagram_accounts.insert_one({
-        "client_id": tenant, "instagram_user_id": "shop", "active": True,
+        "client_id": tenant, "instagram_user_id": "shop", "active": True, "identity_verified": True,
         "access_token_encrypted": encrypt_secret("fixture-token"),
     })
     old = await database.products.insert_one({"client_id": tenant, "name": "Old Jeans", "price": 799})
@@ -448,3 +448,66 @@ async def test_dashboard_overview_is_small_and_tenant_scoped(mongo_app, monkeypa
     assert [row["sender_id"] for row in recent] == ["5", "4", "3", "2", "1"]
     assert recent[0]["context"] == {"product_id": "p"}
     lookup.assert_not_awaited()
+
+@pytest.mark.asyncio
+async def test_workspace_pause_does_not_change_conversation_takeover(mongo_app):
+    from app.services.conversation_service import process_inbound
+
+    database, _ = mongo_app
+    tenant, _ = await _tenant(database, "workspace-pause")
+    thread = await get_or_create_conversation(tenant, "buyer")
+    client_filter = {"_id": ObjectId(tenant)}
+    await database.clients.update_one(client_filter, {"$set": {"automation_enabled": False}})
+    paused = await process_inbound(client_id=tenant, sender_id="buyer", text="Hello", external_message_id="paused")
+    assert paused["reply"] is None
+    saved = await database.conversations.find_one({"_id": thread["_id"]})
+    assert saved["automation_enabled"] is True
+    assert saved["status"] == "active"
+
+    await database.clients.update_one(client_filter, {"$set": {"automation_enabled": True}})
+    resumed = await process_inbound(client_id=tenant, sender_id="buyer", text="Hello", external_message_id="resumed")
+    assert resumed["status"] == "automated"
+    assert resumed["reply"]
+
+
+@pytest.mark.asyncio
+async def test_disabled_current_account_flag_overrides_legacy_enabled_flag(mongo_app):
+    database, api = mongo_app
+    tenant, headers = await _tenant(database, "disabled-account")
+    await database.users.update_one({"client_id": tenant}, {"$set": {"active": False, "is_active": True}})
+    assert (await api.get("/api/clients/me", headers=headers)).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_login_throttle_is_shared_and_has_an_expiry(mongo_app, monkeypatch):
+    from datetime import datetime, timezone
+    from app.core import security
+
+    class FixedClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return stamp
+
+    stamp = datetime.now(timezone.utc).replace(second=0, microsecond=0)
+    monkeypatch.setattr(security, "datetime", FixedClock)
+    database, api = mongo_app
+    for _ in range(10):
+        response = await api.post("/api/auth/login", data={"username": "Test@Example.test", "password": "invalid"})
+        assert response.status_code == 401
+    limited = await api.post("/api/auth/login", data={"username": "test@example.test", "password": "invalid"})
+    assert limited.status_code == 429
+    assert int(limited.headers["Retry-After"]) == 60
+    assert await database.auth_rate_windows.count_documents({"expires_at": {"$type": "date"}}) >= 1
+
+
+@pytest.mark.asyncio
+async def test_untrusted_graph_url_rejected_and_auth_response_is_not_cached(mongo_app):
+    database, api = mongo_app
+    tenant, headers = await _tenant(database, "meta-allowlist")
+    response = await api.put("/api/clients/meta-config", headers=headers, json={
+        "app_id": "123", "graph_base_url": "https://example.com", "graph_version": "v24.0",
+    })
+    assert response.status_code == 422
+    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert await database.client_meta_configs.find_one({"_id": tenant}) is None

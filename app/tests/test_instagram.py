@@ -70,3 +70,30 @@ async def test_send_text_uses_manual_account_token(monkeypatch):
     assert method == "POST"
     assert url == "https://graph.instagram.com/v24.0/ig-user-123/messages"
     assert kwargs["json"]["recipient"]["id"] == "recipient-1"
+
+
+@pytest.mark.asyncio
+async def test_non_meta_graph_origin_is_rejected_before_network(monkeypatch):
+    from fastapi import HTTPException
+
+    def unexpected_network(**kwargs):
+        pytest.fail("A non-Meta origin must not receive a request")
+
+    monkeypatch.setattr("app.services.instagram_service.httpx.AsyncClient", unexpected_network)
+    with pytest.raises(HTTPException) as result:
+        await InstagramService().send_text("123", "test-token", "456", "hello", {
+            **CONFIG, "graph_base_url": "https://example.com",
+        })
+    assert result.value.status_code == 503
+
+
+def test_graph_error_body_is_not_logged_or_returned(caplog):
+    import httpx
+    from fastapi import HTTPException
+
+    response = httpx.Response(401, text="private-provider-diagnostic")
+    with pytest.raises(HTTPException) as result:
+        InstagramService._read_json(response, "message sending")
+    assert result.value.detail["instagram_status"] == 401
+    assert "private-provider-diagnostic" not in str(result.value.detail)
+    assert "private-provider-diagnostic" not in caplog.text

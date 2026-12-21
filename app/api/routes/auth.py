@@ -2,12 +2,14 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
+from starlette.concurrency import run_in_threadpool
 from pymongo.errors import DuplicateKeyError
 
 from app.core.security import (
     create_access_token,
     get_current_user,
     hash_password,
+    limit_auth_attempts,
     verify_password,
 )
 from app.database.mongo import db
@@ -32,6 +34,7 @@ async def register(payload: RegisterRequest):
     """Submit a client application. A client workspace is created only after admin approval."""
     database = db()
     email = _normalize_email(str(payload.email))
+    await limit_auth_attempts("register", email, limit=5, window_seconds=900)
     instagram_username = _normalize_instagram_username(payload.instagram_username)
 
     # Approved accounts cannot re-register; pending requests return a friendly status
@@ -52,7 +55,7 @@ async def register(payload: RegisterRequest):
     application = {
         "brand_name": payload.resolved_name,
         "email": email,
-        "password_hash": hash_password(payload.password),
+        "password_hash": await run_in_threadpool(hash_password, payload.password),
         "instagram_username": instagram_username,
         "business_information": payload.business_information.strip(),
         "location": payload.location.strip(),
@@ -92,9 +95,12 @@ async def register(payload: RegisterRequest):
 async def login(form_data: OAuth2PasswordRequestForm = Depends()):
     database = db()
     email = _normalize_email(form_data.username)
+    if len(email) > 254 or len(form_data.password) > 128:
+        raise HTTPException(401, "Invalid email or password", headers={"WWW-Authenticate": "Bearer"})
+    await limit_auth_attempts("login", email, limit=10, window_seconds=60)
     user = await database.users.find_one({"email": email})
 
-    if not user or not user.get("active", user.get("is_active", True)):
+    if not user or not user.get("active", user.get("is_active", False)):
         raise HTTPException(status_code=401, detail="Invalid email or password", headers={"WWW-Authenticate": "Bearer"})
 
     password_hash = user.get("password_hash")
@@ -102,7 +108,7 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends()):
         raise HTTPException(status_code=401, detail="Invalid email or password", headers={"WWW-Authenticate": "Bearer"})
 
     try:
-        valid = verify_password(form_data.password, password_hash)
+        valid = await run_in_threadpool(verify_password, form_data.password, password_hash)
     except Exception:
         valid = False
 

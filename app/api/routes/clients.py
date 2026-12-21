@@ -8,7 +8,7 @@ from app.core.config import settings
 from app.core.security import get_client_id
 from app.services.client_meta_config_service import public_client_meta_config, save_client_meta_config
 from app.services.semantic_search_service import product_variants, variant_quantity
-from fastapi import Request
+from app.services.instagram_service import valid_graph_endpoint
 
 router = APIRouter(prefix="/api/clients", tags=["clients"])
 
@@ -79,11 +79,10 @@ async def get_my_meta_config(client_id: str = Depends(get_client_id)):
 @router.put("/meta-config")
 async def update_my_meta_config(payload: dict, client_id: str = Depends(get_client_id)):
     values = dict(payload)
-    if not str(values.get("graph_base_url", "https://graph.instagram.com")).startswith("https://"):
-        raise HTTPException(422, "graph_base_url must use HTTPS")
+    values["graph_base_url"] = str(values.get("graph_base_url", "https://graph.instagram.com")).strip().rstrip("/")
     values["graph_version"] = str(values.get("graph_version", "v24.0")).strip()
-    if not values["graph_version"].startswith("v"):
-        raise HTTPException(422, "Graph API version should look like v24.0")
+    if not valid_graph_endpoint(values["graph_base_url"], values["graph_version"]):
+        raise HTTPException(422, "Use an official Meta Graph origin and a version such as v24.0.")
     return await save_client_meta_config(client_id, values)
 
 
