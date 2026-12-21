@@ -41,7 +41,16 @@ def _public_https_url(url: str, *, meta_only: bool = False) -> bool:
         host = parsed.hostname.rstrip(".").lower()
         if host in {"localhost", "localhost.localdomain"} or host.endswith(".local"):
             return False
-        if meta_only and not any(host == suffix or host.endswith("." + suffix) for suffix in META_IMAGE_HOST_SUFFIXES):
+        meta_host = any(host == suffix or host.endswith("." + suffix) for suffix in META_IMAGE_HOST_SUFFIXES)
+        if meta_only and not meta_host:
+            return False
+        if not meta_only and "production" in {settings.app_env.casefold(), settings.vercel_env.casefold()}:
+            # Server-side indexing uses operator-configured storage or Meta CDN.
+            # External product images can still be displayed by clients.
+            storage = urlparse(settings.r2_public_base_url)
+            if not meta_host and (storage.scheme != "https" or parsed.netloc != storage.netloc):
+                return False
+        if parsed.port not in (None, 443):
             return False
         # Reject literal private/reserved addresses. DNS answers are checked below too.
         try:
@@ -71,7 +80,7 @@ async def _download_image(url: str, *, meta_only: bool = False) -> bytes | None:
     timeout = httpx.Timeout(8.0, connect=4.0)
     async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as client:
         for _ in range(4):
-            if not _public_https_url(current, meta_only=meta_only):
+            if not await asyncio.to_thread(_public_https_url, current, meta_only=meta_only):
                 logger.warning("Visual search rejected an unsafe or non-public image URL")
                 return None
             try:
@@ -159,7 +168,7 @@ async def image_url_embedding(url: str, *, meta_only: bool = False) -> list[floa
         # CLIP is CPU-bound in many deployments; do not block the async webhook loop.
         return await asyncio.to_thread(_encode_image_bytes, raw)
     except Exception:
-        logger.exception("Visual image embedding failed; continuing without visual match")
+        logger.warning("Visual image embedding failed; continuing without visual match")
         return None
 
 

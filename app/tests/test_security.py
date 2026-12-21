@@ -14,3 +14,16 @@ def test_jwt_roundtrip():
     payload = decode_access_token(token)
     assert payload["sub"] == "u1"
     assert payload["client_id"] == "c1"
+
+
+def test_signed_token_without_expiry_is_rejected():
+    import jwt
+    import pytest
+    from fastapi import HTTPException
+    from app.core.config import settings
+
+    token = jwt.encode({"sub": "u1", "client_id": "c1"}, settings.jwt_secret,
+                       algorithm=settings.jwt_algorithm)
+    with pytest.raises(HTTPException) as rejected:
+        decode_access_token(token)
+    assert rejected.value.status_code == 401

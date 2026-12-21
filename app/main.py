@@ -2,7 +2,9 @@ import asyncio
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 import logging
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.core.config import settings
@@ -44,11 +46,33 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_list or ["*"],
-    allow_credentials=True,
+    allow_origins=settings.cors_list,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.exception_handler(RequestValidationError)
+async def safe_validation_error(_request: Request, error: RequestValidationError):
+    # Drop submitted values, error context and validator messages that may
+    # contain credentials or other untrusted input.
+    details = [{"loc": item["loc"], "msg": "Invalid request field", "type": item["type"]}
+               for item in error.errors()]
+    return JSONResponse(status_code=422, content={"detail": details})
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    if request.url.scheme == "https":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
 
 app.include_router(health.router)
 app.include_router(auth.router)

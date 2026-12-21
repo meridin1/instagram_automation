@@ -678,3 +678,19 @@ body:has(.app-shell) .toast {
 @media (max-width: 360px) {
   .sidebar-head .workspace-name { display: none; }
 }
+
+/* Pending order requests in the inbox. */
+#orderReviewAlert[hidden] { display: none; }
+#orderReviewAlert { flex: 0 1 auto; white-space: normal; }
+.order-review-panel {
+  flex: 0 0 auto;
+  max-height: 28%;
+  overflow: auto;
+  padding: .5rem .875rem;
+  background: var(--meridin-accent-soft);
+}
+.order-review-panel summary { cursor: pointer; font-weight: 650; }
+.order-review-panel ul { margin: .5rem 0; padding-inline-start: 1.25rem; }
+.order-review-panel li + li { margin-top: .75rem; }
+.order-review-panel p { margin: .25rem 0; overflow-wrap: anywhere; }
+.order-review-panel .btn { margin-inline-start: .375rem; }

@@ -132,7 +132,15 @@ class FakeCollection:
         return None
 
     async def find_one(self, query):
-        return next((item for item in self.items if all(item.get(key) == value for key, value in query.items())), None)
+        def matches(item, condition):
+            for key, value in condition.items():
+                if key == "$or":
+                    if not any(matches(item, alternative) for alternative in value):
+                        return False
+                elif item.get(key) != value:
+                    return False
+            return True
+        return next((item for item in self.items if matches(item, query)), None)
 
     async def update_one(self, query, update, upsert=False):
         item = await self.find_one(query)
@@ -224,6 +232,7 @@ async def test_shared_webhook_validates_signature_and_dispatches_to_tenant(monke
     fake_db.webhook_events = FakeCollection()
     await fake_db.instagram_accounts.insert_one({
         "instagram_user_id": "ig-business",
+        "identity_verified": True,
         "client_id": "client-42",
         "active": True,
     })

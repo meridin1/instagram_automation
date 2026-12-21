@@ -53,7 +53,7 @@ async def test_list_conversations_backfills_old_threads_without_changing_ids(mon
         yield {"_id": connected, "access_token": "test-token"}
 
     database = SimpleNamespace(conversations=MagicMock(), instagram_accounts=SimpleNamespace(find=active_accounts))
-    database.conversations.find.return_value.sort.return_value.limit.return_value.to_list = AsyncMock(return_value=docs)
+    database.conversations.find.return_value.sort.return_value.limit.return_value.to_list = AsyncMock(side_effect=[[], docs])
     database.conversations.update_one = AsyncMock(return_value=SimpleNamespace(matched_count=1))
     lookup = AsyncMock(side_effect=["shopper.one", None])
     monkeypatch.setattr(conversation_service, "db", lambda: database)
@@ -64,7 +64,11 @@ async def test_list_conversations_backfills_old_threads_without_changing_ids(mon
     assert [(doc["sender_id"], doc["sender_username"]) for doc in response] == [
         ("111", "shopper.one"), ("222", None), ("333", None), ("444", "known"), ("555", None),
     ]
-    database.conversations.find.assert_called_once_with({"client_id": "workspace", "status": "active"})
+    scopes = [call.args[0] for call in database.conversations.find.call_args_list]
+    assert scopes == [
+        {"client_id": "workspace", "status": "active", "order_reviews.0": {"$exists": True}},
+        {"client_id": "workspace", "status": "active", "order_reviews.0": {"$exists": False}},
+    ]
     assert [call.args[:2] for call in lookup.await_args_list] == [("111", "test-token"), ("222", "test-token")]
     writes = database.conversations.update_one.await_args_list
     assert len(writes) == 3

@@ -1,0 +1,4 @@
+# Exact historical fingerprints verified as deterministic test-only Fernet fixtures.
+# Production settings reject that fixture. CI now generates an ephemeral key.
+340826899b20eb380b7c91334273db9d096986fb:.github/workflows/tests.yml:generic-api-key:90
+7261151abbcd43c1d02d1ad6ecbc6ba48fe35b39:.github/workflows/tests.yml:generic-api-key:30

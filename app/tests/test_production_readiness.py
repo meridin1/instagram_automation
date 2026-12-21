@@ -31,6 +31,11 @@ def test_production_rejects_weak_signing_secret_and_missing_fernet_key():
         Settings(app_env="production", jwt_secret="default", token_encryption_key=fernet_key)
     with pytest.raises(RuntimeError, match="TOKEN_ENCRYPTION_KEY"):
         Settings(app_env="production", jwt_secret=jwt_secret, token_encryption_key="")
+    from base64 import urlsafe_b64encode
+
+    fixture = urlsafe_b64encode(b"0123456789abcdef" * 2).decode("ascii")
+    with pytest.raises(RuntimeError, match="historical CI fixture"):
+        Settings(app_env="production", jwt_secret=jwt_secret, token_encryption_key=fixture)
     assert Settings(app_env="production", jwt_secret=jwt_secret, token_encryption_key=fernet_key).jwt_secret == jwt_secret
 
 
@@ -97,7 +102,7 @@ async def test_shared_post_variant_price_and_duplicate_webhook(mongo_app, monkey
     database, client = mongo_app
     tenant, headers = await _tenant(database, "jeans")
     await database.instagram_accounts.insert_one({
-        "client_id": tenant, "instagram_user_id": "shop", "active": True,
+        "client_id": tenant, "instagram_user_id": "shop", "active": True, "identity_verified": True,
         "access_token_encrypted": encrypt_secret("fixture-token"),
     })
     old = await database.products.insert_one({"client_id": tenant, "name": "Old Jeans", "price": 799})
@@ -252,7 +257,7 @@ async def test_full_history_reaches_provider_and_resumes_purchase(mongo_app, mon
         client_id=tenant, sender_id="buyer", text="I mean the T-shirt from earlier", external_message_id="current",
     )
 
-    assert result["status"] == "human"
+    assert result["status"] == "automated"
     assert result["intent_source"] == "tier2_full_history"
     assert sent_payload[0]["message"] == "I mean the T-shirt from earlier"
     context = sent_payload[0]["context"]
@@ -364,3 +369,172 @@ async def test_catalogue_list_view_preserves_variant_stock_and_omits_editor_fiel
     assert "description" not in row and "variants" not in row
     full = await http.get(f"/api/products/{item.inserted_id}", headers=owner)
     assert full.status_code == 200 and full.json()["description"] == "Editor description"
+
+
+@pytest.mark.asyncio
+async def test_order_review_keeps_catalogue_replies_active(mongo_app, monkeypatch):
+    from app.api.routes import conversations
+    from app.services.conversation_service import process_inbound
+
+    database, api = mongo_app
+    tenant, headers = await _tenant(database, "order-review")
+    _, other_headers = await _tenant(database, "other-order-review")
+    product = await database.products.insert_one({
+        "client_id": tenant, "active": True, "name": "Plain shirt",
+        "category": "shirt", "price": 600, "stock": True, "quantity": 3,
+    })
+    account = await database.instagram_accounts.insert_one({
+        "client_id": tenant, "active": True, "instagram_user_id": "shop", "username": "shop",
+    })
+    thread = await get_or_create_conversation(tenant, "buyer", str(product.inserted_id), str(account.inserted_id))
+    base = f"/api/conversations/{thread['_id']}"
+    order = dict(client_id=tenant, sender_id="buyer", text="Order this", external_message_id="order-1")
+    assert (await process_inbound(**order))["status"] == "automated"
+    assert (await process_inbound(**order))["status"] == "duplicate"
+    saved = await database.conversations.find_one({"_id": thread["_id"]})
+    assert saved["automation_enabled"] is True
+    assert len(saved["order_reviews"]) == 1
+    assert saved["order_reviews"][0]["draft"]["subtotal"] == "600.00"
+    assert (await api.get("/api/conversations/order-review-count", headers=headers)).json()["count"] == 1
+    assert (await api.get("/api/conversations/order-review-count", headers=other_headers)).json()["count"] == 0
+
+    async def delivered(message):
+        await database.messages.update_one({"_id": message["_id"]}, {"$set": {
+            "delivery_status": "sent", "meta_message_id": "staff-reply",
+        }})
+
+    monkeypatch.setattr(conversations, "deliver_reply", delivered)
+    reply = await api.post(base + "/reply", headers=headers, json={
+        "text": "We are checking your order.", "keep_automation": True,
+    })
+    assert reply.status_code == 200
+    result = await process_inbound(
+        client_id=tenant, sender_id="buyer", text="Do you have shirts?", external_message_id="follow-up",
+    )
+    assert result["status"] == "automated"
+    assert "Plain shirt" in result["reply"]
+    assert (await api.post(base + "/order-review/resolve?review_id=order-1", headers=other_headers)).status_code == 404
+    assert (await api.post(base + "/order-review/resolve?review_id=order-1", headers=headers)).status_code == 200
+    assert (await api.get("/api/conversations/order-review-count", headers=headers)).json()["count"] == 0
+
+    assert (await api.post(base + "/takeover", headers=headers)).status_code == 200
+    paused = await process_inbound(
+        client_id=tenant, sender_id="buyer", text="Do you have shirts?", external_message_id="while-paused",
+    )
+    assert paused["status"] == "human" and paused["reply"] is None
+
+
+@pytest.mark.asyncio
+async def test_dashboard_overview_is_small_and_tenant_scoped(mongo_app, monkeypatch):
+    database, api = mongo_app
+    tenant, headers = await _tenant(database, "overview")
+    other, _ = await _tenant(database, "other-overview")
+    await database.products.insert_many([
+        {"client_id": tenant, "active": True, "quantity": 100,
+         "variants": [{"options": {"Size": "M"}, "quantity": 3}], "description": "Private catalogue detail"},
+        {"client_id": tenant, "active": False, "quantity": 1},
+        {"client_id": other, "active": True, "quantity": 1},
+    ])
+    stamp = instagram_delivery.now()
+    await database.conversations.insert_many([
+        {"client_id": tenant, "sender_id": str(i), "updated_at": stamp + timedelta(seconds=i),
+         "automation_enabled": i != 5, "context": {"product_id": "p", "last_customer_message": "Private text"}}
+        for i in range(6)
+    ] + [{"client_id": other, "sender_id": "another-store", "updated_at": stamp}])
+    lookup = AsyncMock(side_effect=AssertionError("Overview must not contact Instagram"))
+    monkeypatch.setattr("app.services.instagram_service.InstagramService.get_sender_username", lookup)
+    response = await api.get("/api/clients/overview", headers=headers)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["products"] == {"total": 2, "active": 1, "low_stock": 1}
+    assert data["conversations"]["total"] == 6
+    assert data["conversations"]["human"] == 1
+    recent = data["conversations"]["recent"]
+    assert [row["sender_id"] for row in recent] == ["5", "4", "3", "2", "1"]
+    assert recent[0]["context"] == {"product_id": "p"}
+    lookup.assert_not_awaited()
+
+@pytest.mark.asyncio
+async def test_workspace_pause_does_not_change_conversation_takeover(mongo_app):
+    from app.services.conversation_service import process_inbound
+
+    database, _ = mongo_app
+    tenant, _ = await _tenant(database, "workspace-pause")
+    thread = await get_or_create_conversation(tenant, "buyer")
+    client_filter = {"_id": ObjectId(tenant)}
+    await database.clients.update_one(client_filter, {"$set": {"automation_enabled": False}})
+    paused = await process_inbound(client_id=tenant, sender_id="buyer", text="Hello", external_message_id="paused")
+    assert paused["reply"] is None
+    saved = await database.conversations.find_one({"_id": thread["_id"]})
+    assert saved["automation_enabled"] is True
+    assert saved["status"] == "active"
+
+    await database.clients.update_one(client_filter, {"$set": {"automation_enabled": True}})
+    resumed = await process_inbound(client_id=tenant, sender_id="buyer", text="Hello", external_message_id="resumed")
+    assert resumed["status"] == "automated"
+    assert resumed["reply"]
+
+
+@pytest.mark.asyncio
+async def test_disabled_current_account_flag_overrides_legacy_enabled_flag(mongo_app):
+    database, api = mongo_app
+    tenant, headers = await _tenant(database, "disabled-account")
+    await database.users.update_one({"client_id": tenant}, {"$set": {"active": False, "is_active": True}})
+    assert (await api.get("/api/clients/me", headers=headers)).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_login_throttle_is_shared_and_has_an_expiry(mongo_app, monkeypatch):
+    from datetime import datetime, timezone
+    from app.core import security
+
+    class FixedClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return stamp
+
+    stamp = datetime.now(timezone.utc).replace(second=0, microsecond=0)
+    monkeypatch.setattr(security, "datetime", FixedClock)
+    database, api = mongo_app
+    for _ in range(10):
+        response = await api.post("/api/auth/login", data={"username": "Test@Example.test", "password": "invalid"})
+        assert response.status_code == 401
+    limited = await api.post("/api/auth/login", data={"username": "test@example.test", "password": "invalid"})
+    assert limited.status_code == 429
+    assert int(limited.headers["Retry-After"]) == 60
+    assert await database.auth_rate_windows.count_documents({"expires_at": {"$type": "date"}}) >= 1
+
+
+@pytest.mark.asyncio
+async def test_untrusted_graph_url_rejected_and_auth_response_is_not_cached(mongo_app):
+    database, api = mongo_app
+    tenant, headers = await _tenant(database, "meta-allowlist")
+    response = await api.put("/api/clients/meta-config", headers=headers, json={
+        "app_id": "123", "graph_base_url": "https://example.com", "graph_version": "v24.0",
+    })
+    assert response.status_code == 422
+    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert await database.client_meta_configs.find_one({"_id": tenant}) is None
+
+
+@pytest.mark.asyncio
+async def test_workspace_and_validation_responses_do_not_echo_secrets(mongo_app):
+    database, api = mongo_app
+    tenant, headers = await _tenant(database, "redacted")
+    sentinel = "credential-must-never-be-echoed"
+    await database.clients.update_one({"_id": ObjectId(tenant)}, {"$set": {
+        "llm_api_key": sentinel, "access_token_encrypted": sentinel,
+    }})
+    await database.users.update_one({"client_id": tenant}, {"$set": {"temporary_token": sentinel}})
+    for path in ("/api/clients/me", "/api/auth/me"):
+        response = await api.get(path, headers=headers)
+        assert response.status_code == 200
+        assert sentinel not in response.text
+
+    response = await api.post("/api/auth/register", json={
+        "brand_name": "test", "email": "invalid-input", "password": sentinel * 8,
+    })
+    assert response.status_code == 422
+    assert sentinel not in response.text
+    assert all("input" not in issue for issue in response.json()["detail"])

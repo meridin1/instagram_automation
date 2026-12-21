@@ -10,6 +10,13 @@ from fastapi import HTTPException
 
 logger = logging.getLogger(__name__)
 
+GRAPH_ORIGINS = frozenset({"https://graph.instagram.com", "https://graph.facebook.com"})
+GRAPH_VERSION = re.compile(r"v[0-9]{1,3}\.[0-9]{1,3}")
+
+
+def valid_graph_endpoint(base: str, version: str) -> bool:
+    return base in GRAPH_ORIGINS and GRAPH_VERSION.fullmatch(version) is not None
+
 
 class InstagramService:
     """Instagram Graph API operations for Meridin."""
@@ -20,9 +27,7 @@ class InstagramService:
         """Read the username for an Instagram-scoped messaging sender."""
         base = str(config.get("graph_base_url") or "").rstrip("/")
         version = str(config.get("graph_version") or "")
-        if base not in {"https://graph.instagram.com", "https://graph.facebook.com"}:
-            return None
-        if not re.fullmatch(r"v[0-9]+\.[0-9]+", version) or not re.fullmatch(r"[0-9]+", sender_id):
+        if not valid_graph_endpoint(base, version) or not re.fullmatch(r"[0-9]+", sender_id):
             return None
 
         try:
@@ -43,12 +48,12 @@ class InstagramService:
     def _url(self, path: str, config: dict) -> str:
         """Build a URL using the configured Graph API base and version."""
         base = str(config.get("graph_base_url") or "").rstrip("/")
-        version = str(config.get("graph_version") or "").strip("/")
+        version = str(config.get("graph_version") or "")
 
-        if not base or not version:
+        if not valid_graph_endpoint(base, version):
             raise HTTPException(
                 status_code=503,
-                detail="Instagram Graph API configuration is missing.",
+                detail="Instagram Graph API configuration is invalid.",
             )
 
         return f"{base}/{version}/{path.lstrip('/')}"
@@ -69,25 +74,14 @@ class InstagramService:
     def _read_json(response: httpx.Response, operation: str) -> dict[str, Any]:
         """Validate an API response and return its JSON object."""
         if response.is_error:
-            # Graph API errors are useful for debugging. Do not include
-            # request headers or access tokens in logs or error messages.
-            error_body = response.text[:1000]
-
-            logger.error(
-                "Instagram API request failed: operation=%s status=%s "
-                "response=%s",
-                operation,
-                response.status_code,
-                error_body,
+            logger.warning(
+                "Instagram API request failed: operation=%s status=%s",
+                operation, response.status_code,
             )
-
             raise HTTPException(
                 status_code=502,
-                detail={
-                    "message": f"Instagram {operation} failed.",
-                    "instagram_status": response.status_code,
-                    "instagram_error": error_body,
-                },
+                detail={"message": f"Instagram {operation} failed.",
+                        "instagram_status": response.status_code},
             )
 
         try:
@@ -110,6 +104,31 @@ class InstagramService:
             )
 
         return result
+
+    async def verify_manual_account(self, expected_id: str, token: str, config: dict) -> str:
+        """Return the verified username only when the token belongs to the supplied account."""
+        facebook = str(config.get("graph_base_url", "")).rstrip("/") == "https://graph.facebook.com"
+        fields = "instagram_business_account{id,username}" if facebook else "user_id,username,account_type"
+        try:
+            async with httpx.AsyncClient(timeout=8.0, follow_redirects=False) as client:
+                response = await client.get(self._url("me", config), params={"fields": fields},
+                                            headers={"Authorization": f"Bearer {token}"})
+        except httpx.HTTPError:
+            raise HTTPException(502, "Could not verify the Instagram account with Meta.") from None
+        if response.status_code in {400, 401, 403}:
+            raise HTTPException(422, "Meta could not verify the supplied Instagram token.")
+        profile = self._read_json(response, "account verification")
+        if facebook:
+            profile = profile.get("instagram_business_account")
+        if not isinstance(profile, dict):
+            raise HTTPException(422, "The token must belong to an Instagram professional account.")
+        account_id = str(profile.get("user_id") or profile.get("id") or "")
+        username = str(profile.get("username") or "")
+        kind = str(profile.get("account_type") or "").casefold()
+        if (account_id != expected_id or not re.fullmatch(r"[A-Za-z0-9._]{1,30}", username)
+                or (kind and kind not in {"business", "media_creator", "creator"})):
+            raise HTTPException(422, "The token does not match the supplied Instagram professional account.")
+        return username
 
     async def subscribe_messages(
         self,
@@ -165,7 +184,7 @@ class InstagramService:
             return result
 
         except httpx.TimeoutException as exc:
-            logger.exception(
+            logger.warning(
                 "Instagram subscription request timed out: account_id=%s",
                 ig_user_id,
             )
@@ -175,7 +194,7 @@ class InstagramService:
             ) from exc
 
         except httpx.RequestError as exc:
-            logger.exception(
+            logger.warning(
                 "Instagram subscription network error: account_id=%s",
                 ig_user_id,
             )
@@ -211,7 +230,7 @@ class InstagramService:
             ) as client:
                 response = await client.get(
                     url,
-                    params={"access_token": access_token},
+                    headers={"Authorization": f"Bearer {access_token}"},
                 )
 
             result = self._read_json(response, "subscription inspection")
@@ -224,14 +243,14 @@ class InstagramService:
             return result
 
         except httpx.TimeoutException as exc:
-            logger.exception("Instagram subscription inspection timed out")
+            logger.warning("Instagram subscription inspection timed out")
             raise HTTPException(
                 status_code=504,
                 detail="Instagram subscription inspection timed out.",
             ) from exc
 
         except httpx.RequestError as exc:
-            logger.exception(
+            logger.warning(
                 "Instagram subscription inspection network error"
             )
             raise HTTPException(
@@ -299,7 +318,7 @@ class InstagramService:
             return result
 
         except httpx.TimeoutException as exc:
-            logger.exception(
+            logger.warning(
                 "Instagram message request timed out: account_id=%s",
                 ig_user_id,
             )
@@ -309,7 +328,7 @@ class InstagramService:
             ) from exc
 
         except httpx.RequestError as exc:
-            logger.exception(
+            logger.warning(
                 "Instagram message network error: account_id=%s",
                 ig_user_id,
             )
@@ -355,10 +374,10 @@ class InstagramService:
             logger.info("Instagram image send succeeded: account_id=%s http_status=%s", ig_user_id, response.status_code)
             return result
         except httpx.TimeoutException as exc:
-            logger.exception("Instagram image request timed out: account_id=%s", ig_user_id)
+            logger.warning("Instagram image request timed out: account_id=%s", ig_user_id)
             raise HTTPException(status_code=504, detail="Instagram image request timed out.") from exc
         except httpx.RequestError as exc:
-            logger.exception("Instagram image network error: account_id=%s", ig_user_id)
+            logger.warning("Instagram image network error: account_id=%s", ig_user_id)
             raise HTTPException(status_code=502, detail="Could not connect to the Instagram API.") from exc
 
     @staticmethod

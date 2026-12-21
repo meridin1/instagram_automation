@@ -4,6 +4,16 @@
 _LANGUAGE_INDEX = {"English": 0, "Malayalam": 1, "Manglish": 2}
 
 _TEXT = {
+    "purchase_interest": (
+        "I can check the price, sizes or availability. If you’re ready to order, tell me which item you’d like.",
+        "വിലയും സൈസും സ്റ്റോക്കും നോക്കിത്തരാം. ഓർഡർ ചെയ്യാൻ തയ്യാറാണെങ്കിൽ ഏത് ഉൽപ്പന്നമാണ് വേണ്ടതെന്ന് പറയൂ.",
+        "Vila, size, stock ellam nokki tharaam. Order cheyyan ready aanengil eth item aanu vendathennu parayoo.",
+    ),
+    "order_sent_for_review": (
+        "I’ve sent your request to our shop team so they can help you complete the purchase. They’ll confirm the order here. You can keep asking me about other products.",
+        "ഓർഡർ അഭ്യർത്ഥന കടയിലെ ടീമിന് കൈമാറി. അവർ ഈ ചാറ്റിൽ ഓർഡർ സ്ഥിരീകരിക്കും. വേറെ ഉൽപ്പന്നങ്ങളെക്കുറിച്ചും ഇവിടെ ചോദിക്കാം.",
+        "Order request shop teaminu kaimari. Avar ee chatil order confirm cheyyum. Vere productsine kurichum ivide chodikkaam.",
+    ),
     "sale_price": (
         '{sale} (was {price})',
         '{sale} (മുമ്പ് {price})',

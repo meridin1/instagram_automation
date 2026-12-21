@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
 from bson import ObjectId
+import re
+
 from fastapi import APIRouter, Depends, HTTPException, Query, File, UploadFile
 from app.database.mongo import db
 from app.models.schemas import ProductCreate, ProductUpdate
@@ -33,7 +35,7 @@ async def create(payload: ProductCreate, client_id: str = Depends(get_client_id)
 
 @router.get("")
 async def list_products(
-    q: str = "",
+    q: str = Query(default="", max_length=120),
     category: str = "",
     active: bool | None = None,
     in_stock: bool | None = None,
@@ -42,15 +44,16 @@ async def list_products(
 ):
     query = {"client_id": client_id}
     if q:
+        search_term = re.escape(q)
         query["$or"] = [
-            {"name": {"$regex": q, "$options": "i"}},
-            {"sku": {"$regex": q, "$options": "i"}},
-            {"category": {"$regex": q, "$options": "i"}},
-            {"department": {"$regex": q, "$options": "i"}},
-            {"subcategory": {"$regex": q, "$options": "i"}},
-            {"product_type": {"$regex": q, "$options": "i"}},
-            {"target_gender": {"$regex": q, "$options": "i"}},
-            {"brand": {"$regex": q, "$options": "i"}},
+            {"name": {"$regex": search_term, "$options": "i"}},
+            {"sku": {"$regex": search_term, "$options": "i"}},
+            {"category": {"$regex": search_term, "$options": "i"}},
+            {"department": {"$regex": search_term, "$options": "i"}},
+            {"subcategory": {"$regex": search_term, "$options": "i"}},
+            {"product_type": {"$regex": search_term, "$options": "i"}},
+            {"target_gender": {"$regex": search_term, "$options": "i"}},
+            {"brand": {"$regex": search_term, "$options": "i"}},
         ]
     if category:
         query["category"] = category

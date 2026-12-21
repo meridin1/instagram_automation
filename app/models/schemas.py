@@ -188,3 +188,4 @@ class ProductReindexRequest(BaseModel):
 
 class HumanMessage(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
+    keep_automation: bool = False

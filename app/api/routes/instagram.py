@@ -1,6 +1,7 @@
 import hashlib
 import json
 import logging
+import re
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -30,6 +31,24 @@ from app.services.instagram_text_batch import eligible, ordered_items, queue_tex
 
 router = APIRouter(tags=["instagram"])
 logger = logging.getLogger(__name__)
+MAX_WEBHOOK_BYTES = 1024 * 1024
+
+
+async def _read_webhook_body(request: Request) -> bytes:
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > MAX_WEBHOOK_BYTES:
+            raise HTTPException(413, "Instagram webhook payload is too large.")
+        body.extend(chunk)
+    return bytes(body)
+
+
+def _object(value: Any) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
+def _items(value: Any) -> list:
+    return value if isinstance(value, list) else []
 
 
 def _utc_now() -> datetime:
@@ -91,20 +110,20 @@ def _extract_message_events(payload: dict[str, Any]) -> list[dict[str, Any]]:
     """
     events: list[dict[str, Any]] = []
 
-    for entry in payload.get("entry", []) or []:
+    for entry in _items(payload.get("entry")):
         if not isinstance(entry, dict):
             continue
 
-        for messaging in entry.get("messaging", []) or []:
+        for messaging in _items(entry.get("messaging")):
             if not isinstance(messaging, dict):
                 continue
 
-            message = messaging.get("message") or {}
+            message = _object(messaging.get("message"))
             # Meta's webhook payloads may identify business-authored messages
             # using is_echo or is_self depending on the integration surface.
             is_echo = bool(message.get("is_echo") or message.get("is_self"))
-            sender_id = (messaging.get("sender") or {}).get("id")
-            recipient_id = (messaging.get("recipient") or {}).get("id")
+            sender_id = _object(messaging.get("sender")).get("id")
+            recipient_id = _object(messaging.get("recipient")).get("id")
 
             if not sender_id or not recipient_id:
                 logger.warning(
@@ -113,11 +132,12 @@ def _extract_message_events(payload: dict[str, Any]) -> list[dict[str, Any]]:
                 continue
 
             text = message.get("text")
-            attachments = message.get("attachments") or []
+            text = text if isinstance(text, str) else None
+            attachments = _items(message.get("attachments"))
             image_url = None
             source_ids = set()
-            reply_to = message.get("reply_to") or {}
-            story_id = (reply_to.get("story") or {}).get("id")
+            reply_to = _object(message.get("reply_to"))
+            story_id = _object(reply_to.get("story")).get("id")
             if story_id:
                 source_ids.add(str(story_id))
             attachment_type = None
@@ -125,7 +145,7 @@ def _extract_message_events(payload: dict[str, Any]) -> list[dict[str, Any]]:
                 if not isinstance(attachment, dict):
                     continue
                 kind = str(attachment.get("type", "attachment")).lower()
-                attachment_payload = attachment.get("payload") or {}
+                attachment_payload = _object(attachment.get("payload"))
                 media_id = attachment_payload.get("ig_post_media_id")
                 if kind == "ig_reel":
                     media_id = media_id or attachment_payload.get("video_id")
@@ -133,7 +153,8 @@ def _extract_message_events(payload: dict[str, Any]) -> list[dict[str, Any]]:
                     source_ids.add(str(media_id))
                 if kind == "image" and not image_url:
                     attachment_type = "image"
-                    image_url = (attachment.get("payload") or {}).get("url")
+                    url = attachment_payload.get("url")
+                    image_url = url if isinstance(url, str) else None
                 elif attachment_type is None:
                     attachment_type = kind
 
@@ -170,7 +191,7 @@ def _extract_message_events(payload: dict[str, Any]) -> list[dict[str, Any]]:
                     "recipient_id": str(recipient_id),
                     "is_echo": is_echo,
                     "text": text,
-                    "message_id": message.get("mid"),
+                    "message_id": message.get("mid") if isinstance(message.get("mid"), str) else None,
                     "timestamp": messaging.get("timestamp"),
                     "image_url": image_url,
                     "attachment_type": attachment_type,
@@ -192,6 +213,8 @@ async def create_account(
     instagram_user_id = payload.instagram_user_id.strip()
     username = payload.username.strip().lstrip("@")
     token = (payload.access_token or "").strip()
+    if not re.fullmatch(r"[0-9]{1,32}", instagram_user_id):
+        raise HTTPException(422, "Instagram account ID must be numeric.")
 
     existing = await db().instagram_accounts.find_one(
         {
@@ -219,6 +242,10 @@ async def create_account(
             detail="Instagram access token is required for the first connection.",
         )
 
+    if token:
+        config = await get_client_meta_config(client_id)
+        username = await InstagramService().verify_manual_account(instagram_user_id, token, config)
+
     values: dict[str, Any] = {
         "client_id": client_id,
         "instagram_user_id": instagram_user_id,
@@ -229,21 +256,19 @@ async def create_account(
 
     if token:
         values["access_token_encrypted"] = encrypt_secret(token)
+        values["identity_verified"] = True
 
     if payload.token_expires_at:
         values["token_expires_at"] = payload.token_expires_at
 
-    await db().instagram_accounts.update_one(
-        {
-            "client_id": client_id,
-            "instagram_user_id": instagram_user_id,
-        },
-        {
-            "$set": values,
-            "$setOnInsert": {"created_at": _utc_now()},
-        },
-        upsert=True,
-    )
+    try:
+        await db().instagram_accounts.update_one(
+            {"client_id": client_id, "instagram_user_id": instagram_user_id},
+            {"$set": values, "$setOnInsert": {"created_at": _utc_now()}},
+            upsert=True,
+        )
+    except DuplicateKeyError as exc:
+        raise HTTPException(409, "This Instagram account is already connected.") from exc
 
     logger.info(
         "Instagram account saved: client_id=%s account_id=%s",
@@ -434,7 +459,7 @@ async def verify_webhook(client_id: str, request: Request):
     verify_token = request.query_params.get("hub.verify_token")
     challenge = request.query_params.get("hub.challenge")
 
-    if mode != "subscribe" or challenge is None:
+    if mode != "subscribe" or not re.fullmatch(r"[0-9]{1,32}", challenge or ""):
         logger.warning(
             "Instagram webhook verification rejected: invalid mode/challenge"
         )
@@ -484,7 +509,7 @@ async def receive_webhook(client_id: str, request: Request, background_tasks: Ba
         client_id,
     )
 
-    raw_body = await request.body()
+    raw_body = await _read_webhook_body(request)
     signature = request.headers.get("X-Hub-Signature-256")
 
     logger.info(
@@ -550,7 +575,7 @@ async def receive_webhook(client_id: str, request: Request, background_tasks: Ba
         "entry_count=%s",
         client_id,
         payload.get("object"),
-        len(payload.get("entry", []) or []),
+        len(_items(payload.get("entry"))),
     )
 
     events = _extract_message_events(payload)
@@ -886,6 +911,7 @@ async def instagram_oauth_callback(request: Request):
                     "username": username,
                     "account_type": connected.get("account_type"),
                     "connection_method": "instagram_business_login",
+                    "identity_verified": True,
                     "access_token_encrypted": encrypt_secret(connected["access_token"]),
                     "token_expires_at": connected["token_expires_at"],
                     "active": True,
@@ -947,7 +973,7 @@ async def verify_shared_instagram_webhook(request: Request):
     expected = settings.instagram_webhook_verify_token.strip()
     if not expected:
         raise HTTPException(503, "Instagram webhook verification is not configured.")
-    if mode != "subscribe" or challenge is None or not hmac_compare_tokens(token, expected):
+    if mode != "subscribe" or not re.fullmatch(r"[0-9]{1,32}", challenge or "") or not hmac_compare_tokens(token, expected):
         raise HTTPException(403, "Instagram webhook verification failed.")
     return int(challenge)
 
@@ -956,7 +982,7 @@ async def verify_shared_instagram_webhook(request: Request):
 async def receive_shared_instagram_webhook(request: Request, background_tasks: BackgroundTasks = None):
     """Verify the platform app signature and route events to the owning workspace."""
     logger.info("INSTAGRAM SHARED WEBHOOK RECEIVED")
-    raw_body = await request.body()
+    raw_body = await _read_webhook_body(request)
     signature = request.headers.get("X-Hub-Signature-256")
     if not settings.instagram_app_secret.strip():
         raise HTTPException(503, "Instagram webhook app secret is not configured.")
@@ -977,7 +1003,7 @@ async def receive_shared_instagram_webhook(request: Request, background_tasks: B
 
     groups: dict[str, list[dict]] = {}
     unmapped = 0
-    for entry in payload.get("entry", []) or []:
+    for entry in _items(payload.get("entry")):
         if not isinstance(entry, dict):
             unmapped += 1
             continue
@@ -988,6 +1014,7 @@ async def receive_shared_instagram_webhook(request: Request, background_tasks: B
         account = await db().instagram_accounts.find_one({
             "instagram_user_id": instagram_user_id,
             "active": True,
+            "$or": [{"identity_verified": True}, {"connection_method": "instagram_business_login"}],
         })
         if not account:
             unmapped += 1

@@ -1,3 +1,4 @@
+from base64 import urlsafe_b64encode
 from functools import lru_cache
 from cryptography.fernet import Fernet
 from pydantic import model_validator
@@ -6,6 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     app_env: str = "development"
+    vercel_env: str = ""
     app_name: str = "Meridin Instagram Automation"
     mongodb_uri: str = "mongodb://localhost:27017"
     mongodb_db: str = "meridin_instagram"
@@ -70,13 +72,18 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production_secrets(self):
-        if self.app_env.strip().casefold() != "production":
+        if "production" not in {self.app_env.strip().casefold(), self.vercel_env.strip().casefold()}:
             return self
+        if "*" in self.cors_list:
+            raise RuntimeError("Production CORS_ORIGINS must contain explicit origins.")
         # Do not include a configured secret in startup error messages.
         if len(self.jwt_secret.strip().encode()) < 32 or self.jwt_secret == "test-only-jwt-secret-not-for-production":
             raise RuntimeError("Production JWT_SECRET must be a unique secret of at least 32 bytes.")
+        configured_key = self.token_encryption_key.strip().encode()
+        if configured_key == urlsafe_b64encode(b"0123456789abcdef" * 2):
+            raise RuntimeError("Production TOKEN_ENCRYPTION_KEY cannot use the historical CI fixture.")
         try:
-            Fernet(self.token_encryption_key.strip().encode())
+            Fernet(configured_key)
         except ValueError:
             raise RuntimeError("Production TOKEN_ENCRYPTION_KEY must be a valid Fernet key.") from None
         return self
