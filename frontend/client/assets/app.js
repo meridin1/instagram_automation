@@ -346,7 +346,7 @@
     const shown = audit.reduce((sum, value) => sum + value.count, 0);
     const account = state.accounts[0];
     const handle = account?.username ? '@' + account.username.replace(/^@/, '') : '';
-    const spotlight = active.find(product => product.image_url) || active[0];
+    const spotlight = active[0];
     const fallback = state.automation?.llm_available === false ? 'Unavailable' : state.automation?.llm_enabled ? 'On' : 'Off';
     const metric = (tone, label, value, note, tab, filter = '') => `<button type="button" class="pulse-metric ${tone}" data-go="${tab}" data-view-filter="${filter}"><span>${label} <span aria-hidden="true">→</span></span><strong>${value}</strong><small>${note}</small></button>`;
 
@@ -385,8 +385,8 @@
         </div>
         <aside class="pulse-aside" aria-label="Catalogue and channels">
           ${spotlight ? `<button type="button" class="pulse-feature" data-overview-product="${esc(spotlight.id)}" aria-label="Edit ${esc(spotlight.name)}">
-            <span class="pulse-feature-picture">${spotlight.image_url ? `<img src="${esc(spotlight.image_url)}" alt="" decoding="async">` : '<span aria-hidden="true">Open catalogue</span>'}</span>
-            <span class="pulse-feature-detail"><span><small>From your catalogue</small><strong>${esc(spotlight.name)}</strong></span><span aria-hidden="true">→</span></span>
+            <span class="pulse-feature-picture">${spotlight.image_url ? `<img src="${esc(spotlight.image_url)}" alt="" decoding="async">` : `<span aria-hidden="true">${esc(spotlight.name?.charAt(0) || 'P')}</span>`}</span>
+            <span class="pulse-feature-detail"><span><small>Latest active product</small><strong>${esc(spotlight.name)}</strong></span><span aria-hidden="true">→</span></span>
           </button>` : '<section class="pulse-card"><header class="pulse-panel-head"><h2>Catalogue</h2></header><p class="pulse-empty">Add your first product to the catalogue.</p><button type="button" class="pulse-link" data-add-product>Add product →</button></section>'}
           <section class="pulse-card" aria-labelledby="pulse-stock-title">
             <header class="pulse-panel-head"><h2 id="pulse-stock-title">Stock watch</h2><button type="button" class="pulse-link" data-go="catalogue" data-view-filter="low">View low stock</button></header>
