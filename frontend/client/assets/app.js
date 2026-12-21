@@ -32,12 +32,8 @@
   function initials(name){ return (name||'M').split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase(); }
   function logout(){localStorage.removeItem('meridin_token'); location.reload();}
 
-  function renderAuth({ heading, description, content, illustration = true }) {
-    $('#app').innerHTML = `<main class="workspace-auth"><div class="workspace-auth-card${illustration ? '' : ' workspace-auth-compact'}">
-      ${illustration ? `<div class="workspace-auth-cover">
-        <img src="/dashboard/assets/instagram-auth-cover.webp" alt="" fetchpriority="high" width="960" height="1200">
-        <div class="workspace-auth-caption">Turn DMs<br>into orders.</div>
-      </div>` : ''}
+  function renderAuth({heading, description, content}) {
+    $('#app').innerHTML = `<main class="workspace-auth"><div class="workspace-auth-card workspace-auth-compact">
       <section class="workspace-auth-panel" aria-labelledby="workspace-auth-heading">
         <header class="workspace-auth-header">
           <div class="workspace-auth-brand"><img src="/dashboard/assets/meridin-logo.png" alt="" width="32" height="32"><span>Meridin</span></div>
@@ -135,7 +131,6 @@
     renderAuth({
       heading: 'Application pending',
       description: message || 'Your application is waiting for Meridin approval.',
-      illustration: false,
       content: `<div class="workspace-auth-status"><span>Application email</span><strong>${esc(email)}</strong><p>You can sign in after your workspace is approved.</p></div>
       <button class="workspace-auth-submit" id="pendingSignIn" type="button">Back to sign in</button>`,
     });
@@ -179,9 +174,20 @@
     if (event.key === 'Escape' && $('#workspace-menu')?.getAttribute('aria-expanded') === 'true') setNavigationOpen(false);
   });
 
+  const workspaceNavigation = [['dashboard','<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>','Overview'],['catalogue','<svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.5 7.5 7.5 4.3 7.5-4.3M12 12v9"/></svg>','Products'],['conversations','<svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.2A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13.5h5"/></svg>','Inbox'],['instagram','<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.8" r=".8" fill="currentColor" stroke="none"/></svg>','Instagram'],['knowledge','<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h8"/></svg>','Reply knowledge'],['ai','<svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="5"/></svg>','AI performance'],['settings','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1 1.8-2 3.4-2.1-.6a8 8 0 0 1-2 .9L14 22h-4l-.5-1.4a8 8 0 0 1-2-.9l-2.1.6-2-3.4L4.5 15a8 8 0 0 1 0-2l-1.1-1.8 2-3.4 2.1.6a8 8 0 0 1 2-.9L10 6h4l.5 1.5a8 8 0 0 1 2 .9l2.1-.6 2 3.4-1.1 1.8a8 8 0 0 1-.1 2Z" transform="translate(0 -2)"/></svg>','Store settings']];
+
+  function workspaceNav() {
+    const ordered = [0, 2, 1, 3, 4, 5, 6].map(index => workspaceNavigation[index]);
+    return ordered.map(([tab, icon, label], index) => `
+      ${index === 0 ? '<div class="client-nav-group">Workspace</div>' : index === 3 ? '<div class="client-nav-group">Manage</div>' : ''}
+      <button type="button" data-tab="${tab}" aria-label="${label}">
+        <span class="nav-icon" aria-hidden="true">${icon}</span><span class="nav-label">${label}</span>
+      </button>`).join('');
+  }
+
   function renderShell(){
     const c=state.client||{};
-    $('#app').innerHTML=`<div class="shell app-shell"><div id="workspace-scrim" class="workspace-scrim" hidden></div><aside class="app-sidebar" id="workspace-navigation"><div class="sidebar-head"><div class="sidebar-logo"><img src="/dashboard/assets/meridin-logo.png" alt="Meridin"></div><span class="workspace-name" aria-hidden="true">Meridin</span><button type="button" class="btn workspace-close" id="workspace-close" aria-label="Close navigation"><span class="navigation-glyph navigation-glyph-close" aria-hidden="true"><i></i><i></i></span></button></div><nav class="nav" aria-label="Workspace">${[['dashboard','<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>','Overview'],['catalogue','<svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.5 7.5 7.5 4.3 7.5-4.3M12 12v9"/></svg>','Catalogue'],['conversations','<svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.2A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13.5h5"/></svg>','Inbox'],['instagram','<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.8" r=".8" fill="currentColor" stroke="none"/></svg>','Instagram'],['knowledge','<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h8"/></svg>','Knowledge'],['ai','<svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="5"/></svg>','AI quality'],['settings','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1 1.8-2 3.4-2.1-.6a8 8 0 0 1-2 .9L14 22h-4l-.5-1.4a8 8 0 0 1-2-.9l-2.1.6-2-3.4L4.5 15a8 8 0 0 1 0-2l-1.1-1.8 2-3.4 2.1.6a8 8 0 0 1 2-.9L10 6h4l.5 1.5a8 8 0 0 1 2 .9l2.1-.6 2 3.4-1.1 1.8a8 8 0 0 1-.1 2Z" transform="translate(0 -2)"/></svg>','Settings']].map(x=>`<button data-tab="${x[0]}" title="${x[2]}" aria-label="${x[2]}"><span class="nav-icon">${x[1]}</span><span class="nav-label">${x[2]}</span></button>`).join('')}</nav><div class="sidebar-bottom"><button class="sidebar-logout" id="logout" title="Sign out" aria-label="Sign out"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></span><span class="nav-label">Sign out</span></button></div></aside><section class="app-main"><header class="topbar"><button type="button" class="btn workspace-menu" id="workspace-menu" aria-label="Open navigation" aria-expanded="false" aria-controls="workspace-navigation"><span class="navigation-glyph" aria-hidden="true"><i></i><i></i><i></i></span></button><div class="topbar-context"><span class="brand-context">${esc(c.name||c.brand_name||'Workspace')}</span><span class="topbar-caption">Instagram</span></div><span class="channel-status ${!state.accounts.length?'pending':''}"><i class="dot" aria-hidden="true"></i>${state.accounts[0]?'@'+esc(state.accounts[0].username):'Instagram not connected'}</span></header><main class="container" id="content"></main></section></div>`;
+    $('#app').innerHTML=`<div class="shell app-shell"><div id="workspace-scrim" class="workspace-scrim" hidden></div><aside class="app-sidebar" id="workspace-navigation"><div class="sidebar-head"><div class="sidebar-logo"><img src="/dashboard/assets/meridin-logo.png" alt="Meridin"></div><span class="workspace-name">Meridin</span><button type="button" class="btn workspace-close" id="workspace-close" aria-label="Close navigation"><span class="navigation-glyph navigation-glyph-close" aria-hidden="true"><i></i><i></i></span></button></div><nav class="nav" aria-label="Workspace">${workspaceNav()}</nav><div class="sidebar-bottom"><button class="sidebar-logout" id="logout" title="Sign out" aria-label="Sign out"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></span><span class="nav-label">Sign out</span></button></div></aside><section class="app-main"><header class="topbar"><button type="button" class="btn workspace-menu" id="workspace-menu" aria-label="Open navigation" aria-expanded="false" aria-controls="workspace-navigation"><span class="navigation-glyph" aria-hidden="true"><i></i><i></i><i></i></span></button><div class="topbar-context"><span class="brand-context">${esc(c.name||c.brand_name||'Workspace')}</span></div><span class="channel-status ${!state.accounts[0]?.webhook_subscribed?'pending':''}"><i class="dot" aria-hidden="true"></i>${state.accounts[0] ? '@' + esc(state.accounts[0].username) : 'Instagram not connected'}</span></header><main class="container" id="content"></main></section></div>`;
     $('#workspace-menu').onclick = () => setNavigationOpen(true);
     $('#workspace-close').onclick = $('#workspace-scrim').onclick = () => setNavigationOpen(false);
     document.querySelectorAll('[data-tab]').forEach(button => {
@@ -196,8 +202,8 @@
     $('#logout').onclick=logout;
   }
   const dataPages = {
-    ai: { title: 'AI quality & usage', load: loadAiAnalytics },
-    knowledge: { title: 'Knowledge base', load: loadKnowledge },
+    ai: { title: 'AI performance', load: loadAiAnalytics },
+    knowledge: { title: 'Reply knowledge', load: loadKnowledge },
     instagram: { title: 'Instagram connection', load: async () => { state.metaConfig = await api('/api/clients/meta-config'); } }
   };
   async function openDataPage(tab, force = false) {
@@ -231,79 +237,102 @@
   }
 
   function dashboard() {
-    const active = state.products.filter(product => product.active).length;
-    const low = state.products.filter(product => product.active && product.quantity > 0 && product.quantity <= 5).length;
+    const activeProducts = state.products.filter(product => product.active);
+    const lowStock = activeProducts.filter(product => product.quantity > 0 && product.quantity <= 5);
     const total = state.conversations.length;
-    const human = state.conversations.filter(conversation => !conversation.automation_enabled).length;
-    const automationShare = total ? ((total - human) / total) * 100 : 0;
+    const manual = state.conversations.filter(conversation => !conversation.automation_enabled).length;
+    const account = state.accounts[0];
+    const connection = account?.webhook_subscribed ? 'Messaging connected' : account ? 'Messaging setup needed' : 'Instagram not connected';
     const fallback = state.automation?.llm_available === false ? 'Unavailable' : state.automation?.llm_enabled ? 'On' : 'Off';
+    const metrics = [
+      { label: 'Inbox conversations', value: total, note: 'In your workspace', tab: 'conversations' },
+      { label: 'Human takeover', value: manual, note: 'Assigned to your team', tab: 'conversations', filter: 'manual' },
+      { label: 'Active products', value: activeProducts.length, note: `of ${state.products.length} products`, tab: 'catalogue', filter: 'active' },
+      { label: 'Low stock', value: lowStock.length, note: '1–5 available units', tab: 'catalogue', filter: 'low' },
+    ];
 
-    return `<header class="studio-hero">
-      <div>
-        <p class="studio-eyebrow">Instagram workspace</p>
-        <h1>Overview</h1>
-        <p class="studio-hero-meta">${state.accounts[0] ? '@' + esc(state.accounts[0].username) : 'Instagram account setup'}</p>
-      </div>
-      <div class="studio-hero-actions">
-        <button class="btn primary" data-go="conversations">Open inbox <span aria-hidden="true">→</span></button>
-        <button class="btn studio-secondary" data-go="instagram">${state.accounts.length ? 'Manage Instagram' : 'Connect Instagram'}</button>
+    return `<header class="client-page-heading">
+      <div><h1>Overview</h1><p>Keep track of your inbox, catalogue, and Instagram setup.</p></div>
+      <div class="workspace-actions">
+        <button class="btn" data-go="catalogue" data-product-create>Add product</button>
+        <button class="btn primary" data-go="conversations">Go to inbox <span aria-hidden="true">→</span></button>
       </div>
     </header>
-      <div class="grid kpis overview-metrics">
-        <button type="button" class="card metric-primary metric-link" data-go="conversations"><span class="metric-arrow" aria-hidden="true"></span>
-          <span class="kpi-label">Open conversations</span><strong class="kpi-value">${total}</strong><span class="kpi-note">${human} with human takeover</span>
-          <span class="metric-progress" aria-hidden="true"><span style="inline-size:${automationShare}%"></span></span>
-        </button>
-        <button type="button" class="card metric-link" data-go="catalogue"><span class="metric-arrow" aria-hidden="true"></span><span class="kpi-label">Active products</span><strong class="kpi-value">${active}</strong><span class="kpi-note">of ${state.products.length} catalogue items</span></button>
-        <button type="button" class="card metric-link" data-go="settings"><span class="metric-arrow" aria-hidden="true"></span><span class="kpi-label">Automation enabled</span><strong class="kpi-value">${total - human}</strong><span class="kpi-note">Conversations in the inbox</span></button>
-        <div class="card"><div class="kpi-label">Low stock</div><div class="kpi-value">${low}</div><div class="kpi-note">5 or fewer units</div></div>
-      </div>
-      <div class="overview-panels">
-        <section class="card overview-panel">
-          <header class="overview-panel-head"><h2>Recent conversations</h2><button class="btn" data-go="conversations">Open inbox <span aria-hidden="true">→</span></button></header>
-          ${state.conversations.slice(0,5).map(conversation => `<button class="conversation overview-conversation" type="button" data-open-convo="${esc(conversation.id)}">
-            <span class="overview-avatar" aria-hidden="true">${esc((conversation.sender_username || 'Instagram').charAt(0).toUpperCase())}</span>
-            <span class="overview-row-detail"><strong>${esc(senderLabel(conversation))}</strong><span class="sub">${conversation.context?.product_id ? 'Product enquiry' : 'Instagram DM'}${conversation.updated_at ? ' · ' + esc(date(conversation.updated_at)) : ''}</span></span>
-            <span class="overview-row-status ${conversation.automation_enabled ? 'is-automated' : 'is-manual'}">${conversation.automation_enabled ? 'Automated' : 'Human takeover'}</span>
-          </button>`).join('') || '<div class="empty">No conversations yet.</div>'}
+    <section class="client-metrics" aria-label="Workspace summary">
+      ${metrics.map(({label, value, note, tab, filter}) => `<button type="button" class="client-metric" data-go="${tab}" ${filter ? `data-go-filter="${filter}"` : ''}>
+        <span class="client-metric-label">${label}<span aria-hidden="true">→</span></span>
+        <strong>${value.toLocaleString()}</strong><span class="sub">${esc(note)}</span>
+      </button>`).join('')}
+    </section>
+    <div class="client-overview-grid">
+      <section class="card client-panel" aria-labelledby="recent-inbox-heading">
+        <header class="client-panel-head"><div><h2 id="recent-inbox-heading">Recent messages</h2><p>Latest conversations in your inbox</p></div>
+          <button class="btn" data-go="conversations">View all</button></header>
+        <div class="client-recent">
+        ${state.conversations.slice(0, 5).map(conversation => `<button type="button" class="client-recent-row" data-open-convo="${esc(conversation.id)}">
+          <span class="overview-avatar" aria-hidden="true">${esc(initials(conversation.sender_username || 'Instagram'))}</span>
+          <span class="overview-row-detail"><strong>${esc(senderLabel(conversation))}</strong>
+            <span class="sub">${esc(conversation.updated_at ? date(conversation.updated_at) : 'Instagram DM')}</span></span>
+          <span class="client-pill ${conversation.automation_enabled ? 'client-pill-blue' : 'client-pill-amber'}">${conversation.automation_enabled ? 'Automated' : 'Human takeover'}</span>
+          <span class="client-row-arrow" aria-hidden="true">›</span>
+        </button>`).join('') || '<div class="empty">New Instagram messages will appear here.</div>'}
+        </div>
+      </section>
+      <aside class="client-overview-aside">
+        <section class="card client-panel" aria-labelledby="channel-heading">
+          <header class="client-panel-head"><div><h2 id="channel-heading">Instagram</h2>
+            <p>${account ? '@' + esc(account.username) : 'Connect your professional account'}</p></div>
+            <span class="client-pill ${account?.webhook_subscribed ? 'client-pill-green' : 'client-pill-amber'}">${account?.webhook_subscribed ? 'Connected' : 'Setup'}</span>
+          </header>
+          <div class="client-panel-body">
+            <p class="client-detail-status">${connection}</p>
+            <button class="btn" data-go="instagram">${account ? 'Manage connection' : 'Connect Instagram'}</button>
+          </div>
         </section>
-        <section class="card overview-panel overview-controls studio-control-panel">
-          <header class="overview-panel-head"><h2>Automation</h2></header>
-          <div class="switchline"><strong>DM automation</strong><button class="toggle ${state.automation?.automation_enabled ? 'on' : ''}" data-toggle-auto aria-label="DM automation" role="switch" aria-checked="${Boolean(state.automation?.automation_enabled)}"><span></span></button></div>
-          <div class="switchline"><strong>LLM fallback</strong><span class="sub">${fallback}</span></div>
-          <div class="overview-business"><strong>Business</strong><span>${esc(state.business?.location || 'Location not configured')}</span><span class="sub">${esc(state.business?.business_hours || 'Business hours not configured')}</span></div>
+        <section class="card client-panel" aria-labelledby="automation-heading">
+          <header class="client-panel-head"><div><h2 id="automation-heading">Automation</h2><p>Manage how incoming messages are handled</p></div></header>
+          <div class="client-panel-body client-automation">
+            <div class="switchline"><strong>Automatic DM replies</strong><button class="toggle ${state.automation?.automation_enabled ? 'on' : ''}" data-toggle-auto aria-label="DM automation" role="switch" aria-checked="${Boolean(state.automation?.automation_enabled)}"><span></span></button></div>
+            <div class="switchline"><strong>AI fallback</strong><span class="sub">${fallback}</span></div>
+            <button class="btn" data-go="settings">Manage settings</button>
+          </div>
         </section>
-      </div>`;
+      </aside>
+    </div>`;
   }
 
   const cataloguePageSize = 25;
   let cataloguePage = 1;
   let catalogueEditorRequest;
 
-  function filteredCatalogue(){const q=(window.catalogueQuery||'').toLowerCase();return state.products.filter(p=>(p.name+' '+(p.sku||'')+' '+(p.category||'')+' '+(p.subcategory||'')+' '+(p.product_type||'')+' '+(p.department||'')+' '+(p.target_gender||'')).toLowerCase().includes(q));}
+  let catalogueFilter = 'all';
+
+  function filteredCatalogue() {
+    const query = (window.catalogueQuery || '').trim().toLowerCase();
+    return state.products.filter(product => {
+      if (catalogueFilter === 'active' && !product.active) return false;
+      if (catalogueFilter === 'low' && !(product.active && product.quantity > 0 && product.quantity <= 5)) return false;
+      if (catalogueFilter === 'out' && product.stock && Number(product.quantity) > 0) return false;
+      return [product.name, product.sku, product.category, product.subcategory, product.product_type, product.department]
+        .some(value => String(value || '').toLowerCase().includes(query));
+    });
+  }
+
   function catalogueRows(products) {
-    if (!products.length) return '<div class="empty product-grid-empty">No products found.</div>';
-    return products.map(product => `<article class="studio-product">
-      <div class="studio-product-photo">
-        <span aria-hidden="true">m.</span>
-        ${product.image_url ? `<img src="${esc(product.image_url)}" alt="" width="420" height="320" loading="lazy" decoding="async">` : ''}
-        <span class="badge ${product.active ? 'green' : 'red'}">${product.active ? 'Active' : 'Paused'}</span>
-      </div>
-      <div class="studio-product-info">
-        <div class="studio-product-type">${esc(product.product_type || product.category || product.department || 'Product')}</div>
-        <h2>${esc(product.name)}</h2>
-        ${product.sku ? `<p class="sub">${esc(product.sku)}</p>` : ''}
-        <div class="studio-product-facts">
-          <strong>${money(product.sale_price ?? product.price)}</strong>
-          ${product.sale_price != null ? `<del class="sub">${money(product.price)}</del>` : ''}
-          <span class="sub">${product.stock ? `${esc(product.quantity)} in stock` : 'Out of stock'}</span>
-        </div>
-        <div class="studio-product-footer">
-          <span class="sub">${product.instagram_media_id ? 'Instagram mapped' : 'No Instagram mapping'}</span>
-          <button class="btn" data-edit="${esc(product.id)}" aria-label="Edit ${esc(product.name)}">Edit</button>
-        </div>
-      </div>
-    </article>`).join('');
+    if (!products.length) return '<tr><td colspan="5"><div class="empty">No products match your search.</div></td></tr>';
+    return products.map(product => `<tr>
+      <td class="client-product-cell"><div class="client-product">
+        <span class="client-product-thumb"><span aria-hidden="true">${esc(initials(product.name))}</span>
+          ${product.image_url ? `<img src="${esc(product.image_url)}" alt="" width="48" height="48" loading="lazy" decoding="async">` : ''}</span>
+        <div><strong>${esc(product.name)}</strong><span class="sub">${esc(product.sku || product.product_type || product.category || 'Product')}</span></div>
+      </div></td>
+      <td data-label="Price"><strong>${money(product.sale_price ?? product.price)}</strong>
+        ${product.sale_price != null ? `<del class="sub">${money(product.price)}</del>` : ''}</td>
+      <td data-label="Stock"><span class="client-pill ${Number(product.quantity) > 5 ? 'client-pill-green' : Number(product.quantity) > 0 ? 'client-pill-amber' : ''}">${product.stock && Number(product.quantity) > 0 ? `${esc(product.quantity)} in stock` : 'Out of stock'}</span></td>
+      <td data-label="Status"><span class="client-pill ${product.active ? 'client-pill-blue' : ''}">${product.active ? 'Active' : 'Paused'}</span>
+        ${product.instagram_media_id ? '<span class="sub">Instagram mapped</span>' : ''}</td>
+      <td class="client-product-action"><button class="btn" data-edit="${esc(product.id)}" aria-label="Edit ${esc(product.name)}">Edit</button></td>
+    </tr>`).join('');
   }
 
   function productCountLabel(count) { return count + (count === 1 ? ' product' : ' products'); }
@@ -322,29 +351,44 @@
 
   function catalogue() {
     const products = filteredCatalogue();
-    return `<header class="overview-heading"><h1>Catalogue</h1><button class="btn primary" data-add-product>Add product</button></header>
-      <section class="card workspace-panel catalogue-panel" aria-label="Product catalogue">
-        <div class="catalogue-toolbar">
-          <label class="catalogue-search"><span class="search-glyph" aria-hidden="true"></span><input class="input search" id="productSearch" aria-label="Search products" value="${esc(window.catalogueQuery || '')}" placeholder="Search products or SKU"></label>
-          <span class="sub" id="catalogueCount" aria-live="polite">${productCountLabel(products.length)}</span>
-          <div class="workspace-actions"><button class="btn" data-refresh>Refresh</button><button class="btn" data-visual-reindex>Reindex image search</button></div>
+    return `<header class="client-page-heading"><div><h1>Products</h1><p>Manage your catalogue, stock, and Instagram listings.</p></div><button class="btn primary" data-add-product>Add product</button></header>
+      <section class="card client-panel catalogue-panel" aria-label="Product catalogue">
+        <div class="client-table-toolbar">
+          <label class="client-search"><span class="search-glyph" aria-hidden="true"></span><input class="input" id="productSearch" aria-label="Search products" value="${esc(window.catalogueQuery || '')}" placeholder="Search name or SKU"></label>
+          <select class="select client-product-filter" id="catalogueFilter" aria-label="Filter products">
+            ${[['all','All products'],['active','Active'],['low','Low stock'],['out','Out of stock']].map(([value,label]) => `<option value="${value}" ${catalogueFilter === value ? 'selected' : ''}>${label}</option>`).join('')}
+          </select>
+          <span class="sub client-product-count" id="catalogueCount" aria-live="polite">${productCountLabel(products.length)}</span>
+          <button class="btn" data-refresh>Refresh</button>
+          <button class="btn" data-visual-reindex>Reindex images</button>
         </div>
-        <div class="studio-product-grid" id="catalogueRows">${catalogueRows(catalogueSlice(products))}</div>
+        <div class="table-wrap client-table-wrap"><table class="table client-product-table" aria-label="Products">
+          <thead><tr><th scope="col">Product</th><th scope="col">Price</th><th scope="col">Stock</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+          <tbody id="catalogueRows">${catalogueRows(catalogueSlice(products))}</tbody>
+        </table></div>
         <nav class="workspace-pagination" id="cataloguePager" aria-label="Catalogue pages">${cataloguePager(products)}</nav>
       </section>`;
   }
 
+  let inboxFilter = 'all';
+
   function inbox() {
-    const selected = state.conversations.find(item => item.id === state.selected) || state.conversations[0];
-    return `<header class="overview-heading"><h1>Inbox</h1><button class="btn" data-refresh>Refresh</button></header>
+    const visible = inboxFilter === 'manual' ? state.conversations.filter(item => !item.automation_enabled) : state.conversations;
+    const selected = visible.find(item => item.id === state.selected) || visible[0];
+    state.selected = selected?.id || null;
+    return `<header class="client-page-heading"><div><h1>Inbox</h1><p>Read messages and take over conversations that need your team.</p></div><button class="btn" data-refresh>Refresh</button></header>
       <div class="inbox workspace-inbox ${selected && state.mobileThreadOpen ? 'show-thread' : ''}">
         <section class="conversation-list" aria-labelledby="inbox-list-title">
-          <header class="conversation-list-head"><h2 id="inbox-list-title">Conversations</h2><span class="sub">${state.conversations.length}</span></header>
-          ${state.conversations.map(item => `<button type="button" class="conversation ${selected?.id === item.id ? 'selected' : ''}" data-select-convo="${esc(item.id)}" ${selected?.id === item.id ? 'aria-current="true"' : ''}>
+          <header class="conversation-list-head"><h2 id="inbox-list-title">Conversations</h2><span class="sub">${visible.length}</span></header>
+          <div class="client-inbox-filters" aria-label="Filter conversations">
+            <button type="button" data-inbox-filter="all" aria-pressed="${inboxFilter === 'all'}">All messages</button>
+            <button type="button" data-inbox-filter="manual" aria-pressed="${inboxFilter === 'manual'}">Human takeover</button>
+          </div>
+          ${visible.map(item => `<button type="button" class="conversation ${selected?.id === item.id ? 'selected' : ''}" data-select-convo="${esc(item.id)}" ${selected?.id === item.id ? 'aria-current="true"' : ''}>
             <span class="overview-avatar" aria-hidden="true">${esc((item.sender_username || 'Instagram').charAt(0).toUpperCase())}</span>
             <span class="inbox-row-detail"><span class="conversation-top"><span class="conversation-name">${esc(senderLabel(item))}</span><span class="thread-status ${item.automation_enabled ? 'automatic' : 'manual'}">${item.automation_enabled ? 'Automated' : 'Human'}</span></span>
             <span class="conversation-preview">${item.context?.product_id ? 'Product enquiry' : 'Instagram DM'}${item.updated_at ? ' · ' + esc(date(item.updated_at)) : ''}</span></span>
-          </button>`).join('') || '<div class="empty">No conversations yet.</div>'}
+          </button>`).join('') || '<div class="empty">No conversations match this filter.</div>'}
         </section>
         <section class="thread" aria-label="Conversation">${selected ? thread(selected) : '<div class="empty">Select a conversation.</div>'}</section>
       </div>`;
@@ -446,7 +490,7 @@
     ).join('') || `<p class="sub">${empty}</p>`;
 
     return `<header class="overview-heading ai-heading">
-      <div><h1>AI quality &amp; usage</h1><div class="sub">Last ${esc(analytics.period_days || 30)} days</div></div>
+      <div><h1>AI performance</h1><div class="sub">Last ${esc(analytics.period_days || 30)} days</div></div>
       <button class="btn" data-refresh-ai>Refresh</button>
     </header>
     <div class="card ai-sections">
@@ -512,7 +556,7 @@
     const automation = state.automation || {};
     const options = (values, selected) => [...new Set([...values, ...(selected ? [selected] : [])])]
       .map(value => `<option${value === selected ? ' selected' : ''}>${esc(value)}</option>`).join('');
-    return `<header class="overview-heading"><h1>Settings</h1><button class="btn primary" data-save-settings>Save changes</button></header>
+    return `<header class="overview-heading"><h1>Store settings</h1><button class="btn primary" data-save-settings>Save changes</button></header>
       <div class="settings-panels">
         <section class="card workspace-panel business-panel" aria-labelledby="business-heading">
           <header class="workspace-panel-head"><h2 id="business-heading">Business information</h2></header>
@@ -714,7 +758,39 @@
         if (details.open) expandedAiSections.add(section);
         else expandedAiSections.delete(section);
       };
-    });const back=$('[data-inbox-back]');if(back)back.onclick=()=>{state.mobileThreadOpen=false;render();$('.conversation.selected')?.focus()};document.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>{state.tab=x.dataset.go;if(dataPages[state.tab])openDataPage(state.tab);else render()});document.querySelectorAll('[data-open-convo]').forEach(x=>x.onclick=()=>{state.selected=x.dataset.openConvo;state.mobileThreadOpen=true;state.tab='conversations';render()});const search=$('#productSearch');
+    });const back=$('[data-inbox-back]');if (back) back.onclick = () => { state.mobileThreadOpen = false; render(); $('.conversation.selected')?.focus(); };
+    document.querySelectorAll('[data-go]').forEach(button => {
+      button.onclick = () => {
+        state.tab = button.dataset.go;
+        state.mobileThreadOpen = false;
+        if (state.tab === 'catalogue') {
+          catalogueFilter = button.dataset.goFilter || 'all';
+          cataloguePage = 1;
+        }
+        if (state.tab === 'conversations') inboxFilter = button.dataset.goFilter || 'all';
+        if (dataPages[state.tab]) openDataPage(state.tab);
+        else render();
+        if (button.hasAttribute('data-product-create')) openProductModal();
+      };
+    });
+    document.querySelectorAll('[data-open-convo]').forEach(button => {
+      button.onclick = () => {
+        inboxFilter = 'all';
+        state.selected = button.dataset.openConvo;
+        state.mobileThreadOpen = true;
+        state.tab = 'conversations';
+        render();
+      };
+    });
+    document.querySelectorAll('[data-inbox-filter]').forEach(button => {
+      button.onclick = () => {
+        inboxFilter = button.dataset.inboxFilter;
+        state.mobileThreadOpen = false;
+        render();
+        $('[data-inbox-filter][aria-pressed="true"]')?.focus();
+      };
+    });
+    const search=$('#productSearch');
     const rows=$('#catalogueRows');
     if(search && rows){
       rows.addEventListener('error', event => {
@@ -728,6 +804,7 @@
         pager.innerHTML = cataloguePager(products);
         $('#catalogueCount').textContent = productCountLabel(products.length);
       };
+      $('#catalogueFilter').onchange = event => { catalogueFilter = event.target.value; cataloguePage = 1; update(); };
       search.oninput = () => { window.catalogueQuery = search.value; cataloguePage = 1; update(); };
       pager.onclick = event => {
         const button = event.target.closest('[data-catalogue-page]');
