@@ -153,7 +153,7 @@
       ]);
       Object.assign(state, {client,business,automation,products,conversations,accounts,
         selected: conversations[0]?.id || null});
-      if (!accounts.length) state.tab = 'instagram';
+      state.tab = routeTab();
       renderShell();
       if (dataPages[state.tab]) await openDataPage(state.tab);
       else render();
@@ -181,20 +181,36 @@
 
   function renderShell(){
     const c=state.client||{};
-    $('#app').innerHTML=`<div class="shell app-shell"><div id="workspace-scrim" class="workspace-scrim" hidden></div><aside class="app-sidebar" id="workspace-navigation"><div class="sidebar-head"><div class="sidebar-logo"><img src="/dashboard/assets/meridin-logo.png" alt="Meridin"></div><span class="workspace-name" aria-hidden="true">Meridin</span><button type="button" class="btn workspace-close" id="workspace-close" aria-label="Close navigation"><span class="navigation-glyph navigation-glyph-close" aria-hidden="true"><i></i><i></i></span></button></div><nav class="nav" aria-label="Workspace">${[['dashboard','<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>','Overview'],['catalogue','<svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.5 7.5 7.5 4.3 7.5-4.3M12 12v9"/></svg>','Catalogue'],['conversations','<svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.2A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13.5h5"/></svg>','Inbox'],['instagram','<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.8" r=".8" fill="currentColor" stroke="none"/></svg>','Instagram'],['knowledge','<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h8"/></svg>','Knowledge'],['ai','<svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="5"/></svg>','AI quality'],['settings','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1 1.8-2 3.4-2.1-.6a8 8 0 0 1-2 .9L14 22h-4l-.5-1.4a8 8 0 0 1-2-.9l-2.1.6-2-3.4L4.5 15a8 8 0 0 1 0-2l-1.1-1.8 2-3.4 2.1.6a8 8 0 0 1 2-.9L10 6h4l.5 1.5a8 8 0 0 1 2 .9l2.1-.6 2 3.4-1.1 1.8a8 8 0 0 1-.1 2Z" transform="translate(0 -2)"/></svg>','Settings']].map(x=>`<button data-tab="${x[0]}" title="${x[2]}" aria-label="${x[2]}"><span class="nav-icon">${x[1]}</span><span class="nav-label">${x[2]}</span></button>`).join('')}</nav><div class="sidebar-bottom"><button class="sidebar-logout" id="logout" title="Sign out" aria-label="Sign out"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></span><span class="nav-label">Sign out</span></button></div></aside><section class="app-main"><header class="topbar"><button type="button" class="btn workspace-menu" id="workspace-menu" aria-label="Open navigation" aria-expanded="false" aria-controls="workspace-navigation"><span class="navigation-glyph" aria-hidden="true"><i></i><i></i><i></i></span></button><div class="topbar-context"><span class="brand-context">${esc(c.name||c.brand_name||'Workspace')}</span><span class="topbar-caption">Instagram</span></div><span class="channel-status ${!state.accounts.length?'pending':''}"><i class="dot" aria-hidden="true"></i>${state.accounts[0]?'@'+esc(state.accounts[0].username):'Instagram not connected'}</span></header><main class="container" id="content"></main></section></div>`;
+    $('#app').innerHTML=`<div class="shell app-shell pulse-shell"><div id="workspace-scrim" class="workspace-scrim" hidden></div><aside class="app-sidebar" id="workspace-navigation"><div class="sidebar-head"><div class="sidebar-logo"><img src="/dashboard/assets/meridin-logo.png" alt="Meridin"></div><span class="workspace-name" aria-hidden="true">Meridin</span><button type="button" class="btn workspace-close" id="workspace-close" aria-label="Close navigation"><span class="navigation-glyph navigation-glyph-close" aria-hidden="true"><i></i><i></i></span></button></div><nav class="nav" aria-label="Workspace">${[['dashboard','<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>','Overview'],['catalogue','<svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.5 7.5 7.5 4.3 7.5-4.3M12 12v9"/></svg>','Products'],['conversations','<svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.2A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13.5h5"/></svg>','Inbox'],['instagram','<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.8" r=".8" fill="currentColor" stroke="none"/></svg>','Instagram'],['knowledge','<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h8"/></svg>','Reply knowledge'],['ai','<svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="5"/></svg>','AI performance'],['settings','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1 1.8-2 3.4-2.1-.6a8 8 0 0 1-2 .9L14 22h-4l-.5-1.4a8 8 0 0 1-2-.9l-2.1.6-2-3.4L4.5 15a8 8 0 0 1 0-2l-1.1-1.8 2-3.4 2.1.6a8 8 0 0 1 2-.9L10 6h4l.5 1.5a8 8 0 0 1 2 .9l2.1-.6 2 3.4-1.1 1.8a8 8 0 0 1-.1 2Z" transform="translate(0 -2)"/></svg>','Settings']].map(x=>`<button data-tab="${x[0]}" title="${x[2]}" aria-label="${x[2]}"><span class="nav-icon">${x[1]}</span><span class="nav-label">${x[2]}</span></button>`).join('')}</nav><div class="sidebar-bottom"><button class="sidebar-logout" id="logout" title="Sign out" aria-label="Sign out"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></span><span class="nav-label">Sign out</span></button></div></aside><section class="app-main"><header class="topbar"><button type="button" class="btn workspace-menu" id="workspace-menu" aria-label="Open navigation" aria-expanded="false" aria-controls="workspace-navigation"><span class="navigation-glyph" aria-hidden="true"><i></i><i></i><i></i></span></button><div class="topbar-context"><span class="brand-context">${esc(c.name||c.brand_name||'Workspace')}</span><span class="topbar-caption">Instagram</span></div><span class="channel-status ${!state.accounts.length?'pending':''}"><i class="dot" aria-hidden="true"></i>${state.accounts[0]?'@'+esc(state.accounts[0].username):'Instagram not connected'}</span></header><main class="container" id="content" tabindex="-1"></main></section></div>`;
     $('#workspace-menu').onclick = () => setNavigationOpen(true);
     $('#workspace-close').onclick = $('#workspace-scrim').onclick = () => setNavigationOpen(false);
     document.querySelectorAll('[data-tab]').forEach(button => {
       button.onclick = () => {
         setNavigationOpen(false);
-        state.tab = button.dataset.tab;
-        state.mobileThreadOpen = false;
-        if (dataPages[state.tab]) openDataPage(state.tab);
-        else render();
+        openTab(button.dataset.tab);
+        $('#content').focus({preventScroll:true});
       };
     });
     $('#logout').onclick=logout;
   }
+  const routes = {dashboard:'overview', catalogue:'products', conversations:'inbox', instagram:'instagram', knowledge:'knowledge', ai:'ai', settings:'settings'};
+
+  function routeTab() {
+    return Object.keys(routes).find(tab => '#' + routes[tab] === location.hash) || 'dashboard';
+  }
+
+  function openTab(tab, {thread = false, push = true} = {}) {
+    if (push && tab !== state.tab) history.pushState(null, '', '#' + routes[tab]);
+    state.tab = tab;
+    state.mobileThreadOpen = thread;
+    if (dataPages[tab]) openDataPage(tab);
+    else render();
+  }
+
+  window.addEventListener('hashchange', () => {
+    if (state.client) openTab(routeTab(), {push:false});
+  });
+
   const dataPages = {
     ai: { title: 'AI quality & usage', load: loadAiAnalytics },
     knowledge: { title: 'Knowledge base', load: loadKnowledge },
@@ -214,7 +230,7 @@
       if (state.tab === tab) render();
     }
   }
-  function render(){ document.querySelectorAll('[data-tab]').forEach(b=>{const active=b.dataset.tab===state.tab;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}); const c=$('#content');
+  function render(){ activityObserver?.disconnect(); document.querySelectorAll('[data-tab]').forEach(b=>{const active=b.dataset.tab===state.tab;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}); const c=$('#content');
     const page = dataPages[state.tab];
     if (page && (page.loading || page.error)) {
       c.innerHTML = `<header class="page-head"><h1 class="page-title">${page.title}</h1></header>
@@ -230,47 +246,170 @@
     return conversation.sender_username ? '@' + conversation.sender_username : conversation.sender_id;
   }
 
-  function dashboard() {
-    const active = state.products.filter(product => product.active).length;
-    const low = state.products.filter(product => product.active && product.quantity > 0 && product.quantity <= 5).length;
-    const total = state.conversations.length;
-    const human = state.conversations.filter(conversation => !conversation.automation_enabled).length;
-    const automationShare = total ? ((total - human) / total) * 100 : 0;
-    const fallback = state.automation?.llm_available === false ? 'Unavailable' : state.automation?.llm_enabled ? 'On' : 'Off';
+  let activityDays = 7;
+  let activityObserver;
+  const inboxFilters = {all: 'All messages', manual: 'Team queue'};
+  let inboxFilter = 'all';
+  let inboxQuery = '';
+  let catalogueStockFilter = 'all';
 
-    return `<header class="overview-heading"><h1>Overview</h1><button class="btn primary" data-go="instagram">${state.accounts.length ? 'Manage Instagram' : 'Connect Instagram'}</button></header>
-      <div class="grid kpis overview-metrics">
-        <button type="button" class="card metric-primary metric-link" data-go="conversations"><span class="metric-arrow" aria-hidden="true"></span>
-          <span class="kpi-label">Open conversations</span><strong class="kpi-value">${total}</strong><span class="kpi-note">${human} with human takeover</span>
-          <span class="metric-progress" aria-hidden="true"><span style="inline-size:${automationShare}%"></span></span>
-        </button>
-        <button type="button" class="card metric-link" data-go="catalogue"><span class="metric-arrow" aria-hidden="true"></span><span class="kpi-label">Active products</span><strong class="kpi-value">${active}</strong><span class="kpi-note">of ${state.products.length} catalogue items</span></button>
-        <button type="button" class="card metric-link" data-go="settings"><span class="metric-arrow" aria-hidden="true"></span><span class="kpi-label">Automation enabled</span><strong class="kpi-value">${total - human}</strong><span class="kpi-note">Conversations in the inbox</span></button>
-        <div class="card"><div class="kpi-label">Low stock</div><div class="kpi-value">${low}</div><div class="kpi-note">5 or fewer units</div></div>
+  function stockQuantity(product) {
+    return product.stock ? Math.max(0, Number(product.quantity) || 0) : 0;
+  }
+
+  function activityBuckets(days, now = new Date()) {
+    const buckets = new Map();
+    const formatter = new Intl.DateTimeFormat(undefined, {month: 'short', day: 'numeric'});
+    const key = value => [value.getFullYear(), value.getMonth(), value.getDate()].join('-');
+    for (let offset = days - 1; offset >= 0; offset--) {
+      const value = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
+      buckets.set(key(value), {label:formatter.format(value), count:0});
+    }
+    for (const conversation of state.conversations) {
+      if (!conversation.updated_at) continue;
+      const bucket = buckets.get(key(new Date(conversation.updated_at)));
+      if (bucket) bucket.count++;
+    }
+    return [...buckets.values()];
+  }
+
+  function activityGraph() {
+    const graph = $('#activityGraph');
+    if (!graph) return;
+    const values = activityBuckets(activityDays);
+    const ctx = graph.getContext('2d');
+    if (!ctx) return;
+    const draw = () => {
+      const width = graph.clientWidth;
+      const height = graph.clientHeight;
+      if (!width || !height) return;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      graph.width = width * ratio;
+      graph.height = height * ratio;
+      ctx.scale(ratio, ratio);
+      const left = 28, right = width - 16, top = 16, bottom = height - 29;
+      const peak = Math.max(1, ...values.map(value => value.count));
+      const x = index => left + (right - left) * index / (values.length - 1);
+      const y = value => bottom - (bottom - top) * value / peak;
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillStyle = '#656572';
+      ctx.textAlign = 'right';
+      for (const tick of [...new Set([0, Math.round(peak / 2), peak])]) {
+        ctx.beginPath();
+        ctx.strokeStyle = '#e5e6ec';
+        ctx.moveTo(left, y(tick));
+        ctx.lineTo(right, y(tick));
+        ctx.stroke();
+        ctx.fillText(tick, left - 7, y(tick) + 4);
+      }
+      const line = () => {
+        ctx.moveTo(x(0), y(values[0].count));
+        values.slice(1).forEach((value, index) => ctx.lineTo(x(index + 1), y(value.count)));
+      };
+      const fill = ctx.createLinearGradient(0, top, 0, bottom);
+      fill.addColorStop(0, '#a7e4e8');
+      fill.addColorStop(1, '#eaf9fa');
+      ctx.beginPath();
+      line();
+      ctx.lineTo(right, bottom);
+      ctx.lineTo(left, bottom);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.beginPath();
+      line();
+      ctx.strokeStyle = '#087b88';
+      ctx.lineWidth = 2;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.fillStyle = '#656572';
+      const labels = width < 390 ? 3 : 5;
+      for (let label = 0; label < labels; label++) {
+        const index = Math.round(label * (values.length - 1) / (labels - 1));
+        ctx.textAlign = label === 0 ? 'left' : label === labels - 1 ? 'right' : 'center';
+        ctx.fillText(values[index].label, x(index), height - 8);
+      }
+    };
+    activityObserver = new ResizeObserver(draw);
+    activityObserver.observe(graph);
+    draw();
+  }
+
+  function dashboard() {
+    const active = state.products.filter(product => product.active);
+    const low = active.filter(product => stockQuantity(product) > 0 && stockQuantity(product) <= 5)
+      .sort((left, right) => stockQuantity(left) - stockQuantity(right));
+    const human = state.conversations.filter(conversation => !conversation.automation_enabled).length;
+    const audit = activityBuckets(activityDays);
+    const shown = audit.reduce((sum, value) => sum + value.count, 0);
+    const account = state.accounts[0];
+    const handle = account?.username ? '@' + account.username.replace(/^@/, '') : '';
+    const spotlight = active.find(product => product.image_url) || active[0];
+    const fallback = state.automation?.llm_available === false ? 'Unavailable' : state.automation?.llm_enabled ? 'On' : 'Off';
+    const metric = (tone, label, value, note, tab, filter = '') => `<button type="button" class="pulse-metric ${tone}" data-go="${tab}" data-view-filter="${filter}"><span>${label} <span aria-hidden="true">→</span></span><strong>${value}</strong><small>${note}</small></button>`;
+
+    return `<div class="pulse-overview">
+      <header class="pulse-heading">
+        <div><p>${esc(new Intl.DateTimeFormat(undefined,{weekday:'long',month:'long',day:'numeric'}).format(new Date()))}</p>
+          <h1>Welcome back${handle ? `, <span>${esc(handle)}</span>` : ''}</h1>
+        </div>
+        <button class="btn primary" type="button" data-add-product>+ Add product</button>
+      </header>
+      <div class="pulse-grid">
+        <div class="pulse-main">
+          <section class="pulse-metrics" aria-label="Workspace totals">
+            ${metric('pulse-lilac', 'Conversations', state.conversations.length, 'Instagram inbox', 'conversations')}
+            ${metric('pulse-mint', 'Team queue', human, 'Assigned to your team', 'conversations', 'manual')}
+            ${metric('pulse-neutral', 'Active products', active.length, `${low.length} low stock`, 'catalogue', 'active')}
+          </section>
+          <section class="pulse-card" aria-labelledby="pulse-activity-title">
+            <header class="pulse-panel-head">
+              <div><h2 id="pulse-activity-title">Inbox activity</h2><p>By each conversation’s latest update</p></div>
+              <div class="pulse-segment" aria-label="Activity period">
+                ${[7,30].map(days => `<button type="button" data-activity-days="${days}" aria-pressed="${days === activityDays}">${days} days</button>`).join('')}
+              </div>
+            </header>
+            <p class="pulse-chart-total"><strong>${shown}</strong> ${shown === 1 ? 'conversation' : 'conversations'}</p>
+            ${shown ? `<canvas id="activityGraph" aria-hidden="true"></canvas><ul class="visually-hidden" aria-label="Daily conversation counts">${audit.map(value => `<li>${esc(value.label)}: ${value.count}</li>`).join('')}</ul>` : '<p class="pulse-empty">No conversation updates in this period.</p>'}
+          </section>
+          <section class="pulse-card" aria-labelledby="pulse-recent-title">
+            <header class="pulse-panel-head"><h2 id="pulse-recent-title">Recent conversations</h2><button class="pulse-link" type="button" data-go="conversations">Open inbox <span aria-hidden="true">→</span></button></header>
+            ${state.conversations.slice(0,3).map(conversation => `<button class="pulse-list-row" type="button" data-open-convo="${esc(conversation.id)}">
+              <span class="pulse-avatar" aria-hidden="true">${esc((conversation.sender_username || 'Instagram').charAt(0).toUpperCase())}</span>
+              <span class="pulse-row-text"><strong>${esc(senderLabel(conversation))}</strong><small>${esc(date(conversation.updated_at))}</small></span>
+              <span class="pulse-status">${conversation.automation_enabled ? 'Automated' : 'Team reply'}</span>
+            </button>`).join('') || '<p class="pulse-empty">No conversations yet.</p>'}
+          </section>
+        </div>
+        <aside class="pulse-aside" aria-label="Catalogue and channels">
+          ${spotlight ? `<button type="button" class="pulse-feature" data-overview-product="${esc(spotlight.id)}" aria-label="Edit ${esc(spotlight.name)}">
+            <span class="pulse-feature-picture">${spotlight.image_url ? `<img src="${esc(spotlight.image_url)}" alt="" decoding="async">` : '<span aria-hidden="true">Open catalogue</span>'}</span>
+            <span class="pulse-feature-detail"><span><small>From your catalogue</small><strong>${esc(spotlight.name)}</strong></span><span aria-hidden="true">→</span></span>
+          </button>` : '<section class="pulse-card"><header class="pulse-panel-head"><h2>Catalogue</h2></header><p class="pulse-empty">Add your first product to the catalogue.</p><button type="button" class="pulse-link" data-add-product>Add product →</button></section>'}
+          <section class="pulse-card" aria-labelledby="pulse-stock-title">
+            <header class="pulse-panel-head"><h2 id="pulse-stock-title">Stock watch</h2><button type="button" class="pulse-link" data-go="catalogue" data-view-filter="low">View low stock</button></header>
+            ${low.slice(0,3).map(product => `<button class="pulse-list-row" type="button" data-overview-product="${esc(product.id)}" aria-label="Edit ${esc(product.name)}">
+              <span class="pulse-avatar pulse-thumb">${product.image_url ? `<img src="${esc(product.image_url)}" alt="" loading="lazy">` : esc((product.name || 'P').charAt(0))}</span>
+              <span class="pulse-row-text"><strong>${esc(product.name)}</strong></span>
+              <span class="pulse-status pulse-low">${stockQuantity(product)} left</span>
+            </button>`).join('') || '<p class="pulse-empty">No active products are low in stock.</p>'}
+          </section>
+          <section class="pulse-card pulse-channel" aria-labelledby="pulse-channel-title">
+            <header class="pulse-panel-head"><div><h2 id="pulse-channel-title">Instagram</h2><p>${esc(handle || 'Account setup')}${account?.webhook_subscribed ? ' · Messaging active' : ''}</p></div>
+              <button class="pulse-link" type="button" data-go="instagram">${account ? 'Manage' : 'Connect'} <span aria-hidden="true">→</span></button></header>
+            <div class="switchline"><strong>Automatic replies</strong><button class="toggle ${state.automation?.automation_enabled ? 'on' : ''}" data-toggle-auto aria-label="DM automation" role="switch" aria-checked="${Boolean(state.automation?.automation_enabled)}"><span></span></button></div>
+            <div class="switchline"><strong>AI fallback</strong><span class="sub">${fallback}</span></div>
+          </section>
+        </aside>
       </div>
-      <div class="overview-panels">
-        <section class="card overview-panel">
-          <header class="overview-panel-head"><h2>Recent conversations</h2><button class="btn" data-go="conversations">Open inbox <span aria-hidden="true">→</span></button></header>
-          ${state.conversations.slice(0,5).map(conversation => `<button class="conversation overview-conversation" type="button" data-open-convo="${esc(conversation.id)}">
-            <span class="overview-avatar" aria-hidden="true">${esc((conversation.sender_username || 'Instagram').charAt(0).toUpperCase())}</span>
-            <span class="overview-row-detail"><strong>${esc(senderLabel(conversation))}</strong><span class="sub">${conversation.context?.product_id ? 'Product enquiry' : 'Instagram DM'}${conversation.updated_at ? ' · ' + esc(date(conversation.updated_at)) : ''}</span></span>
-            <span class="overview-row-status">${conversation.automation_enabled ? 'Automated' : 'Human takeover'}</span>
-          </button>`).join('') || '<div class="empty">No conversations yet.</div>'}
-        </section>
-        <section class="card overview-panel overview-controls">
-          <header class="overview-panel-head"><h2>Automation</h2></header>
-          <div class="switchline"><strong>DM automation</strong><button class="toggle ${state.automation?.automation_enabled ? 'on' : ''}" data-toggle-auto aria-label="DM automation" role="switch" aria-checked="${Boolean(state.automation?.automation_enabled)}"><span></span></button></div>
-          <div class="switchline"><strong>LLM fallback</strong><span class="sub">${fallback}</span></div>
-          <div class="overview-business"><strong>Business</strong><span>${esc(state.business?.location || 'Location not configured')}</span><span class="sub">${esc(state.business?.business_hours || 'Business hours not configured')}</span></div>
-        </section>
-      </div>`;
+    </div>`;
   }
 
   const cataloguePageSize = 25;
   let cataloguePage = 1;
   let catalogueEditorRequest;
 
-  function filteredCatalogue(){const q=(window.catalogueQuery||'').toLowerCase();return state.products.filter(p=>(p.name+' '+(p.sku||'')+' '+(p.category||'')+' '+(p.subcategory||'')+' '+(p.product_type||'')+' '+(p.department||'')+' '+(p.target_gender||'')).toLowerCase().includes(q));}
+  function filteredCatalogue(){const q=(window.catalogueQuery||'').toLowerCase();return state.products.filter(p=>(catalogueStockFilter === 'all' || (p.active && (catalogueStockFilter !== 'low' || (stockQuantity(p) > 0 && stockQuantity(p) <= 5)))) && (p.name+' '+(p.sku||'')+' '+(p.category||'')+' '+(p.subcategory||'')+' '+(p.product_type||'')+' '+(p.department||'')+' '+(p.target_gender||'')).toLowerCase().includes(q));}
   function catalogueRows(ps){
     return ps.map(p=>`<tr><td class="catalogue-product"><div class="product-cell">${p.image_url ? `<img class="thumb" alt="" width="48" height="48" loading="lazy" decoding="async" src="${esc(p.image_url)}">` : '<span class="thumb catalogue-placeholder" aria-hidden="true"></span>'}<div><strong>${esc(p.name)}</strong><div class="sub">${esc([p.department,p.category,p.subcategory,p.product_type].filter(Boolean).join(' / ')||'Uncategorised')} · ${esc(p.sku||'No SKU')}</div></div></div></td><td data-label="Price">${p.sale_price?`<strong>${money(p.sale_price)}</strong><div class="sub" style="text-decoration:line-through">${money(p.price)}</div>`:money(p.price)}</td><td data-label="Stock">${p.quantity}<div class="sub">${p.stock?'Available':'Out of stock'}</div></td><td data-label="Status"><span class="badge ${p.active?'green':'red'}">${p.active?'Active':'Paused'}</span></td><td data-label="Instagram">${p.instagram_media_id?'<span class="badge green">Mapped</span>':'<span class="badge">Not mapped</span>'}</td><td class="catalogue-actions"><button class="btn" data-edit="${p.id}">Edit</button></td></tr>`).join('')||'<tr><td colspan="6"><div class="empty">No products found.</div></td></tr>';
   }
@@ -291,10 +430,11 @@
 
   function catalogue() {
     const products = filteredCatalogue();
-    return `<header class="overview-heading"><h1>Catalogue</h1><button class="btn primary" data-add-product>Add product</button></header>
+    return `<header class="overview-heading"><h1>Products</h1><button class="btn primary" data-add-product>Add product</button></header>
       <section class="card workspace-panel catalogue-panel" aria-label="Product catalogue">
         <div class="catalogue-toolbar">
           <label class="catalogue-search"><span class="search-glyph" aria-hidden="true"></span><input class="input search" id="productSearch" aria-label="Search products" value="${esc(window.catalogueQuery || '')}" placeholder="Search products or SKU"></label>
+          <select class="select pulse-stock-filter" id="catalogueStockFilter" aria-label="Filter stock">${[['all','All products'],['active','Active'],['low','Low stock']].map(([key,label])=>`<option value="${key}" ${catalogueStockFilter === key ? 'selected' : ''}>${label}</option>`).join('')}</select>
           <span class="sub" id="catalogueCount" aria-live="polite">${productCountLabel(products.length)}</span>
           <div class="workspace-actions"><button class="btn" data-refresh>Refresh</button><button class="btn" data-visual-reindex>Reindex image search</button></div>
         </div>
@@ -307,16 +447,20 @@
   }
 
   function inbox() {
-    const selected = state.conversations.find(item => item.id === state.selected) || state.conversations[0];
+    const conversations = state.conversations.filter(item => inboxFilter === 'all' || !item.automation_enabled);
+    const selected = conversations.find(item => item.id === state.selected) || conversations[0];
+    state.selected = selected?.id || null;
     return `<header class="overview-heading"><h1>Inbox</h1><button class="btn" data-refresh>Refresh</button></header>
       <div class="inbox workspace-inbox ${selected && state.mobileThreadOpen ? 'show-thread' : ''}">
         <section class="conversation-list" aria-labelledby="inbox-list-title">
-          <header class="conversation-list-head"><h2 id="inbox-list-title">Conversations</h2><span class="sub">${state.conversations.length}</span></header>
-          ${state.conversations.map(item => `<button type="button" class="conversation ${selected?.id === item.id ? 'selected' : ''}" data-select-convo="${esc(item.id)}" ${selected?.id === item.id ? 'aria-current="true"' : ''}>
+          <header class="conversation-list-head"><h2 id="inbox-list-title">Conversations</h2><span class="sub" id="pulseInboxCount" aria-live="polite">${conversations.length}</span></header>
+          <label class="catalogue-search pulse-inbox-search"><input class="input" id="pulseInboxSearch" type="search" aria-label="Search conversations" placeholder="Find a customer" value="${esc(inboxQuery)}"></label>
+          <div class="pulse-segment pulse-inbox-filter" aria-label="Filter conversations">${Object.entries(inboxFilters).map(([key,label])=>`<button type="button" data-inbox-filter="${key}" aria-pressed="${inboxFilter === key}">${label}</button>`).join('')}</div>
+          ${conversations.map(item => `<button type="button" class="conversation ${selected?.id === item.id ? 'selected' : ''}" data-select-convo="${esc(item.id)}" data-sender="${esc(senderLabel(item))}" ${selected?.id === item.id ? 'aria-current="true"' : ''}>
             <span class="overview-avatar" aria-hidden="true">${esc((item.sender_username || 'Instagram').charAt(0).toUpperCase())}</span>
             <span class="inbox-row-detail"><span class="conversation-top"><span class="conversation-name">${esc(senderLabel(item))}</span><span class="thread-status ${item.automation_enabled ? 'automatic' : 'manual'}">${item.automation_enabled ? 'Automated' : 'Human'}</span></span>
             <span class="conversation-preview">${item.context?.product_id ? 'Product enquiry' : 'Instagram DM'}${item.updated_at ? ' · ' + esc(date(item.updated_at)) : ''}</span></span>
-          </button>`).join('') || '<div class="empty">No conversations yet.</div>'}
+          </button>`).join('')}<p class="pulse-empty" id="pulseInboxEmpty" hidden>No matching conversations.</p>
         </section>
         <section class="thread" aria-label="Conversation">${selected ? thread(selected) : '<div class="empty">Select a conversation.</div>'}</section>
       </div>`;
@@ -679,6 +823,41 @@
   }
 
   function bind(){
+    activityGraph();
+    document.querySelectorAll('[data-activity-days]').forEach(button => {
+      button.onclick = () => {
+        activityDays = Number(button.dataset.activityDays);
+        render();
+        $('[data-activity-days][aria-pressed="true"]')?.focus();
+      };
+    });
+    document.querySelectorAll('[data-overview-product]').forEach(button => {
+      button.onclick = () => editProduct(button, button.dataset.overviewProduct);
+    });
+    document.querySelectorAll('[data-inbox-filter]').forEach(button => {
+      button.onclick = () => {
+        inboxFilter = button.dataset.inboxFilter;
+        state.mobileThreadOpen = false;
+        render();
+        $('[data-inbox-filter][aria-pressed="true"]')?.focus();
+      };
+    });
+    const inboxSearch = $('#pulseInboxSearch');
+    if (inboxSearch) {
+      const apply = () => {
+        const query = inboxQuery.trim().toLowerCase();
+        let count = 0;
+        document.querySelectorAll('[data-select-convo]').forEach(row => {
+          row.hidden = !row.dataset.sender.toLowerCase().includes(query);
+          if (!row.hidden) count++;
+        });
+        $('#pulseInboxCount').textContent = count;
+        $('#pulseInboxEmpty').hidden = count !== 0;
+      };
+      inboxSearch.oninput = () => { inboxQuery = inboxSearch.value; apply(); };
+      apply();
+    }
+
     document.querySelectorAll('[data-ai-section]').forEach(details => {
       details.ontoggle = () => {
         if (!details.isConnected) return;
@@ -686,7 +865,26 @@
         if (details.open) expandedAiSections.add(section);
         else expandedAiSections.delete(section);
       };
-    });const back=$('[data-inbox-back]');if(back)back.onclick=()=>{state.mobileThreadOpen=false;render();$('.conversation.selected')?.focus()};document.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>{state.tab=x.dataset.go;if(dataPages[state.tab])openDataPage(state.tab);else render()});document.querySelectorAll('[data-open-convo]').forEach(x=>x.onclick=()=>{state.selected=x.dataset.openConvo;state.mobileThreadOpen=true;state.tab='conversations';render()});const search=$('#productSearch');
+    });const back=$('[data-inbox-back]');if(back)back.onclick=()=>{state.mobileThreadOpen=false;render();$('.conversation.selected')?.focus()};document.querySelectorAll('[data-go]').forEach(button => {
+      button.onclick = () => {
+        const tab = button.dataset.go;
+        if (tab === 'conversations') { inboxFilter = button.dataset.viewFilter || 'all'; inboxQuery = ''; }
+        if (tab === 'catalogue') { catalogueStockFilter = button.dataset.viewFilter || 'all'; window.catalogueQuery = ''; cataloguePage = 1; }
+        openTab(tab);
+        $('#content').focus({preventScroll:true});
+      };
+    });
+    document.querySelectorAll('[data-open-convo]').forEach(button => {
+      button.onclick = () => {
+        inboxFilter = 'all';
+        inboxQuery = '';
+        state.selected = button.dataset.openConvo;
+        openTab('conversations', {thread:true});
+        if (matchMedia('(max-width: 760px)').matches) $('[data-inbox-back]')?.focus();
+        else $('#content').focus({preventScroll:true});
+      };
+    });
+    const search=$('#productSearch');
     const rows=$('#catalogueRows');
     if(search && rows){
       const pager = $('#cataloguePager');
@@ -696,6 +894,7 @@
         pager.innerHTML = cataloguePager(products);
         $('#catalogueCount').textContent = productCountLabel(products.length);
       };
+      $('#catalogueStockFilter').onchange = event => { catalogueStockFilter = event.target.value; cataloguePage = 1; update(); };
       search.oninput = () => { window.catalogueQuery = search.value; cataloguePage = 1; update(); };
       pager.onclick = event => {
         const button = event.target.closest('[data-catalogue-page]');
@@ -704,16 +903,22 @@
         update();
         (pager.querySelector(`[data-catalogue-page="${button.dataset.cataloguePage}"]:not(:disabled)`) || pager.querySelector('button:not(:disabled)'))?.focus();
       };
-      rows.onclick = async event => {
+      rows.onclick = event => {
         const button = event.target.closest('[data-edit]');
-        if (!button || button.disabled) return;
-        button.disabled = true;
-        try { await openProductModal(await api('/api/products/' + encodeURIComponent(button.dataset.edit))); }
-        catch (error) { toast(error.message); }
-        finally { button.disabled = false; }
+        if (button) editProduct(button, button.dataset.edit);
       };
     }
     document.querySelectorAll('[data-add-product]').forEach(x=>x.onclick=()=>openProductModal());document.querySelectorAll('[data-visual-reindex]').forEach(x=>x.onclick=async()=>{x.disabled=true;x.textContent='Indexing.';try{const r=await api('/api/products/visual-reindex',{method:'POST'});toast(`Image search index: ${r.indexed} indexed, ${r.failed} failed`)}catch(e){toast(e.message)}finally{x.disabled=false;x.textContent='Reindex image search'}});document.querySelectorAll('[data-refresh]').forEach(x=>x.onclick=async()=>{x.disabled=true;try{await refresh(state.tab);render();toast('Data refreshed')}catch(e){toast(e.message)}finally{x.disabled=false}});const toggle=$('[data-toggle-auto]');if(toggle)toggle.onclick=async()=>{try{await api('/api/clients/automation-settings',{method:'PATCH',body:JSON.stringify({automation_enabled:!state.automation.automation_enabled})});state.automation.automation_enabled=!state.automation.automation_enabled;render();toast('Automation updated')}catch(e){toast(e.message)}};document.querySelectorAll('[data-select-convo]').forEach(x=>x.onclick=()=>{state.selected=x.dataset.selectConvo;state.mobileThreadOpen=true;render();if(matchMedia('(max-width: 760px)').matches)$('[data-inbox-back]')?.focus()});document.querySelectorAll('[data-take]').forEach(x=>x.onclick=async()=>{await changeConversation(x,'take','takeover','Conversation handed to you')});document.querySelectorAll('[data-resume]').forEach(x=>x.onclick=async()=>{await changeConversation(x,'resume','resume','Automation resumed')});const rf=$('#replyForm');if(rf)rf.onsubmit=async e=>{e.preventDefault();const id=state.selected,input=rf.querySelector('#replyText'),submit=rf.querySelector('button[type="submit"]');submit.disabled=true;try{const delivery=await api('/api/conversations/'+id+'/reply',{method:'POST',body:JSON.stringify({text:input.value})});input.value='';historyCache.delete(id);if(rf.isConnected)await loadMessages(id,{force:true});toast(delivery.status==='pending'?'Reply queued':'Reply sent')}catch(err){toast(err.message)}finally{submit.disabled=false}};if($('#messages')&&state.selected)loadMessages(state.selected);const mf=$('#clientMetaForm');if(mf)mf.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(mf));try{const saved=await api('/api/clients/meta-config',{method:'PUT',body:JSON.stringify(d)});state.metaConfig=saved;toast('Meta app settings saved securely. Configure the same webhook verify token in Meta.');await refresh('instagram');render()}catch(err){toast(err.message)}};const imf=$('#manualInstagramForm');if(imf)imf.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(imf));if(!String(d.access_token||'').trim())delete d.access_token;try{await api('/api/instagram/accounts',{method:'POST',body:JSON.stringify(d)});await refresh('instagram');render();toast('Instagram credentials saved securely. Enable messaging after checking the webhook setup.')}catch(err){toast(err.message)}};document.querySelectorAll('[data-instagram-oauth]').forEach(b=>b.onclick=async()=>{const popup=window.open('about:blank','meridin-instagram-oauth','popup,width=620,height=780');if(!popup){toast('Allow popups to connect your Instagram account.');return}b.disabled=true;try{const result=await api('/api/instagram/oauth/start',{method:'POST',body:'{}'});popup.location.href=result.authorization_url}catch(e){popup.close();toast(e.message)}finally{b.disabled=false}});if(!window.__meridinInstagramOAuthListener){window.__meridinInstagramOAuthListener=true;window.addEventListener('message',async e=>{const c=state.metaConfig||{};let expected='';try{expected=new URL(c.instagram_oauth_callback_url).origin}catch{}if(!expected||e.origin!==expected||e.data?.type!=='meridin-instagram-oauth')return;if(e.data.status==='connected'||e.data.status==='subscription_pending'){try{await refresh('instagram');renderShell();render();toast(e.data.status==='connected'?'Instagram connected and messaging enabled.':'Instagram connected; enable messaging to finish setup.')}catch(err){toast('Instagram connected. Refresh the dashboard to update its status.')}}else if(e.data.status==='cancelled'){toast('Instagram connection was cancelled.')}else if(e.data.status==='already_connected'){toast('This Instagram account is connected to another Meridin workspace.')}else{toast('Instagram could not be connected. Reopen the login flow and try again.')}})};document.querySelectorAll('[data-copy-meta-url]').forEach(b=>b.onclick=async()=>{const el=$('#metaWebhookUrl');try{await navigator.clipboard.writeText(el.value);toast('Webhook URL copied')}catch(e){el.select();toast('Select and copy the URL manually')}});document.querySelectorAll('[data-subscribe]').forEach(x=>x.onclick=async()=>{try{await api('/api/instagram/accounts/'+x.dataset.subscribe+'/subscribe',{method:'POST'});await refresh('instagram');render();toast('Instagram messaging enabled')}catch(e){toast(e.message)}});const map=$('[data-map]');if(map)map.onclick=async()=>{try{await api('/api/instagram/mappings',{method:'POST',body:JSON.stringify({instagram_media_id:$('#mapMedia').value,instagram_post_id:$('#mapPost').value,product_id:$('#mapProduct').value})});toast('Product mapping saved')}catch(e){toast(e.message)}};bindAutomationSwitch('#autoToggle','automation_enabled');bindAutomationSwitch('#llmToggle','llm_enabled');const kf=$('#knowledgeForm');if(kf)kf.onsubmit=async e=>{e.preventDefault();const fd=new FormData(kf);try{await api('/api/knowledge',{method:'POST',body:JSON.stringify({title:fd.get('title'),category:fd.get('category'),content:fd.get('content'),tags:String(fd.get('tags_text')||'').split(',').map(x=>x.trim()).filter(Boolean)})});await loadKnowledge();render();toast('Knowledge document saved')}catch(err){toast(err.message)}};document.querySelectorAll('[data-delete-knowledge]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this knowledge document?'))return;try{await api('/api/knowledge/'+b.dataset.deleteKnowledge,{method:'DELETE'});await loadKnowledge();render();toast('Document deleted')}catch(err){toast(err.message)}});const rk=$('[data-refresh-knowledge]');if(rk)rk.onclick=()=>openDataPage('knowledge', true);const ra=$('[data-refresh-ai]');if(ra)ra.onclick=()=>openDataPage('ai', true);document.querySelectorAll('[data-review-event]').forEach(b=>b.onclick=async()=>{try{await api('/api/ai/evaluations/'+b.dataset.reviewEvent+'/review',{method:'POST',body:JSON.stringify({intent_correct:b.dataset.reviewValue==='true'})});await loadAiAnalytics();render();toast('Evaluation review saved')}catch(err){toast(err.message)}});const save=$('[data-save-settings]');if(save)save.onclick=async()=>{try{await api('/api/clients/business-settings',{method:'PATCH',body:JSON.stringify({business_information:$('#businessInfo').value,location:$('#location').value,delivery_info:$('#delivery').value,business_hours:$('#hours').value,contact:$('#contact').value,language:$('#language').value,tone:$('#tone').value})});await api('/api/clients/automation-settings',{method:'PATCH',body:JSON.stringify({language:$('#language').value,tone:$('#tone').value,low_confidence_threshold:Number($('#threshold').value),llm_history_mode:$('#llmHistoryMode').value})});await refresh('settings');render();toast('Settings saved')}catch(e){toast(e.message)}}}
+  async function editProduct(button, id) {
+    if (button.disabled) return;
+    button.disabled = true;
+    try {
+      const product = await api('/api/products/' + encodeURIComponent(id));
+      if (button.isConnected) await openProductModal(product);
+    } catch (error) { toast(error.message); }
+    finally { button.disabled = false; }
+  }
+
   async function changeConversation(button, key, action, notice) {
     const id = button.dataset[key];
     button.disabled = true;
