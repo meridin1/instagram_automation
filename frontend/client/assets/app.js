@@ -238,7 +238,17 @@
     const automationShare = total ? ((total - human) / total) * 100 : 0;
     const fallback = state.automation?.llm_available === false ? 'Unavailable' : state.automation?.llm_enabled ? 'On' : 'Off';
 
-    return `<header class="overview-heading"><h1>Overview</h1><button class="btn primary" data-go="instagram">${state.accounts.length ? 'Manage Instagram' : 'Connect Instagram'}</button></header>
+    return `<header class="studio-hero">
+      <div>
+        <p class="studio-eyebrow">Instagram workspace</p>
+        <h1>Overview</h1>
+        <p class="studio-hero-meta">${state.accounts[0] ? '@' + esc(state.accounts[0].username) : 'Instagram account setup'}</p>
+      </div>
+      <div class="studio-hero-actions">
+        <button class="btn primary" data-go="conversations">Open inbox <span aria-hidden="true">→</span></button>
+        <button class="btn studio-secondary" data-go="instagram">${state.accounts.length ? 'Manage Instagram' : 'Connect Instagram'}</button>
+      </div>
+    </header>
       <div class="grid kpis overview-metrics">
         <button type="button" class="card metric-primary metric-link" data-go="conversations"><span class="metric-arrow" aria-hidden="true"></span>
           <span class="kpi-label">Open conversations</span><strong class="kpi-value">${total}</strong><span class="kpi-note">${human} with human takeover</span>
@@ -254,10 +264,10 @@
           ${state.conversations.slice(0,5).map(conversation => `<button class="conversation overview-conversation" type="button" data-open-convo="${esc(conversation.id)}">
             <span class="overview-avatar" aria-hidden="true">${esc((conversation.sender_username || 'Instagram').charAt(0).toUpperCase())}</span>
             <span class="overview-row-detail"><strong>${esc(senderLabel(conversation))}</strong><span class="sub">${conversation.context?.product_id ? 'Product enquiry' : 'Instagram DM'}${conversation.updated_at ? ' · ' + esc(date(conversation.updated_at)) : ''}</span></span>
-            <span class="overview-row-status">${conversation.automation_enabled ? 'Automated' : 'Human takeover'}</span>
+            <span class="overview-row-status ${conversation.automation_enabled ? 'is-automated' : 'is-manual'}">${conversation.automation_enabled ? 'Automated' : 'Human takeover'}</span>
           </button>`).join('') || '<div class="empty">No conversations yet.</div>'}
         </section>
-        <section class="card overview-panel overview-controls">
+        <section class="card overview-panel overview-controls studio-control-panel">
           <header class="overview-panel-head"><h2>Automation</h2></header>
           <div class="switchline"><strong>DM automation</strong><button class="toggle ${state.automation?.automation_enabled ? 'on' : ''}" data-toggle-auto aria-label="DM automation" role="switch" aria-checked="${Boolean(state.automation?.automation_enabled)}"><span></span></button></div>
           <div class="switchline"><strong>LLM fallback</strong><span class="sub">${fallback}</span></div>
@@ -271,8 +281,29 @@
   let catalogueEditorRequest;
 
   function filteredCatalogue(){const q=(window.catalogueQuery||'').toLowerCase();return state.products.filter(p=>(p.name+' '+(p.sku||'')+' '+(p.category||'')+' '+(p.subcategory||'')+' '+(p.product_type||'')+' '+(p.department||'')+' '+(p.target_gender||'')).toLowerCase().includes(q));}
-  function catalogueRows(ps){
-    return ps.map(p=>`<tr><td class="catalogue-product"><div class="product-cell">${p.image_url ? `<img class="thumb" alt="" width="48" height="48" loading="lazy" decoding="async" src="${esc(p.image_url)}">` : '<span class="thumb catalogue-placeholder" aria-hidden="true"></span>'}<div><strong>${esc(p.name)}</strong><div class="sub">${esc([p.department,p.category,p.subcategory,p.product_type].filter(Boolean).join(' / ')||'Uncategorised')} · ${esc(p.sku||'No SKU')}</div></div></div></td><td data-label="Price">${p.sale_price?`<strong>${money(p.sale_price)}</strong><div class="sub" style="text-decoration:line-through">${money(p.price)}</div>`:money(p.price)}</td><td data-label="Stock">${p.quantity}<div class="sub">${p.stock?'Available':'Out of stock'}</div></td><td data-label="Status"><span class="badge ${p.active?'green':'red'}">${p.active?'Active':'Paused'}</span></td><td data-label="Instagram">${p.instagram_media_id?'<span class="badge green">Mapped</span>':'<span class="badge">Not mapped</span>'}</td><td class="catalogue-actions"><button class="btn" data-edit="${p.id}">Edit</button></td></tr>`).join('')||'<tr><td colspan="6"><div class="empty">No products found.</div></td></tr>';
+  function catalogueRows(products) {
+    if (!products.length) return '<div class="empty product-grid-empty">No products found.</div>';
+    return products.map(product => `<article class="studio-product">
+      <div class="studio-product-photo">
+        <span aria-hidden="true">m.</span>
+        ${product.image_url ? `<img src="${esc(product.image_url)}" alt="" width="420" height="320" loading="lazy" decoding="async">` : ''}
+        <span class="badge ${product.active ? 'green' : 'red'}">${product.active ? 'Active' : 'Paused'}</span>
+      </div>
+      <div class="studio-product-info">
+        <div class="studio-product-type">${esc(product.product_type || product.category || product.department || 'Product')}</div>
+        <h2>${esc(product.name)}</h2>
+        ${product.sku ? `<p class="sub">${esc(product.sku)}</p>` : ''}
+        <div class="studio-product-facts">
+          <strong>${money(product.sale_price ?? product.price)}</strong>
+          ${product.sale_price != null ? `<del class="sub">${money(product.price)}</del>` : ''}
+          <span class="sub">${product.stock ? `${esc(product.quantity)} in stock` : 'Out of stock'}</span>
+        </div>
+        <div class="studio-product-footer">
+          <span class="sub">${product.instagram_media_id ? 'Instagram mapped' : 'No Instagram mapping'}</span>
+          <button class="btn" data-edit="${esc(product.id)}" aria-label="Edit ${esc(product.name)}">Edit</button>
+        </div>
+      </div>
+    </article>`).join('');
   }
 
   function productCountLabel(count) { return count + (count === 1 ? ' product' : ' products'); }
@@ -298,10 +329,7 @@
           <span class="sub" id="catalogueCount" aria-live="polite">${productCountLabel(products.length)}</span>
           <div class="workspace-actions"><button class="btn" data-refresh>Refresh</button><button class="btn" data-visual-reindex>Reindex image search</button></div>
         </div>
-        <div class="table-wrap"><table class="table catalogue-table" aria-label="Products">
-          <thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Status</th><th>Instagram</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
-          <tbody id="catalogueRows">${catalogueRows(catalogueSlice(products))}</tbody>
-        </table></div>
+        <div class="studio-product-grid" id="catalogueRows">${catalogueRows(catalogueSlice(products))}</div>
         <nav class="workspace-pagination" id="cataloguePager" aria-label="Catalogue pages">${cataloguePager(products)}</nav>
       </section>`;
   }
@@ -689,6 +717,10 @@
     });const back=$('[data-inbox-back]');if(back)back.onclick=()=>{state.mobileThreadOpen=false;render();$('.conversation.selected')?.focus()};document.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>{state.tab=x.dataset.go;if(dataPages[state.tab])openDataPage(state.tab);else render()});document.querySelectorAll('[data-open-convo]').forEach(x=>x.onclick=()=>{state.selected=x.dataset.openConvo;state.mobileThreadOpen=true;state.tab='conversations';render()});const search=$('#productSearch');
     const rows=$('#catalogueRows');
     if(search && rows){
+      rows.addEventListener('error', event => {
+        if (event.target.matches('img')) event.target.remove();
+      }, true);
+
       const pager = $('#cataloguePager');
       const update = () => {
         const products = filteredCatalogue();

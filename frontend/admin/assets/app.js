@@ -114,7 +114,17 @@ function overview() {
   const activeClients = Number(stats.active_clients) || 0;
   const activeShare = totalClients ? Math.min(100, Math.max(0, activeClients / totalClients * 100)) : 0;
 
-  return `<header class="overview-heading"><h1>Platform overview</h1><button class="btn primary" data-add>New client</button></header>
+  return `<header class="studio-hero">
+    <div>
+      <p class="studio-eyebrow">Administration</p>
+      <h1>Platform overview</h1>
+      <p class="studio-hero-meta">${n(activeClients)} active workspaces · ${n(pending)} pending applications</p>
+    </div>
+    <div class="studio-hero-actions">
+      <button class="btn primary" data-add>New client <span aria-hidden="true">→</span></button>
+      <button class="btn studio-secondary" data-goto="applications">Review applications</button>
+    </div>
+  </header>
     <div class="grid kpis overview-metrics">
       <button type="button" class="card metric-primary metric-link" data-goto="clients"><span class="metric-arrow" aria-hidden="true"></span>
         <span class="klabel">Total clients</span><strong class="kvalue">${n(totalClients)}</strong><span class="sub">${n(activeClients)} active workspaces</span>
@@ -129,7 +139,7 @@ function overview() {
         <header class="overview-panel-head"><h2>Client usage</h2><button class="btn" data-goto="usage">View usage <span aria-hidden="true">→</span></button></header>
         <div class="table-wrap"><table class="table"><thead><tr><th>Client</th><th>LLM requests</th><th>Tokens</th><th>Data this month</th><th>Rate limit</th></tr></thead><tbody>${clients.slice(0,8).map(c=>`<tr><td><strong>${esc(c.name)}</strong><div class="sub">${esc(c.users?.[0]?.email||'')}</div></td><td>${n(c.usage_monthly?.llm_requests)}</td><td>${n(c.usage_monthly?.llm_total_tokens)}</td><td>${mb((c.usage_monthly?.data_in_bytes||0)+(c.usage_monthly?.data_out_bytes||0))}</td><td>${n(c.rate_limit_per_minute||60)}/min</td></tr>`).join('')||'<tr><td colspan="5" class="empty">No client usage recorded yet.</td></tr>'}</tbody></table></div>
       </section>
-      <section class="card overview-panel overview-controls">
+      <section class="card overview-panel overview-controls studio-control-panel">
         <header class="overview-panel-head"><h2>Pending applications</h2><span class="overview-count">${n(pending)}</span></header>
         ${applications.slice(0,3).map(application => `<div class="overview-application">
           <span class="overview-avatar" aria-hidden="true">${esc((application.brand_name || 'Application').charAt(0).toUpperCase())}</span>
