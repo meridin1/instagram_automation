@@ -31,6 +31,11 @@ def test_production_rejects_weak_signing_secret_and_missing_fernet_key():
         Settings(app_env="production", jwt_secret="default", token_encryption_key=fernet_key)
     with pytest.raises(RuntimeError, match="TOKEN_ENCRYPTION_KEY"):
         Settings(app_env="production", jwt_secret=jwt_secret, token_encryption_key="")
+    from base64 import urlsafe_b64encode
+
+    fixture = urlsafe_b64encode(b"0123456789abcdef" * 2).decode("ascii")
+    with pytest.raises(RuntimeError, match="historical CI fixture"):
+        Settings(app_env="production", jwt_secret=jwt_secret, token_encryption_key=fixture)
     assert Settings(app_env="production", jwt_secret=jwt_secret, token_encryption_key=fernet_key).jwt_secret == jwt_secret
 
 

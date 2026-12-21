@@ -1,5 +1,7 @@
 # Meridin Instagram Automation — Client-ready MVP
 
+See the [engineering guide](docs/architecture.md) for the application structure, Instagram message lifecycle and release checks.
+
 This project is a production-oriented MVP for Instagram DM automation for clothing/fashion sellers.
 
 ## Included features

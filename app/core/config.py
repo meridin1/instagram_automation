@@ -1,3 +1,4 @@
+from base64 import urlsafe_b64encode
 from functools import lru_cache
 from cryptography.fernet import Fernet
 from pydantic import model_validator
@@ -78,8 +79,11 @@ class Settings(BaseSettings):
         # Do not include a configured secret in startup error messages.
         if len(self.jwt_secret.strip().encode()) < 32 or self.jwt_secret == "test-only-jwt-secret-not-for-production":
             raise RuntimeError("Production JWT_SECRET must be a unique secret of at least 32 bytes.")
+        configured_key = self.token_encryption_key.strip().encode()
+        if configured_key == urlsafe_b64encode(b"0123456789abcdef" * 2):
+            raise RuntimeError("Production TOKEN_ENCRYPTION_KEY cannot use the historical CI fixture.")
         try:
-            Fernet(self.token_encryption_key.strip().encode())
+            Fernet(configured_key)
         except ValueError:
             raise RuntimeError("Production TOKEN_ENCRYPTION_KEY must be a valid Fernet key.") from None
         return self
