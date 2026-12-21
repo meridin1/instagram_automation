@@ -238,7 +238,7 @@
 
   function dashboard() {
     const activeProducts = state.products.filter(product => product.active);
-    const lowStock = activeProducts.filter(product => product.quantity > 0 && product.quantity <= 5);
+    const lowStock = activeProducts.filter(isLowStock);
     const total = state.conversations.length;
     const manual = state.conversations.filter(conversation => !conversation.automation_enabled).length;
     const account = state.accounts[0];
@@ -307,12 +307,21 @@
 
   let catalogueFilter = 'all';
 
+  function stockQuantity(product) {
+    return product.stock ? Math.max(0, Number(product.quantity) || 0) : 0;
+  }
+
+  function isLowStock(product) {
+    const quantity = stockQuantity(product);
+    return quantity > 0 && quantity <= 5;
+  }
+
   function filteredCatalogue() {
     const query = (window.catalogueQuery || '').trim().toLowerCase();
     return state.products.filter(product => {
       if (catalogueFilter === 'active' && !product.active) return false;
-      if (catalogueFilter === 'low' && !(product.active && product.quantity > 0 && product.quantity <= 5)) return false;
-      if (catalogueFilter === 'out' && product.stock && Number(product.quantity) > 0) return false;
+      if (catalogueFilter === 'low' && !(product.active && isLowStock(product))) return false;
+      if (catalogueFilter === 'out' && stockQuantity(product) > 0) return false;
       return [product.name, product.sku, product.category, product.subcategory, product.product_type, product.department]
         .some(value => String(value || '').toLowerCase().includes(query));
     });
@@ -320,7 +329,9 @@
 
   function catalogueRows(products) {
     if (!products.length) return '<tr><td colspan="5"><div class="empty">No products match your search.</div></td></tr>';
-    return products.map(product => `<tr>
+    return products.map(product => {
+      const quantity = stockQuantity(product);
+      return `<tr>
       <td class="client-product-cell"><div class="client-product">
         <span class="client-product-thumb"><span aria-hidden="true">${esc(initials(product.name))}</span>
           ${product.image_url ? `<img src="${esc(product.image_url)}" alt="" width="48" height="48" loading="lazy" decoding="async">` : ''}</span>
@@ -328,11 +339,12 @@
       </div></td>
       <td data-label="Price"><strong>${money(product.sale_price ?? product.price)}</strong>
         ${product.sale_price != null ? `<del class="sub">${money(product.price)}</del>` : ''}</td>
-      <td data-label="Stock"><span class="client-pill ${Number(product.quantity) > 5 ? 'client-pill-green' : Number(product.quantity) > 0 ? 'client-pill-amber' : ''}">${product.stock && Number(product.quantity) > 0 ? `${esc(product.quantity)} in stock` : 'Out of stock'}</span></td>
+      <td data-label="Stock"><span class="client-pill ${quantity > 5 ? 'client-pill-green' : quantity > 0 ? 'client-pill-amber' : ''}">${quantity > 0 ? `${esc(quantity)} in stock` : 'Out of stock'}</span></td>
       <td data-label="Status"><span class="client-pill ${product.active ? 'client-pill-blue' : ''}">${product.active ? 'Active' : 'Paused'}</span>
         ${product.instagram_media_id ? '<span class="sub">Instagram mapped</span>' : ''}</td>
       <td class="client-product-action"><button class="btn" data-edit="${esc(product.id)}" aria-label="Edit ${esc(product.name)}">Edit</button></td>
-    </tr>`).join('');
+    </tr>`;
+    }).join('');
   }
 
   function productCountLabel(count) { return count + (count === 1 ? ' product' : ' products'); }
