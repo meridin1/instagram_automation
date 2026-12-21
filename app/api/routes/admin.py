@@ -7,18 +7,13 @@ from pymongo.errors import DuplicateKeyError
 from app.core.config import settings
 from app.core.security import get_admin_user, hash_password
 from app.database.mongo import db
+from app.models.public import public_user, public_workspace
 from app.models.schemas import AdminClientCreate, AdminClientUpdate
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 
 def _now(): return datetime.now(timezone.utc)
-
-def _client(doc):
-    if not doc: return None
-    out = dict(doc); out["id"] = str(out.pop("_id"))
-    out.pop("llm_api_key_encrypted", None); out.pop("llm_api_key", None); out.pop("access_token", None)
-    return out
 
 @router.get("/me")
 async def admin_me(user=Depends(get_admin_user)):
@@ -60,14 +55,13 @@ async def list_clients(user=Depends(get_admin_user)):
     )
     owners_by_client = {}
     for user_doc in users:
-        user_doc["id"] = str(user_doc.pop("_id"))
-        owners_by_client.setdefault(user_doc["client_id"], []).append(user_doc)
+        owners_by_client.setdefault(user_doc["client_id"], []).append(public_user(user_doc))
     monthly_by_client = {doc["client_id"]: doc for doc in monthly}
     lifetime_by_client = {doc["client_id"]: doc for doc in lifetime}
     connected_ids = set(connected)
     result = []
     for client in clients:
-        item = _client(client)
+        item = public_workspace(client)
         client_id = item["id"]
         item["users"] = owners_by_client.get(client_id, [])
         item["usage_monthly"] = monthly_by_client.get(client_id, {"month": month})
@@ -274,7 +268,10 @@ async def update_client(client_id:str,payload:AdminClientUpdate,user=Depends(get
     if sync_fields:
         sync_fields["updated_at"] = _now()
         await db().automation_settings.update_one({"client_id": client_id}, {"$set": sync_fields}, upsert=True)
-    return _client(await db().clients.find_one({"_id":oid}))
+    updated = await db().clients.find_one({"_id": oid})
+    if not updated:
+        raise HTTPException(404, "Client not found")
+    return public_workspace(updated)
 
 @router.post("/clients/{client_id}/disable")
 async def disable_client(client_id:str,user=Depends(get_admin_user)):

@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException
 from app.database.mongo import db
+from app.models.public import public_workspace
 from app.models.schemas import ClientCreate, BusinessSettingsUpdate, AutomationSettingsUpdate
 from app.core.config import settings
 from app.core.security import get_client_id
@@ -18,9 +19,7 @@ async def get_me(client_id: str = Depends(get_client_id)):
     client = await db().clients.find_one({"_id": ObjectId(client_id)})
     if not client:
         raise HTTPException(404, "Client not found")
-    client["id"] = str(client.pop("_id"))
-    client.pop("access_token", None)
-    return client
+    return public_workspace(client)
 
 
 @router.get("/overview")
@@ -67,8 +66,9 @@ async def update_me(payload: ClientCreate, client_id: str = Depends(get_client_i
     data["updated_at"] = datetime.now(timezone.utc)
     await db().clients.update_one({"_id": ObjectId(client_id)}, {"$set": data})
     client = await db().clients.find_one({"_id": ObjectId(client_id)})
-    client["id"] = str(client.pop("_id"))
-    return client
+    if not client:
+        raise HTTPException(404, "Client not found")
+    return public_workspace(client)
 
 
 @router.get("/meta-config")

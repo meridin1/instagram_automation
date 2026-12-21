@@ -34,7 +34,18 @@ jobs:
           curl --fail --silent --show-error --location "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt" --output gitleaks-checksums.txt
           sha256sum --ignore-missing --check gitleaks-checksums.txt
           tar -xzf "$release" gitleaks
-          ./gitleaks git --redact=100 --log-opts="--all" --no-banner
+          result=0
+          ./gitleaks git --redact=100 --log-opts="--all" --no-banner --report-format json --report-path gitleaks-report.json || result=$?
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("gitleaks-report.json")
+          if path.exists():
+              for finding in json.loads(path.read_text()) or []:
+                  print({field: finding.get(field) for field in ("RuleID", "File", "StartLine", "Commit", "Fingerprint")})
+          PY
+          exit "$result"
 
   dependencies:
     runs-on: ubuntu-latest

@@ -511,3 +511,25 @@ async def test_untrusted_graph_url_rejected_and_auth_response_is_not_cached(mong
     assert response.headers["cache-control"] == "no-store"
     assert response.headers["x-content-type-options"] == "nosniff"
     assert await database.client_meta_configs.find_one({"_id": tenant}) is None
+
+
+@pytest.mark.asyncio
+async def test_workspace_and_validation_responses_do_not_echo_secrets(mongo_app):
+    database, api = mongo_app
+    tenant, headers = await _tenant(database, "redacted")
+    sentinel = "credential-must-never-be-echoed"
+    await database.clients.update_one({"_id": ObjectId(tenant)}, {"$set": {
+        "llm_api_key": sentinel, "access_token_encrypted": sentinel,
+    }})
+    await database.users.update_one({"client_id": tenant}, {"$set": {"temporary_token": sentinel}})
+    for path in ("/api/clients/me", "/api/auth/me"):
+        response = await api.get(path, headers=headers)
+        assert response.status_code == 200
+        assert sentinel not in response.text
+
+    response = await api.post("/api/auth/register", json={
+        "brand_name": "test", "email": "invalid-input", "password": sentinel * 8,
+    })
+    assert response.status_code == 422
+    assert sentinel not in response.text
+    assert all("input" not in issue for issue in response.json()["detail"])

@@ -7,6 +7,7 @@ from fastapi import Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
 from app.core.config import settings
 from app.database.mongo import db
+from app.models.public import public_user
 from bson import ObjectId
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
@@ -47,9 +48,7 @@ async def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
         raise HTTPException(status_code=401, detail="User not found or disabled")
     if client.get("active", True) is False and user.get("role") != "admin":
         raise HTTPException(status_code=403, detail="Client account is disabled")
-    user["id"] = str(user.pop("_id"))
-    user.pop("password_hash", None)
-    return user
+    return public_user(user)
 
 async def limit_auth_attempts(action: str, email: str, *, limit: int, window_seconds: int) -> None:
     """Share per-account attempt limits across API instances using expiring MongoDB buckets."""
