@@ -148,58 +148,96 @@
       ]);
       Object.assign(state, {client,business,automation,products,conversations,accounts,
         selected: conversations[0]?.id || null});
-      if (!accounts.length) state.tab = 'instagram';
+      state.tab = routeFromLocation();
       renderShell();
       if (dataPages[state.tab]) await openDataPage(state.tab);
       else render();
     }catch(e){ if(/token|authentication|401|unauthorized/i.test(e.message)) {logout();return;} $('#app').innerHTML = `<div class="container"><p role="alert">Could not load the workspace. ${esc(e.message)}</p><button id="retryClientBoot" class="btn">Try again</button></div>`;$('#retryClientBoot').onclick=boot; }
   }
-  const compactNavigation = window.matchMedia('(max-width: 900px)');
-  function setNavigationOpen(open, restoreFocus = true) {
-    const sidebar = $('#workspace-navigation');
-    const menu = $('#workspace-menu');
-    if (!sidebar || !menu) return;
-    const visible = open && compactNavigation.matches;
-    const wasOpen = sidebar.classList.contains('navigation-open');
-    sidebar.classList.toggle('navigation-open', visible);
-    menu.setAttribute('aria-expanded', String(visible));
-    $('#workspace-scrim').hidden = !visible;
-    $('.app-main').inert = visible;
-    if (visible) $('#workspace-close').focus();
-    else if (wasOpen && restoreFocus && compactNavigation.matches) menu.focus();
+  const workspaceNavigation = [['dashboard','<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>','Today'],['catalogue','<svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.5 7.5 7.5 4.3 7.5-4.3M12 12v9"/></svg>','Products'],['conversations','<svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.2A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13.5h5"/></svg>','Inbox'],['instagram','<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.8" r=".8" fill="currentColor" stroke="none"/></svg>','Instagram'],['knowledge','<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h8"/></svg>','Reply knowledge'],['ai','<svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="5"/></svg>','AI performance'],['settings','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1 1.8-2 3.4-2.1-.6a8 8 0 0 1-2 .9L14 22h-4l-.5-1.4a8 8 0 0 1-2-.9l-2.1.6-2-3.4L4.5 15a8 8 0 0 1 0-2l-1.1-1.8 2-3.4 2.1.6a8 8 0 0 1 2-.9L10 6h4l.5 1.5a8 8 0 0 1 2 .9l2.1-.6 2 3.4-1.1 1.8a8 8 0 0 1-.1 2Z" transform="translate(0 -2)"/></svg>','Store settings']];
+
+  const routes = {dashboard:'today', conversations:'inbox', catalogue:'products', instagram:'instagram', knowledge:'knowledge', ai:'ai', settings:'settings'};
+
+  function routeFromLocation() {
+    return Object.keys(routes).find(tab => '#' + routes[tab] === location.hash) || 'dashboard';
   }
 
-  compactNavigation.addEventListener('change', () => setNavigationOpen(false, false));
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && $('#workspace-menu')?.getAttribute('aria-expanded') === 'true') setNavigationOpen(false);
+  function openTab(tab, {historyEntry = true, threadOpen = false} = {}) {
+    if (historyEntry && tab !== state.tab) history.pushState(null, '', '#' + routes[tab]);
+    state.tab = tab;
+    state.mobileThreadOpen = threadOpen;
+    const tools = $('#workspace-tools');
+    if (tools) tools.open = false;
+    if (dataPages[tab]) openDataPage(tab);
+    else render();
+  }
+
+  window.addEventListener('hashchange', () => {
+    if (state.client) openTab(routeFromLocation(), {historyEntry:false});
   });
 
-  const workspaceNavigation = [['dashboard','<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>','Overview'],['catalogue','<svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.5 7.5 7.5 4.3 7.5-4.3M12 12v9"/></svg>','Products'],['conversations','<svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.2A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13.5h5"/></svg>','Inbox'],['instagram','<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.8" r=".8" fill="currentColor" stroke="none"/></svg>','Instagram'],['knowledge','<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h8"/></svg>','Reply knowledge'],['ai','<svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="5"/></svg>','AI performance'],['settings','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1 1.8-2 3.4-2.1-.6a8 8 0 0 1-2 .9L14 22h-4l-.5-1.4a8 8 0 0 1-2-.9l-2.1.6-2-3.4L4.5 15a8 8 0 0 1 0-2l-1.1-1.8 2-3.4 2.1.6a8 8 0 0 1 2-.9L10 6h4l.5 1.5a8 8 0 0 1 2 .9l2.1-.6 2 3.4-1.1 1.8a8 8 0 0 1-.1 2Z" transform="translate(0 -2)"/></svg>','Store settings']];
-
-  function workspaceNav() {
-    const ordered = [0, 2, 1, 3, 4, 5, 6].map(index => workspaceNavigation[index]);
-    return ordered.map(([tab, icon, label], index) => `
-      ${index === 0 ? '<div class="client-nav-group">Workspace</div>' : index === 3 ? '<div class="client-nav-group">Manage</div>' : ''}
-      <button type="button" data-tab="${tab}" aria-label="${label}">
-        <span class="nav-icon" aria-hidden="true">${icon}</span><span class="nav-label">${label}</span>
-      </button>`).join('');
+  function workspaceLink(tab) {
+    const [,icon,label] = workspaceNavigation.find(item => item[0] === tab);
+    return `<a href="#${routes[tab]}" data-tab="${tab}"><span class="nav-icon" aria-hidden="true">${icon}</span><span>${label}</span></a>`;
   }
 
   function renderShell(){
-    const c=state.client||{};
-    $('#app').innerHTML=`<div class="shell app-shell"><div id="workspace-scrim" class="workspace-scrim" hidden></div><aside class="app-sidebar" id="workspace-navigation"><div class="sidebar-head"><div class="sidebar-logo"><img src="/dashboard/assets/meridin-logo.png" alt="Meridin"></div><span class="workspace-name">Meridin</span><button type="button" class="btn workspace-close" id="workspace-close" aria-label="Close navigation"><span class="navigation-glyph navigation-glyph-close" aria-hidden="true"><i></i><i></i></span></button></div><nav class="nav" aria-label="Workspace">${workspaceNav()}</nav><div class="sidebar-bottom"><button class="sidebar-logout" id="logout" title="Sign out" aria-label="Sign out"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></span><span class="nav-label">Sign out</span></button></div></aside><section class="app-main"><header class="topbar"><button type="button" class="btn workspace-menu" id="workspace-menu" aria-label="Open navigation" aria-expanded="false" aria-controls="workspace-navigation"><span class="navigation-glyph" aria-hidden="true"><i></i><i></i><i></i></span></button><div class="topbar-context"><span class="brand-context">${esc(c.name||c.brand_name||'Workspace')}</span></div><span class="channel-status ${!state.accounts[0]?.webhook_subscribed?'pending':''}"><i class="dot" aria-hidden="true"></i>${state.accounts[0] ? '@' + esc(state.accounts[0].username) : 'Instagram not connected'}</span></header><main class="container" id="content"></main></section></div>`;
-    $('#workspace-menu').onclick = () => setNavigationOpen(true);
-    $('#workspace-close').onclick = $('#workspace-scrim').onclick = () => setNavigationOpen(false);
-    document.querySelectorAll('[data-tab]').forEach(button => {
-      button.onclick = () => {
-        setNavigationOpen(false);
-        state.tab = button.dataset.tab;
-        state.mobileThreadOpen = false;
-        if (dataPages[state.tab]) openDataPage(state.tab);
-        else render();
+    const client = state.client || {};
+    $('#app').innerHTML = `<div class="desk-shell app-shell">
+      <a class="desk-skip" href="#content">Skip to content</a>
+      <header class="desk-bar">
+        <a class="desk-brand" href="#today" data-brand-home><img src="/dashboard/assets/meridin-logo.png" alt="" width="38" height="38"><span>${esc(client.name || client.brand_name || 'Meridin')}</span></a>
+        <nav class="desk-nav" aria-label="Workspace">
+          ${['dashboard','conversations','catalogue'].map(workspaceLink).join('')}
+          <details id="workspace-tools" class="desk-tools">
+            <summary><span class="desk-more-icon" aria-hidden="true">•••</span><span>More</span></summary>
+            <div class="desk-tools-panel">
+              ${['instagram','knowledge','ai','settings'].map(workspaceLink).join('')}
+              <button type="button" id="logout">Sign out</button>
+            </div>
+          </details>
+        </nav>
+        <button class="desk-channel" type="button" data-channel></button>
+      </header>
+      <section class="app-main desk-main"><main class="container" id="content" tabindex="-1"></main></section>
+    </div>`;
+    $('#logout').onclick = logout;
+    $('[data-brand-home]').onclick = event => { event.preventDefault(); openTab('dashboard'); };
+    $('[data-channel]').onclick = () => openTab('instagram');
+    $('.desk-skip').onclick = event => { event.preventDefault(); $('#content').focus(); };
+    document.querySelectorAll('[data-tab]').forEach(link => {
+      link.onclick = event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        openTab(link.dataset.tab);
+        $('#content').focus({preventScroll:true});
       };
     });
-    $('#logout').onclick=logout;
+    const tools = $('#workspace-tools');
+    tools.onkeydown = event => {
+      if (event.key === 'Escape' && tools.open) {
+        tools.open = false;
+        tools.querySelector('summary').focus();
+      }
+    };
+    $('.desk-shell').addEventListener('click', event => {
+      if (tools.open && !tools.contains(event.target)) tools.open = false;
+    });
+  }
+
+  function updateWorkspaceNavigation() {
+    document.querySelectorAll('[data-tab]').forEach(link => {
+      const active = link.dataset.tab === state.tab;
+      link.classList.toggle('active', active);
+      if (active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+    $('#workspace-tools').classList.toggle('current', ['instagram','knowledge','ai','settings'].includes(state.tab));
+    const channel = $('[data-channel]');
+    const account = state.accounts[0];
+    channel.classList.toggle('connected', Boolean(account?.webhook_subscribed));
+    channel.textContent = account ? '@' + account.username : 'Connect Instagram';
+    channel.setAttribute('aria-label', account?.webhook_subscribed ? 'Instagram messaging connected' : account ? 'Instagram messaging setup needed' : 'Connect Instagram');
   }
   const dataPages = {
     ai: { title: 'AI performance', load: loadAiAnalytics },
@@ -220,7 +258,9 @@
       if (state.tab === tab) render();
     }
   }
-  function render(){ document.querySelectorAll('[data-tab]').forEach(b=>{const active=b.dataset.tab===state.tab;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}); const c=$('#content');
+  function render(){
+    updateWorkspaceNavigation();
+    const c = $('#content');
     const page = dataPages[state.tab];
     if (page && (page.loading || page.error)) {
       c.innerHTML = `<header class="page-head"><h1 class="page-title">${page.title}</h1></header>
@@ -236,66 +276,63 @@
     return conversation.sender_username ? '@' + conversation.sender_username : conversation.sender_id;
   }
 
-  function dashboard() {
-    const activeProducts = state.products.filter(product => product.active);
-    const lowStock = activeProducts.filter(isLowStock);
-    const total = state.conversations.length;
-    const manual = state.conversations.filter(conversation => !conversation.automation_enabled).length;
-    const account = state.accounts[0];
-    const connection = account?.webhook_subscribed ? 'Messaging connected' : account ? 'Messaging setup needed' : 'Instagram not connected';
-    const fallback = state.automation?.llm_available === false ? 'Unavailable' : state.automation?.llm_enabled ? 'On' : 'Off';
-    const metrics = [
-      { label: 'Inbox conversations', value: total, note: 'In your workspace', tab: 'conversations' },
-      { label: 'Human takeover', value: manual, note: 'Assigned to your team', tab: 'conversations', filter: 'manual' },
-      { label: 'Active products', value: activeProducts.length, note: `of ${state.products.length} products`, tab: 'catalogue', filter: 'active' },
-      { label: 'Low stock', value: lowStock.length, note: '1–5 available units', tab: 'catalogue', filter: 'low' },
-    ];
+  let todayFilter = 'attention';
 
-    return `<header class="client-page-heading">
-      <div><h1>Overview</h1><p>Keep track of your inbox, catalogue, and Instagram setup.</p></div>
-      <div class="workspace-actions">
-        <button class="btn" data-go="catalogue" data-product-create>Add product</button>
-        <button class="btn primary" data-go="conversations">Go to inbox <span aria-hidden="true">→</span></button>
+  function dashboard() {
+    const manual = state.conversations.filter(conversation => !conversation.automation_enabled);
+    const visibleConversations = todayFilter === 'attention' ? manual : state.conversations;
+    const account = state.accounts[0];
+    const automation = state.automation?.automation_enabled;
+    const lowStock = state.products.filter(product => product.active && isLowStock(product)).sort((left, right) => stockQuantity(left) - stockQuantity(right));
+    const outOfStock = state.products.filter(product => product.active && !stockQuantity(product));
+    const inventory = [...outOfStock, ...lowStock];
+    const today = new Intl.DateTimeFormat(undefined, {weekday:'long', month:'long', day:'numeric'}).format(new Date());
+
+    return `<header class="desk-hero">
+      <div class="desk-hero-content">
+        <p class="desk-date">${esc(today)}</p>
+        <h1>Today at your store</h1>
+        <p>${manual.length ? `${manual.length} ${manual.length === 1 ? 'conversation is' : 'conversations are'} assigned to your team.` : 'Start with messages or check your stock.'}</p>
+        <div class="desk-hero-actions">
+          <button type="button" data-go="conversations" data-go-filter="${manual.length ? 'manual' : 'all'}">${manual.length ? 'Review conversations' : 'Open inbox'} <span aria-hidden="true">→</span></button>
+          <button type="button" data-go="catalogue" data-product-create>Add product <span aria-hidden="true">＋</span></button>
+        </div>
       </div>
     </header>
-    <section class="client-metrics" aria-label="Workspace summary">
-      ${metrics.map(({label, value, note, tab, filter}) => `<button type="button" class="client-metric" data-go="${tab}" ${filter ? `data-go-filter="${filter}"` : ''}>
-        <span class="client-metric-label">${label}<span aria-hidden="true">→</span></span>
-        <strong>${value.toLocaleString()}</strong><span class="sub">${esc(note)}</span>
-      </button>`).join('')}
-    </section>
-    <div class="client-overview-grid">
-      <section class="card client-panel" aria-labelledby="recent-inbox-heading">
-        <header class="client-panel-head"><div><h2 id="recent-inbox-heading">Recent messages</h2><p>Latest conversations in your inbox</p></div>
-          <button class="btn" data-go="conversations">View all</button></header>
-        <div class="client-recent">
-        ${state.conversations.slice(0, 5).map(conversation => `<button type="button" class="client-recent-row" data-open-convo="${esc(conversation.id)}">
+    <div class="desk-agenda">
+      <section class="desk-queue" aria-labelledby="desk-queue-title">
+        <header class="desk-section-head">
+          <h2 id="desk-queue-title">Conversations</h2>
+          <button class="desk-text-link" type="button" data-go="conversations">Open inbox <span aria-hidden="true">→</span></button>
+        </header>
+        <div class="desk-filters" aria-label="Conversation queue">
+          <button type="button" data-today-filter="attention" aria-pressed="${todayFilter === 'attention'}">Team queue <span>${manual.length}</span></button>
+          <button type="button" data-today-filter="recent" aria-pressed="${todayFilter === 'recent'}">Recent</button>
+        </div>
+        ${visibleConversations.slice(0,5).map(conversation => `<button type="button" class="client-recent-row" data-open-convo="${esc(conversation.id)}">
           <span class="overview-avatar" aria-hidden="true">${esc(initials(conversation.sender_username || 'Instagram'))}</span>
           <span class="overview-row-detail"><strong>${esc(senderLabel(conversation))}</strong>
             <span class="sub">${esc(conversation.updated_at ? date(conversation.updated_at) : 'Instagram DM')}</span></span>
-          <span class="client-pill ${conversation.automation_enabled ? 'client-pill-blue' : 'client-pill-amber'}">${conversation.automation_enabled ? 'Automated' : 'Human takeover'}</span>
-          <span class="client-row-arrow" aria-hidden="true">›</span>
-        </button>`).join('') || '<div class="empty">New Instagram messages will appear here.</div>'}
-        </div>
+          <span class="client-pill ${conversation.automation_enabled ? 'client-pill-blue' : 'client-pill-amber'}">${conversation.automation_enabled ? 'Automated' : 'Team reply'}</span>
+          <span class="client-row-arrow" aria-hidden="true">→</span>
+        </button>`).join('') || `<p class="desk-empty">${todayFilter === 'attention' ? 'No conversations assigned to your team.' : 'New Instagram messages will appear here.'}</p>`}
+        ${visibleConversations.length > 5 ? `<button class="desk-text-link desk-queue-more" type="button" data-go="conversations" data-go-filter="${todayFilter === 'attention' ? 'manual' : 'all'}">View all ${visibleConversations.length} <span aria-hidden="true">→</span></button>` : ''}
       </section>
-      <aside class="client-overview-aside">
-        <section class="card client-panel" aria-labelledby="channel-heading">
-          <header class="client-panel-head"><div><h2 id="channel-heading">Instagram</h2>
-            <p>${account ? '@' + esc(account.username) : 'Connect your professional account'}</p></div>
-            <span class="client-pill ${account?.webhook_subscribed ? 'client-pill-green' : 'client-pill-amber'}">${account?.webhook_subscribed ? 'Connected' : 'Setup'}</span>
-          </header>
-          <div class="client-panel-body">
-            <p class="client-detail-status">${connection}</p>
-            <button class="btn" data-go="instagram">${account ? 'Manage connection' : 'Connect Instagram'}</button>
+      <aside class="desk-side">
+        <section class="desk-inventory" aria-labelledby="desk-stock-title">
+          <header class="desk-section-head"><h2 id="desk-stock-title">Stock watch</h2><button type="button" class="desk-text-link" data-go="catalogue">Products <span aria-hidden="true">→</span></button></header>
+          <div class="desk-filters" aria-label="Stock filters">
+            <button type="button" data-go="catalogue" data-go-filter="low">Low stock <span>${lowStock.length}</span></button>
+            <button type="button" data-go="catalogue" data-go-filter="out">Out of stock <span>${outOfStock.length}</span></button>
           </div>
+          ${inventory.slice(0,3).map(product => `<button type="button" class="desk-stock-row" data-edit="${esc(product.id)}" aria-label="Edit ${esc(product.name)}">
+            ${productThumbnail(product)}<strong>${esc(product.name)}</strong>
+            <span class="client-pill ${stockQuantity(product) ? 'client-pill-amber' : ''}">${stockQuantity(product) ? stockQuantity(product) + ' left' : 'Out of stock'}</span>
+          </button>`).join('') || '<p class="desk-empty">No active products are low or out of stock.</p>'}
         </section>
-        <section class="card client-panel" aria-labelledby="automation-heading">
-          <header class="client-panel-head"><div><h2 id="automation-heading">Automation</h2><p>Manage how incoming messages are handled</p></div></header>
-          <div class="client-panel-body client-automation">
-            <div class="switchline"><strong>Automatic DM replies</strong><button class="toggle ${state.automation?.automation_enabled ? 'on' : ''}" data-toggle-auto aria-label="DM automation" role="switch" aria-checked="${Boolean(state.automation?.automation_enabled)}"><span></span></button></div>
-            <div class="switchline"><strong>AI fallback</strong><span class="sub">${fallback}</span></div>
-            <button class="btn" data-go="settings">Manage settings</button>
-          </div>
+        <section class="desk-controls" aria-label="Instagram and automation">
+          <button type="button" class="desk-control-link" data-go="instagram"><span><strong>Instagram</strong><small>${account?.webhook_subscribed ? 'Messaging connected' : account ? 'Finish messaging setup' : 'Connect your account'}</small></span><span aria-hidden="true">→</span></button>
+          <div class="desk-control-link"><span><strong>Automatic replies</strong><small>${automation ? 'On' : 'Off'}</small></span><button class="toggle ${automation ? 'on' : ''}" data-toggle-auto aria-label="DM automation" role="switch" aria-checked="${Boolean(automation)}"><span></span></button></div>
         </section>
       </aside>
     </div>`;
@@ -321,10 +358,15 @@
     return state.products.filter(product => {
       if (catalogueFilter === 'active' && !product.active) return false;
       if (catalogueFilter === 'low' && !(product.active && isLowStock(product))) return false;
-      if (catalogueFilter === 'out' && stockQuantity(product) > 0) return false;
+      if (catalogueFilter === 'out' && (!product.active || stockQuantity(product) > 0)) return false;
       return [product.name, product.sku, product.category, product.subcategory, product.product_type, product.department]
         .some(value => String(value || '').toLowerCase().includes(query));
     });
+  }
+
+  function productThumbnail(product) {
+    return `<span class="client-product-thumb"><span aria-hidden="true">${esc(initials(product.name))}</span>
+      ${product.image_url ? `<img src="${esc(product.image_url)}" alt="" width="48" height="48" loading="lazy" decoding="async">` : ''}</span>`;
   }
 
   function catalogueRows(products) {
@@ -333,8 +375,7 @@
       const quantity = stockQuantity(product);
       return `<tr>
       <td class="client-product-cell"><div class="client-product">
-        <span class="client-product-thumb"><span aria-hidden="true">${esc(initials(product.name))}</span>
-          ${product.image_url ? `<img src="${esc(product.image_url)}" alt="" width="48" height="48" loading="lazy" decoding="async">` : ''}</span>
+        ${productThumbnail(product)}
         <div><strong>${esc(product.name)}</strong><span class="sub">${esc(product.sku || product.product_type || product.category || 'Product')}</span></div>
       </div></td>
       <td data-label="Price"><strong>${money(product.sale_price ?? product.price)}</strong>
@@ -367,12 +408,12 @@
       <section class="card client-panel catalogue-panel" aria-label="Product catalogue">
         <div class="client-table-toolbar">
           <label class="client-search"><span class="search-glyph" aria-hidden="true"></span><input class="input" id="productSearch" aria-label="Search products" value="${esc(window.catalogueQuery || '')}" placeholder="Search name or SKU"></label>
-          <select class="select client-product-filter" id="catalogueFilter" aria-label="Filter products">
-            ${[['all','All products'],['active','Active'],['low','Low stock'],['out','Out of stock']].map(([value,label]) => `<option value="${value}" ${catalogueFilter === value ? 'selected' : ''}>${label}</option>`).join('')}
-          </select>
           <span class="sub client-product-count" id="catalogueCount" aria-live="polite">${productCountLabel(products.length)}</span>
           <button class="btn" data-refresh>Refresh</button>
           <button class="btn" data-visual-reindex>Reindex images</button>
+        </div>
+        <div class="desk-filters desk-product-filters" aria-label="Filter products">
+          ${[['all','All products'],['active','Active'],['low','Low stock'],['out','Out of stock']].map(([value,label]) => `<button type="button" data-catalogue-filter="${value}" aria-pressed="${catalogueFilter === value}">${label}</button>`).join('')}
         </div>
         <div class="table-wrap client-table-wrap"><table class="table client-product-table" aria-label="Products">
           <thead><tr><th scope="col">Product</th><th scope="col">Price</th><th scope="col">Stock</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
@@ -383,6 +424,21 @@
   }
 
   let inboxFilter = 'all';
+  let inboxQuery = '';
+  const replyDrafts = new Map();
+
+  function updateInboxSearch() {
+    const query = inboxQuery.trim().toLowerCase().replace(/^@/, '');
+    const rows = Array.from(document.querySelectorAll('[data-select-convo]'));
+    let count = 0;
+    for (const row of rows) {
+      const matches = row.dataset.senderSearch.toLowerCase().includes(query);
+      row.hidden = !matches;
+      if (matches) count++;
+    }
+    $('#inboxSearchCount').textContent = count;
+    $('#inboxSearchEmpty').hidden = count !== 0;
+  }
 
   function inbox() {
     const visible = inboxFilter === 'manual' ? state.conversations.filter(item => !item.automation_enabled) : state.conversations;
@@ -391,16 +447,18 @@
     return `<header class="client-page-heading"><div><h1>Inbox</h1><p>Read messages and take over conversations that need your team.</p></div><button class="btn" data-refresh>Refresh</button></header>
       <div class="inbox workspace-inbox ${selected && state.mobileThreadOpen ? 'show-thread' : ''}">
         <section class="conversation-list" aria-labelledby="inbox-list-title">
-          <header class="conversation-list-head"><h2 id="inbox-list-title">Conversations</h2><span class="sub">${visible.length}</span></header>
+          <header class="conversation-list-head"><h2 id="inbox-list-title">Conversations</h2><span class="sub" id="inboxSearchCount" aria-live="polite">${visible.length}</span></header>
+          <label class="client-search desk-inbox-search"><span class="search-glyph" aria-hidden="true"></span><input id="inboxSearch" class="input" type="search" aria-label="Search conversations" placeholder="Find a customer" value="${esc(inboxQuery)}"></label>
           <div class="client-inbox-filters" aria-label="Filter conversations">
             <button type="button" data-inbox-filter="all" aria-pressed="${inboxFilter === 'all'}">All messages</button>
-            <button type="button" data-inbox-filter="manual" aria-pressed="${inboxFilter === 'manual'}">Human takeover</button>
+            <button type="button" data-inbox-filter="manual" aria-pressed="${inboxFilter === 'manual'}">Team queue</button>
           </div>
-          ${visible.map(item => `<button type="button" class="conversation ${selected?.id === item.id ? 'selected' : ''}" data-select-convo="${esc(item.id)}" ${selected?.id === item.id ? 'aria-current="true"' : ''}>
+          ${visible.map(item => `<button type="button" class="conversation ${selected?.id === item.id ? 'selected' : ''}" data-select-convo="${esc(item.id)}" data-sender-search="${esc([item.sender_username, item.sender_id].filter(Boolean).join(' '))}" ${selected?.id === item.id ? 'aria-current="true"' : ''}>
             <span class="overview-avatar" aria-hidden="true">${esc((item.sender_username || 'Instagram').charAt(0).toUpperCase())}</span>
             <span class="inbox-row-detail"><span class="conversation-top"><span class="conversation-name">${esc(senderLabel(item))}</span><span class="thread-status ${item.automation_enabled ? 'automatic' : 'manual'}">${item.automation_enabled ? 'Automated' : 'Human'}</span></span>
             <span class="conversation-preview">${item.context?.product_id ? 'Product enquiry' : 'Instagram DM'}${item.updated_at ? ' · ' + esc(date(item.updated_at)) : ''}</span></span>
-          </button>`).join('') || '<div class="empty">No conversations match this filter.</div>'}
+          </button>`).join('')}
+          <p class="desk-empty" id="inboxSearchEmpty" hidden>No matching conversations.</p>
         </section>
         <section class="thread" aria-label="Conversation">${selected ? thread(selected) : '<div class="empty">Select a conversation.</div>'}</section>
       </div>`;
@@ -412,7 +470,7 @@
       <div class="thread-contact"><span class="overview-avatar" aria-hidden="true">${esc((conversation.sender_username || 'Instagram').charAt(0).toUpperCase())}</span><div><strong>${esc(senderLabel(conversation))}</strong><div class="sub">${conversation.automation_enabled ? 'Automation active' : 'Human takeover'}</div></div></div>
       <div class="thread-action">${conversation.automation_enabled ? `<button class="btn" data-take="${esc(conversation.id)}">Take over</button>` : `<button class="btn success" data-resume="${esc(conversation.id)}">Resume automation</button>`}</div>
     </header><div class="messages" id="messages"><div class="empty">Loading messages.</div></div>
-    <form class="composer" id="replyForm"><textarea class="textarea" id="replyText" rows="1" aria-label="Reply" placeholder="Write a reply…" required></textarea><button class="btn primary" type="submit">Send</button></form>`;
+    <form class="composer" id="replyForm"><textarea class="textarea" id="replyText" rows="1" aria-label="Reply" placeholder="Write a reply…" required>${esc(replyDrafts.get(conversation.id) || '')}</textarea><button class="btn primary" type="submit">Send</button></form>`;
   }
 
   function instagram() {
@@ -478,7 +536,7 @@
 
   async function loadKnowledge(){state.knowledgeDocs=await api('/api/knowledge')}
   async function loadAiAnalytics(){[state.aiAnalytics,state.aiEvaluations]=await Promise.all([api('/api/ai/analytics?days=30'),api('/api/ai/evaluations?days=30&limit=30')])}
-  function knowledge(){return `<div class="page-head"><div><h1 class="page-title">Knowledge base</h1></div><button class="btn" data-refresh-knowledge>Refresh</button></div><div class="grid two"><div class="card"><h3>Add a knowledge document</h3><form id="knowledgeForm"><div class="field"><label>Title</label><input class="input" name="title" required maxlength="200" placeholder="Return and exchange policy"></div><div class="field"><label>Category</label><select class="select" name="category"><option value="faq">FAQ</option><option value="delivery">Delivery</option><option value="returns">Returns</option><option value="exchange">Exchange</option><option value="payment">Payment</option><option value="sizing">Sizing</option><option value="business">Business information</option></select></div><div class="field"><label>Tags (comma-separated)</label><input class="input" name="tags_text" placeholder="return, exchange, 7 days"></div><div class="field"><label>Approved answer / policy</label><textarea class="textarea" name="content" required rows="7" maxlength="12000" placeholder="Write the exact policy the store has approved. Avoid ambiguous promises."></textarea></div><button class="btn primary">Save document</button></form><div class="sub" style="margin-top:12px">RAG uses a lightweight lexical retriever. Product price and stock continue to come from the catalogue, not these documents.</div></div><div class="card"><h3>Saved documents (${state.knowledgeDocs.length})</h3>${state.knowledgeDocs.map(d=>`<div class="knowledge-row"><div style="display:flex;justify-content:space-between;gap:8px"><strong>${esc(d.title)}</strong><button class="btn" data-delete-knowledge="${esc(d.id)}">Delete</button></div><div class="sub">${esc(d.category)} · ${esc((d.tags||[]).join(', '))}</div><p style="white-space:pre-wrap">${esc(d.content)}</p></div>`).join('')||'<div class="empty">No knowledge documents yet. Add your approved delivery, return, payment and FAQ answers.</div>'}</div></div>`}
+  function knowledge(){return `<div class="page-head"><div><h1 class="page-title">Reply knowledge</h1></div><button class="btn" data-refresh-knowledge>Refresh</button></div><div class="grid two"><div class="card"><h3>Add a knowledge document</h3><form id="knowledgeForm"><div class="field"><label>Title</label><input class="input" name="title" required maxlength="200" placeholder="Return and exchange policy"></div><div class="field"><label>Category</label><select class="select" name="category"><option value="faq">FAQ</option><option value="delivery">Delivery</option><option value="returns">Returns</option><option value="exchange">Exchange</option><option value="payment">Payment</option><option value="sizing">Sizing</option><option value="business">Business information</option></select></div><div class="field"><label>Tags (comma-separated)</label><input class="input" name="tags_text" placeholder="return, exchange, 7 days"></div><div class="field"><label>Approved answer / policy</label><textarea class="textarea" name="content" required rows="7" maxlength="12000" placeholder="Write the exact policy the store has approved. Avoid ambiguous promises."></textarea></div><button class="btn primary">Save document</button></form></div><div class="card"><h3>Saved documents (${state.knowledgeDocs.length})</h3>${state.knowledgeDocs.map(d=>`<div class="knowledge-row"><div style="display:flex;justify-content:space-between;gap:8px"><strong>${esc(d.title)}</strong><button class="btn" data-delete-knowledge="${esc(d.id)}">Delete</button></div><div class="sub">${esc(d.category)} · ${esc((d.tags||[]).join(', '))}</div><p style="white-space:pre-wrap">${esc(d.content)}</p></div>`).join('')||'<div class="empty">No knowledge documents yet. Add your approved delivery, return, payment and FAQ answers.</div>'}</div></div>`}
   const expandedAiSections = new Set();
 
   function aiQuality() {
@@ -762,6 +820,10 @@
     }
   }
 
+  function removeFailedThumbnail(event) {
+    if (event.target.matches('.client-product-thumb img')) event.target.remove();
+  }
+
   function bind(){
     document.querySelectorAll('[data-ai-section]').forEach(details => {
       details.ontoggle = () => {
@@ -771,27 +833,38 @@
         else expandedAiSections.delete(section);
       };
     });const back=$('[data-inbox-back]');if (back) back.onclick = () => { state.mobileThreadOpen = false; render(); $('.conversation.selected')?.focus(); };
+    document.querySelectorAll('[data-today-filter]').forEach(button => {
+      button.onclick = () => {
+        todayFilter = button.dataset.todayFilter;
+        render();
+        $('[data-today-filter][aria-pressed="true"]')?.focus();
+      };
+    });
     document.querySelectorAll('[data-go]').forEach(button => {
       button.onclick = () => {
-        state.tab = button.dataset.go;
-        state.mobileThreadOpen = false;
-        if (state.tab === 'catalogue') {
+        const tab = button.dataset.go;
+        if (tab === 'catalogue') {
           catalogueFilter = button.dataset.goFilter || 'all';
+          window.catalogueQuery = '';
           cataloguePage = 1;
         }
-        if (state.tab === 'conversations') inboxFilter = button.dataset.goFilter || 'all';
-        if (dataPages[state.tab]) openDataPage(state.tab);
-        else render();
+        if (tab === 'conversations') {
+          inboxFilter = button.dataset.goFilter || 'all';
+          inboxQuery = '';
+        }
+        openTab(tab);
+        $('#content').focus({preventScroll:true});
         if (button.hasAttribute('data-product-create')) openProductModal();
       };
     });
     document.querySelectorAll('[data-open-convo]').forEach(button => {
       button.onclick = () => {
         inboxFilter = 'all';
+        inboxQuery = '';
         state.selected = button.dataset.openConvo;
-        state.mobileThreadOpen = true;
-        state.tab = 'conversations';
-        render();
+        openTab('conversations', {threadOpen:true});
+        if (matchMedia('(max-width: 760px)').matches) $('[data-inbox-back]')?.focus();
+        else $('#content').focus({preventScroll:true});
       };
     });
     document.querySelectorAll('[data-inbox-filter]').forEach(button => {
@@ -802,13 +875,61 @@
         $('[data-inbox-filter][aria-pressed="true"]')?.focus();
       };
     });
+    const inboxSearch = $('#inboxSearch');
+    if (inboxSearch) {
+      inboxSearch.oninput = () => { inboxQuery = inboxSearch.value; updateInboxSearch(); };
+      updateInboxSearch();
+    }
+    const composerInput = $('#replyText');
+    if (composerInput) {
+      const conversationId = state.selected;
+      composerInput.oninput = () => {
+        if (composerInput.value) replyDrafts.set(conversationId, composerInput.value);
+        else replyDrafts.delete(conversationId);
+      };
+    }
+    const replyForm = $('#replyForm');
+    if (replyForm) {
+      const conversationId = state.selected;
+      replyForm.onsubmit = async event => {
+        event.preventDefault();
+        const submit = replyForm.querySelector('button[type="submit"]');
+        const text = composerInput.value;
+        if (submit.disabled) return;
+        submit.disabled = true;
+        try {
+          const delivery = await api('/api/conversations/' + conversationId + '/reply', {
+            method: 'POST', body: JSON.stringify({text}),
+          });
+          if (replyDrafts.get(conversationId) === text) {
+            replyDrafts.delete(conversationId);
+            if (replyForm.isConnected) composerInput.value = '';
+          }
+          historyCache.delete(conversationId);
+          if (state.tab === 'conversations' && state.selected === conversationId) {
+            await loadMessages(conversationId, {force:true});
+          }
+          toast(delivery.status === 'pending' ? 'Reply queued' : 'Reply sent');
+        } catch (error) { toast(error.message); }
+        finally { submit.disabled = false; }
+      };
+    }
+    const editScope = $('#content');
+    editScope.onclick = async event => {
+      const button = event.target.closest('[data-edit]');
+      if (!button || button.disabled) return;
+      const tab = state.tab;
+      button.disabled = true;
+      try {
+        const product = await api('/api/products/' + encodeURIComponent(button.dataset.edit));
+        if (state.tab === tab && button.isConnected) await openProductModal(product);
+      } catch (error) { toast(error.message); }
+      finally { button.disabled = false; }
+    };
+    editScope.addEventListener('error', removeFailedThumbnail, true);
     const search=$('#productSearch');
     const rows=$('#catalogueRows');
     if(search && rows){
-      rows.addEventListener('error', event => {
-        if (event.target.matches('img')) event.target.remove();
-      }, true);
-
       const pager = $('#cataloguePager');
       const update = () => {
         const products = filteredCatalogue();
@@ -816,7 +937,15 @@
         pager.innerHTML = cataloguePager(products);
         $('#catalogueCount').textContent = productCountLabel(products.length);
       };
-      $('#catalogueFilter').onchange = event => { catalogueFilter = event.target.value; cataloguePage = 1; update(); };
+      const filterButtons = document.querySelectorAll('[data-catalogue-filter]');
+      filterButtons.forEach(button => {
+        button.onclick = () => {
+          catalogueFilter = button.dataset.catalogueFilter;
+          cataloguePage = 1;
+          filterButtons.forEach(filter => filter.setAttribute('aria-pressed', String(filter === button)));
+          update();
+        };
+      });
       search.oninput = () => { window.catalogueQuery = search.value; cataloguePage = 1; update(); };
       pager.onclick = event => {
         const button = event.target.closest('[data-catalogue-page]');
@@ -825,16 +954,8 @@
         update();
         (pager.querySelector(`[data-catalogue-page="${button.dataset.cataloguePage}"]:not(:disabled)`) || pager.querySelector('button:not(:disabled)'))?.focus();
       };
-      rows.onclick = async event => {
-        const button = event.target.closest('[data-edit]');
-        if (!button || button.disabled) return;
-        button.disabled = true;
-        try { await openProductModal(await api('/api/products/' + encodeURIComponent(button.dataset.edit))); }
-        catch (error) { toast(error.message); }
-        finally { button.disabled = false; }
-      };
     }
-    document.querySelectorAll('[data-add-product]').forEach(x=>x.onclick=()=>openProductModal());document.querySelectorAll('[data-visual-reindex]').forEach(x=>x.onclick=async()=>{x.disabled=true;x.textContent='Indexing.';try{const r=await api('/api/products/visual-reindex',{method:'POST'});toast(`Image search index: ${r.indexed} indexed, ${r.failed} failed`)}catch(e){toast(e.message)}finally{x.disabled=false;x.textContent='Reindex image search'}});document.querySelectorAll('[data-refresh]').forEach(x=>x.onclick=async()=>{x.disabled=true;try{await refresh(state.tab);render();toast('Data refreshed')}catch(e){toast(e.message)}finally{x.disabled=false}});const toggle=$('[data-toggle-auto]');if(toggle)toggle.onclick=async()=>{try{await api('/api/clients/automation-settings',{method:'PATCH',body:JSON.stringify({automation_enabled:!state.automation.automation_enabled})});state.automation.automation_enabled=!state.automation.automation_enabled;render();toast('Automation updated')}catch(e){toast(e.message)}};document.querySelectorAll('[data-select-convo]').forEach(x=>x.onclick=()=>{state.selected=x.dataset.selectConvo;state.mobileThreadOpen=true;render();if(matchMedia('(max-width: 760px)').matches)$('[data-inbox-back]')?.focus()});document.querySelectorAll('[data-take]').forEach(x=>x.onclick=async()=>{await changeConversation(x,'take','takeover','Conversation handed to you')});document.querySelectorAll('[data-resume]').forEach(x=>x.onclick=async()=>{await changeConversation(x,'resume','resume','Automation resumed')});const rf=$('#replyForm');if(rf)rf.onsubmit=async e=>{e.preventDefault();const id=state.selected,input=rf.querySelector('#replyText'),submit=rf.querySelector('button[type="submit"]');submit.disabled=true;try{const delivery=await api('/api/conversations/'+id+'/reply',{method:'POST',body:JSON.stringify({text:input.value})});input.value='';historyCache.delete(id);if(rf.isConnected)await loadMessages(id,{force:true});toast(delivery.status==='pending'?'Reply queued':'Reply sent')}catch(err){toast(err.message)}finally{submit.disabled=false}};if($('#messages')&&state.selected)loadMessages(state.selected);const mf=$('#clientMetaForm');if(mf)mf.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(mf));try{const saved=await api('/api/clients/meta-config',{method:'PUT',body:JSON.stringify(d)});state.metaConfig=saved;toast('Meta app settings saved securely. Configure the same webhook verify token in Meta.');await refresh('instagram');render()}catch(err){toast(err.message)}};const imf=$('#manualInstagramForm');if(imf)imf.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(imf));if(!String(d.access_token||'').trim())delete d.access_token;try{await api('/api/instagram/accounts',{method:'POST',body:JSON.stringify(d)});await refresh('instagram');render();toast('Instagram credentials saved securely. Enable messaging after checking the webhook setup.')}catch(err){toast(err.message)}};document.querySelectorAll('[data-instagram-oauth]').forEach(b=>b.onclick=async()=>{const popup=window.open('about:blank','meridin-instagram-oauth','popup,width=620,height=780');if(!popup){toast('Allow popups to connect your Instagram account.');return}b.disabled=true;try{const result=await api('/api/instagram/oauth/start',{method:'POST',body:'{}'});popup.location.href=result.authorization_url}catch(e){popup.close();toast(e.message)}finally{b.disabled=false}});if(!window.__meridinInstagramOAuthListener){window.__meridinInstagramOAuthListener=true;window.addEventListener('message',async e=>{const c=state.metaConfig||{};let expected='';try{expected=new URL(c.instagram_oauth_callback_url).origin}catch{}if(!expected||e.origin!==expected||e.data?.type!=='meridin-instagram-oauth')return;if(e.data.status==='connected'||e.data.status==='subscription_pending'){try{await refresh('instagram');renderShell();render();toast(e.data.status==='connected'?'Instagram connected and messaging enabled.':'Instagram connected; enable messaging to finish setup.')}catch(err){toast('Instagram connected. Refresh the dashboard to update its status.')}}else if(e.data.status==='cancelled'){toast('Instagram connection was cancelled.')}else if(e.data.status==='already_connected'){toast('This Instagram account is connected to another Meridin workspace.')}else{toast('Instagram could not be connected. Reopen the login flow and try again.')}})};document.querySelectorAll('[data-copy-meta-url]').forEach(b=>b.onclick=async()=>{const el=$('#metaWebhookUrl');try{await navigator.clipboard.writeText(el.value);toast('Webhook URL copied')}catch(e){el.select();toast('Select and copy the URL manually')}});document.querySelectorAll('[data-subscribe]').forEach(x=>x.onclick=async()=>{try{await api('/api/instagram/accounts/'+x.dataset.subscribe+'/subscribe',{method:'POST'});await refresh('instagram');render();toast('Instagram messaging enabled')}catch(e){toast(e.message)}});const map=$('[data-map]');if(map)map.onclick=async()=>{try{await api('/api/instagram/mappings',{method:'POST',body:JSON.stringify({instagram_media_id:$('#mapMedia').value,instagram_post_id:$('#mapPost').value,product_id:$('#mapProduct').value})});toast('Product mapping saved')}catch(e){toast(e.message)}};bindAutomationSwitch('#autoToggle','automation_enabled');bindAutomationSwitch('#llmToggle','llm_enabled');const kf=$('#knowledgeForm');if(kf)kf.onsubmit=async e=>{e.preventDefault();const fd=new FormData(kf);try{await api('/api/knowledge',{method:'POST',body:JSON.stringify({title:fd.get('title'),category:fd.get('category'),content:fd.get('content'),tags:String(fd.get('tags_text')||'').split(',').map(x=>x.trim()).filter(Boolean)})});await loadKnowledge();render();toast('Knowledge document saved')}catch(err){toast(err.message)}};document.querySelectorAll('[data-delete-knowledge]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this knowledge document?'))return;try{await api('/api/knowledge/'+b.dataset.deleteKnowledge,{method:'DELETE'});await loadKnowledge();render();toast('Document deleted')}catch(err){toast(err.message)}});const rk=$('[data-refresh-knowledge]');if(rk)rk.onclick=()=>openDataPage('knowledge', true);const ra=$('[data-refresh-ai]');if(ra)ra.onclick=()=>openDataPage('ai', true);document.querySelectorAll('[data-review-event]').forEach(b=>b.onclick=async()=>{try{await api('/api/ai/evaluations/'+b.dataset.reviewEvent+'/review',{method:'POST',body:JSON.stringify({intent_correct:b.dataset.reviewValue==='true'})});await loadAiAnalytics();render();toast('Evaluation review saved')}catch(err){toast(err.message)}});const save=$('[data-save-settings]');if(save)save.onclick=async()=>{try{await api('/api/clients/business-settings',{method:'PATCH',body:JSON.stringify({business_information:$('#businessInfo').value,location:$('#location').value,delivery_info:$('#delivery').value,business_hours:$('#hours').value,contact:$('#contact').value,language:$('#language').value,tone:$('#tone').value})});await api('/api/clients/automation-settings',{method:'PATCH',body:JSON.stringify({language:$('#language').value,tone:$('#tone').value,low_confidence_threshold:Number($('#threshold').value),llm_history_mode:$('#llmHistoryMode').value})});await refresh('settings');render();toast('Settings saved')}catch(e){toast(e.message)}}}
+    document.querySelectorAll('[data-add-product]').forEach(x=>x.onclick=()=>openProductModal());document.querySelectorAll('[data-visual-reindex]').forEach(x=>x.onclick=async()=>{x.disabled=true;x.textContent='Indexing.';try{const r=await api('/api/products/visual-reindex',{method:'POST'});toast(`Image search index: ${r.indexed} indexed, ${r.failed} failed`)}catch(e){toast(e.message)}finally{x.disabled=false;x.textContent='Reindex image search'}});document.querySelectorAll('[data-refresh]').forEach(x=>x.onclick=async()=>{x.disabled=true;try{await refresh(state.tab);render();toast('Data refreshed')}catch(e){toast(e.message)}finally{x.disabled=false}});const toggle=$('[data-toggle-auto]');if(toggle)toggle.onclick=async()=>{try{await api('/api/clients/automation-settings',{method:'PATCH',body:JSON.stringify({automation_enabled:!state.automation.automation_enabled})});state.automation.automation_enabled=!state.automation.automation_enabled;render();$('[data-toggle-auto]')?.focus();toast('Automation updated')}catch(e){toast(e.message)}};document.querySelectorAll('[data-select-convo]').forEach(x=>x.onclick=()=>{state.selected=x.dataset.selectConvo;state.mobileThreadOpen=true;render();if(matchMedia('(max-width: 760px)').matches)$('[data-inbox-back]')?.focus()});document.querySelectorAll('[data-take]').forEach(x=>x.onclick=async()=>{await changeConversation(x,'take','takeover','Conversation handed to you')});document.querySelectorAll('[data-resume]').forEach(x=>x.onclick=async()=>{await changeConversation(x,'resume','resume','Automation resumed')});if($('#messages')&&state.selected)loadMessages(state.selected);const mf=$('#clientMetaForm');if(mf)mf.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(mf));try{const saved=await api('/api/clients/meta-config',{method:'PUT',body:JSON.stringify(d)});state.metaConfig=saved;toast('Meta app settings saved securely. Configure the same webhook verify token in Meta.');await refresh('instagram');render()}catch(err){toast(err.message)}};const imf=$('#manualInstagramForm');if(imf)imf.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(imf));if(!String(d.access_token||'').trim())delete d.access_token;try{await api('/api/instagram/accounts',{method:'POST',body:JSON.stringify(d)});await refresh('instagram');render();toast('Instagram credentials saved securely. Enable messaging after checking the webhook setup.')}catch(err){toast(err.message)}};document.querySelectorAll('[data-instagram-oauth]').forEach(b=>b.onclick=async()=>{const popup=window.open('about:blank','meridin-instagram-oauth','popup,width=620,height=780');if(!popup){toast('Allow popups to connect your Instagram account.');return}b.disabled=true;try{const result=await api('/api/instagram/oauth/start',{method:'POST',body:'{}'});popup.location.href=result.authorization_url}catch(e){popup.close();toast(e.message)}finally{b.disabled=false}});if(!window.__meridinInstagramOAuthListener){window.__meridinInstagramOAuthListener=true;window.addEventListener('message',async e=>{const c=state.metaConfig||{};let expected='';try{expected=new URL(c.instagram_oauth_callback_url).origin}catch{}if(!expected||e.origin!==expected||e.data?.type!=='meridin-instagram-oauth')return;if(e.data.status==='connected'||e.data.status==='subscription_pending'){try{await refresh('instagram');renderShell();render();toast(e.data.status==='connected'?'Instagram connected and messaging enabled.':'Instagram connected; enable messaging to finish setup.')}catch(err){toast('Instagram connected. Refresh the dashboard to update its status.')}}else if(e.data.status==='cancelled'){toast('Instagram connection was cancelled.')}else if(e.data.status==='already_connected'){toast('This Instagram account is connected to another Meridin workspace.')}else{toast('Instagram could not be connected. Reopen the login flow and try again.')}})};document.querySelectorAll('[data-copy-meta-url]').forEach(b=>b.onclick=async()=>{const el=$('#metaWebhookUrl');try{await navigator.clipboard.writeText(el.value);toast('Webhook URL copied')}catch(e){el.select();toast('Select and copy the URL manually')}});document.querySelectorAll('[data-subscribe]').forEach(x=>x.onclick=async()=>{try{await api('/api/instagram/accounts/'+x.dataset.subscribe+'/subscribe',{method:'POST'});await refresh('instagram');render();toast('Instagram messaging enabled')}catch(e){toast(e.message)}});const map=$('[data-map]');if(map)map.onclick=async()=>{try{await api('/api/instagram/mappings',{method:'POST',body:JSON.stringify({instagram_media_id:$('#mapMedia').value,instagram_post_id:$('#mapPost').value,product_id:$('#mapProduct').value})});toast('Product mapping saved')}catch(e){toast(e.message)}};bindAutomationSwitch('#autoToggle','automation_enabled');bindAutomationSwitch('#llmToggle','llm_enabled');const kf=$('#knowledgeForm');if(kf)kf.onsubmit=async e=>{e.preventDefault();const fd=new FormData(kf);try{await api('/api/knowledge',{method:'POST',body:JSON.stringify({title:fd.get('title'),category:fd.get('category'),content:fd.get('content'),tags:String(fd.get('tags_text')||'').split(',').map(x=>x.trim()).filter(Boolean)})});await loadKnowledge();render();toast('Knowledge document saved')}catch(err){toast(err.message)}};document.querySelectorAll('[data-delete-knowledge]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this knowledge document?'))return;try{await api('/api/knowledge/'+b.dataset.deleteKnowledge,{method:'DELETE'});await loadKnowledge();render();toast('Document deleted')}catch(err){toast(err.message)}});const rk=$('[data-refresh-knowledge]');if(rk)rk.onclick=()=>openDataPage('knowledge', true);const ra=$('[data-refresh-ai]');if(ra)ra.onclick=()=>openDataPage('ai', true);document.querySelectorAll('[data-review-event]').forEach(b=>b.onclick=async()=>{try{await api('/api/ai/evaluations/'+b.dataset.reviewEvent+'/review',{method:'POST',body:JSON.stringify({intent_correct:b.dataset.reviewValue==='true'})});await loadAiAnalytics();render();toast('Evaluation review saved')}catch(err){toast(err.message)}});const save=$('[data-save-settings]');if(save)save.onclick=async()=>{try{await api('/api/clients/business-settings',{method:'PATCH',body:JSON.stringify({business_information:$('#businessInfo').value,location:$('#location').value,delivery_info:$('#delivery').value,business_hours:$('#hours').value,contact:$('#contact').value,language:$('#language').value,tone:$('#tone').value})});await api('/api/clients/automation-settings',{method:'PATCH',body:JSON.stringify({language:$('#language').value,tone:$('#tone').value,low_confidence_threshold:Number($('#threshold').value),llm_history_mode:$('#llmHistoryMode').value})});await refresh('settings');render();toast('Settings saved')}catch(e){toast(e.message)}}}
   async function changeConversation(button, key, action, notice) {
     const id = button.dataset[key];
     button.disabled = true;
