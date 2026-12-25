@@ -1,3 +1,4 @@
+import asyncio
 from datetime import datetime, timedelta, timezone
 from typing import Any
 import jwt
@@ -35,8 +36,11 @@ async def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
     if not user_id or not client_id:
         raise HTTPException(status_code=401, detail="Invalid authentication token")
     try:
-        user = await db().users.find_one({"_id": ObjectId(user_id), "client_id": client_id, "$or": [{"active": True}, {"is_active": True}]})
-        client = await db().clients.find_one({"_id": ObjectId(client_id)})
+        user, client = await asyncio.gather(
+            db().users.find_one({"_id": ObjectId(user_id), "client_id": client_id,
+                                 "$or": [{"active": True}, {"is_active": True}]}),
+            db().clients.find_one({"_id": ObjectId(client_id)}, {"active": 1}),
+        )
     except Exception as exc:
         raise HTTPException(status_code=401, detail="Invalid user identity") from exc
     if not user or not client:

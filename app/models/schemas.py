@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Any, Literal, Optional
 from pydantic import BaseModel, EmailStr, Field, ConfigDict, model_validator, field_validator
 
@@ -41,6 +42,20 @@ class RegisterRequest(BaseModel):
         return (self.brand_name or self.name or "").strip()
 
 
+class ClientAccessInput(BaseModel):
+    plan: Literal["trial", "paid_month"]
+    starts_at: datetime | None = None
+
+    @field_validator("starts_at")
+    @classmethod
+    def check_timezone(cls, value: datetime | None) -> datetime | None:
+        if value is not None and value.utcoffset() is None:
+            raise ValueError("Start time must include its timezone")
+        if value is not None and not 2000 <= value.year <= 9998:
+            raise ValueError("Start year must be between 2000 and 9998")
+        return value
+
+
 class AdminClientCreate(BaseModel):
     brand_name: str = Field(min_length=2, max_length=120)
     email: EmailStr
@@ -58,6 +73,8 @@ class AdminClientCreate(BaseModel):
     monthly_llm_limit: int = Field(default=1000, ge=0, le=10000000)
     monthly_llm_token_limit: int = Field(default=1000000, ge=0, le=1000000000)
     monthly_data_limit_mb: int = Field(default=1024, ge=0, le=1000000000)
+    access: ClientAccessInput | None = None
+
 
 class AdminClientUpdate(BaseModel):
     brand_name: Optional[str] = Field(default=None, min_length=2, max_length=120)

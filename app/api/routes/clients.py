@@ -1,3 +1,4 @@
+import asyncio
 from datetime import datetime, timezone
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException
@@ -6,7 +7,8 @@ from app.models.schemas import ClientCreate, BusinessSettingsUpdate, AutomationS
 from app.core.config import settings
 from app.core.security import get_client_id
 from app.services.client_meta_config_service import public_client_meta_config, save_client_meta_config
-from fastapi import Request
+from app.services.client_access import ACCOUNT_FIELDS, access_state
+from app.services.conversation_service import serialize_conversation
 
 router = APIRouter(prefix="/api/clients", tags=["clients"])
 
@@ -19,6 +21,45 @@ async def get_me(client_id: str = Depends(get_client_id)):
     client["id"] = str(client.pop("_id"))
     client.pop("access_token", None)
     return client
+
+
+@router.get("/dashboard")
+async def client_dashboard(client_id: str = Depends(get_client_id)):
+    database = db()
+    scope = {"client_id": client_id}
+    client, accounts, recent, conversations, human, products, active, low = await asyncio.gather(
+        database.clients.find_one({"_id": ObjectId(client_id)}, {
+            "name": 1, "instagram_username": 1, "location": 1, "business_hours": 1,
+            "automation_enabled": 1, "llm_enabled": 1, "automation_access": 1,
+        }),
+        database.instagram_accounts.find({**scope, "active": True}, ACCOUNT_FIELDS)
+        .sort("updated_at", -1).to_list(None),
+        database.conversations.find(scope, {"context.product_id": 1, "sender_id": 1,
+                                            "sender_username": 1, "status": 1,
+                                            "automation_enabled": 1, "updated_at": 1})
+        .sort("updated_at", -1).limit(5).to_list(5),
+        database.conversations.count_documents(scope),
+        database.conversations.count_documents({**scope, "automation_enabled": False}),
+        database.products.count_documents(scope),
+        database.products.count_documents({**scope, "active": True}),
+        database.products.count_documents({**scope, "active": True, "stock": True, "quantity": {"$gt": 0, "$lte": 5}}),
+    )
+    if not client:
+        raise HTTPException(404, "Client not found")
+    return {
+        "client": {key: client.get(key) for key in ("name", "instagram_username")},
+        "business": {key: client.get(key) for key in ("location", "business_hours")},
+        "automation": {
+            "automation_enabled": client.get("automation_enabled", True),
+            "llm_enabled": client.get("llm_enabled", False),
+            "llm_available": _llm_available(),
+        },
+        "accounts": [{**{key: value for key, value in account.items() if key != "_id"},
+                      "id": str(account["_id"])} for account in accounts],
+        "recent": [serialize_conversation(doc) for doc in recent],
+        "summary": {"conversations": conversations, "human": human, "products": products, "active": active, "low": low},
+        "access": access_state(client, accounts),
+    }
 
 
 @router.patch("/me")

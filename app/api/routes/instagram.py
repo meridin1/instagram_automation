@@ -301,8 +301,8 @@ async def subscribe_account(
         {
             "$set": {
                 "webhook_subscribed": True,
-                "webhook_subscribed_at": _utc_now(),
-            }
+            },
+            "$min": {"webhook_subscribed_at": _utc_now()},
         },
     )
 
@@ -907,9 +907,8 @@ async def instagram_oauth_callback(request: Request):
                 {"_id": account["_id"], "client_id": client_id},
                 {"$set": {
                     "webhook_subscribed": True,
-                    "webhook_subscribed_at": _utc_now(),
                     "webhook_subscription_error": None,
-                }},
+                }, "$min": {"webhook_subscribed_at": _utc_now()}},
             )
             logger.info(
                 "Instagram Business Login connected and subscribed: client_id=%s account_id=%s",

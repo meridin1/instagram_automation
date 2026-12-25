@@ -8,6 +8,7 @@ from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError, PyMongoError
 from app.core.config import settings
 from app.database.mongo import db
+from app.services.client_access import automation_access_allowed
 from app.services.product_service import get_product
 from app.services.ai_orchestrator import understand
 from app.services.response_service import build_response
@@ -151,14 +152,24 @@ async def _process_inbound_unlocked(
                 upsert=True,
             )
 
-    if not convo.get("automation_enabled", True) or not client_doc.get("automation_enabled", True):
-        await database.conversations.update_one({"_id": convo["_id"], "client_id": client_id}, {"$set": {"status": "human", "automation_enabled": False, "updated_at": now()}})
+    manual = not convo.get("automation_enabled", True)
+    paused = not client_doc.get("automation_enabled", True)
+    access_paused = not (manual or paused) and not await automation_access_allowed(database, client_doc)
+    if manual or paused or access_paused:
+        # A workspace-level pause must not put every thread into human takeover.
+        # Renewal or re-enabling the workspace should preserve each thread's setting.
+        await database.conversations.update_one(
+            {"_id": convo["_id"], "client_id": client_id},
+            {"$set": {"updated_at": now()}},
+        )
+        intent = "access_paused" if access_paused else "human_handoff"
         await save_inbound({
             "conversation_id": convo["_id"], "client_id": client_id, "direction": "inbound",
             "sender_id": sender_id, "text": text, "source_type": source_type, "source_id": source_id,
-            "external_message_id": external_message_id, "intent": "human_handoff", "intent_source": "rules", "created_at": now(),
+            "external_message_id": external_message_id, "intent": intent, "intent_source": "rules", "created_at": now(),
         })
-        return {"status": "human", "reply": None, "intent": "human_handoff", "conversation_id": str(convo["_id"])}
+        return {"status": "access_paused" if access_paused else "human", "reply": None,
+                "intent": intent, "conversation_id": str(convo["_id"])}
 
     context = dict(convo.get("context", {}))
     # These are one-message delivery instructions. Clear any stale values before
@@ -400,17 +411,18 @@ async def _process_inbound_unlocked(
     return result
 
 
-async def list_conversations(client_id: str, status: str | None = None):
+async def list_conversations(client_id: str, status: str | None = None, *, resolve_usernames: bool = True):
     database = db()
     query = {"client_id": client_id}
     if status:
         query["status"] = status
     docs = await database.conversations.find(query).sort("updated_at", -1).limit(100).to_list(length=100)
-    try:
-        async with asyncio.timeout(3):
-            await _resolve_sender_usernames(database, client_id, docs)
-    except (TimeoutError, PyMongoError, RuntimeError, ValueError):
-        logger.warning("Instagram usernames could not be refreshed for workspace %s", client_id)
+    if resolve_usernames:
+        try:
+            async with asyncio.timeout(3):
+                await _resolve_sender_usernames(database, client_id, docs)
+        except (TimeoutError, PyMongoError, RuntimeError, ValueError):
+            logger.warning("Instagram usernames could not be refreshed for workspace %s", client_id)
     return [serialize_conversation(doc) for doc in docs]
 
 

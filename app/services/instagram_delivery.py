@@ -7,8 +7,10 @@ import httpx
 from bson import ObjectId
 from fastapi import HTTPException
 from pymongo import ReturnDocument
+from pymongo.errors import DuplicateKeyError
 
 from app.database.mongo import db
+from app.services.client_access import automation_access_allowed
 from app.services.client_meta_config_service import get_client_meta_config
 from app.services.instagram_oauth_service import current_instagram_token
 from app.services.instagram_service import InstagramService
@@ -60,11 +62,16 @@ async def _deliver(message: dict) -> tuple[str, datetime | None]:
             or (conversation and conversation.get("automation_enabled") is False
                 and not claim.get("delivery_on_handoff"))
         )
-        if not client or client.get("active") is False or not conversation or auto_paused:
+        access_paused = (
+            claim["sender_id"] == "meridin" and client and not auto_paused
+            and not await automation_access_allowed(database, client)
+        )
+        if not client or client.get("active") is False or not conversation or auto_paused or access_paused:
             await database.messages.update_one(
                 {**key, "delivery_status": "sending"},
                 {"$set": {"delivery_status": "failed", "delivery_updated_at": now(),
-                          "delivery_error": "Delivery canceled because the workspace or thread is paused."}},
+                          "delivery_error": ("Delivery canceled because automation access is paused." if access_paused
+                                             else "Delivery canceled because the workspace or thread is paused.")}},
             )
             return "failed", None
         account = await database.instagram_accounts.find_one({
@@ -115,11 +122,12 @@ async def deliver_reply(reply: dict) -> None:
     database = db()
     photos = reply.get("delivery_photos", [])
     for photo in photos:
-        await database.messages.update_one(
-            {"_id": photo["_id"], "client_id": reply["client_id"]},
-            {"$setOnInsert": photo},
-            upsert=True,
-        )
+        photo_key = {"_id": photo["_id"], "client_id": reply["client_id"]}
+        try:
+            await database.messages.update_one(photo_key, {"$setOnInsert": photo}, upsert=True)
+        except DuplicateKeyError:
+            if not await database.messages.find_one(photo_key, {"_id": 1}):
+                raise
 
     key = {"_id": reply["_id"], "client_id": reply["client_id"]}
     status, _ = await _deliver(reply)

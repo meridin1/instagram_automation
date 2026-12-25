@@ -678,3 +678,14 @@ body:has(.app-shell) .toast {
 @media (max-width: 360px) {
   .sidebar-head .workspace-name { display: none; }
 }
+
+.app-shell .access-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin: 0 0 14px;
+  padding: 12px 16px;
+  color: var(--meridin-ink);
+}
+.access-notice span { color: var(--meridin-muted); font-size: .87rem; }
