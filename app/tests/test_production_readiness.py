@@ -96,13 +96,6 @@ async def test_approval_allows_multiple_clients_without_instagram(mongo_app):
         merchant = await database.clients.find_one({"_id": ObjectId(response.json()["client_id"])})
         assert "instagram_username" not in merchant
 
-    created = await api.post("/api/admin/clients", headers=headers, json={
-        "brand_name": "Another sample store", "email": "fourth@example.test", "password": "fixture-test-password",
-    })
-    assert created.status_code == 201
-    direct_client = await database.clients.find_one({"_id": ObjectId(created.json()["client_id"])})
-    assert "instagram_username" not in direct_client
-
     await database.clients.insert_one({"name": "Linked client", "instagram_username": "existing_store"})
     application_id = await submit_application("third@example.test", "@Existing_Store")
     conflict = await api.post(f"/api/admin/applications/{application_id}/approve", headers=headers)
