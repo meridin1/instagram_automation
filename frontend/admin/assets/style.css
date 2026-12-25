@@ -276,3 +276,19 @@ button { cursor: pointer; }
   .admin-shell .toolbar :is(#search, #clientStatus) { flex: 1 1 100%; min-width: 0; }
   .admin-shell .dashboard-pagination .btn { min-height: 44px; }
 }
+
+.client-row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.access-dialog {
+  width: min(540px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 20px;
+  border: 1px solid var(--meridin-line);
+  border-radius: 16px;
+  background: var(--meridin-surface);
+  color: var(--meridin-ink);
+}
+.access-dialog::backdrop { background: #23173590; }
+.access-dialog .head { margin-bottom: 12px; }
+.access-dialog .head h2 { margin: 0; }
+.access-dialog .field { margin-top: 13px; }
+.access-dialog footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 18px; }

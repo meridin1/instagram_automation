@@ -14,8 +14,12 @@ router = APIRouter(prefix="/api/conversations", tags=["conversations"])
 
 
 @router.get("")
-async def conversations(status: str | None = Query(default=None), client_id: str = Depends(get_client_id)):
-    return await list_conversations(client_id, status)
+async def conversations(
+    status: str | None = Query(default=None),
+    resolve_usernames: bool = True,
+    client_id: str = Depends(get_client_id),
+):
+    return await list_conversations(client_id, status, resolve_usernames=resolve_usernames)
 
 
 @router.get("/{conversation_id}/messages")

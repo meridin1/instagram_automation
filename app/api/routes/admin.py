@@ -7,7 +7,8 @@ from pymongo.errors import DuplicateKeyError
 from app.core.config import settings
 from app.core.security import get_admin_user, hash_password
 from app.database.mongo import db
-from app.models.schemas import AdminClientCreate, AdminClientUpdate
+from app.models.schemas import AdminClientCreate, AdminClientUpdate, ClientAccessInput
+from app.services.client_access import ACCOUNT_FIELDS, access_state, plan_record, utc
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -44,27 +45,71 @@ async def stats(user=Depends(get_admin_user)):
         "data_bytes_this_month": usage.get("bytes", 0),
     }
 
+@router.get("/overview")
+async def overview(user=Depends(get_admin_user)):
+    """Small initial payload for the admin landing page."""
+    database = db()
+    scope = {"is_system": {"$ne": True}}
+    pending = {"status": "pending"}
+    month = _now().strftime("%Y-%m")
+    clients, disabled, connected, applications, pending_count, month_usage = await asyncio.gather(
+        database.clients.count_documents(scope),
+        database.clients.count_documents({**scope, "active": False}),
+        database.instagram_accounts.count_documents({"active": True}),
+        database.signup_applications.find(pending, {"_id": 0, "brand_name": 1, "email": 1})
+        .sort("created_at", 1).limit(3).to_list(3),
+        database.signup_applications.count_documents(pending),
+        database.client_usage.aggregate([
+            {"$match": {"month": month}},
+            {"$group": {"_id": None, "requests": {"$sum": "$llm_requests"},
+                        "tokens": {"$sum": "$llm_total_tokens"},
+                        "bytes": {"$sum": {"$add": [
+                            {"$ifNull": ["$data_in_bytes", 0]}, {"$ifNull": ["$data_out_bytes", 0]},
+                        ]}}}},
+        ]).to_list(1),
+    )
+    usage = month_usage[0] if month_usage else {}
+    return {
+        "clients": clients, "active_clients": clients - disabled, "instagram_accounts": connected,
+        "pending_applications": pending_count, "applications": applications,
+        "llm_requests_this_month": usage.get("requests", 0), "llm_tokens_this_month": usage.get("tokens", 0),
+        "data_bytes_this_month": usage.get("bytes", 0),
+    }
+
+
 @router.get("/clients")
-async def list_clients(user=Depends(get_admin_user)):
+async def list_clients(user=Depends(get_admin_user), include_usage: bool = True):
     database = db()
     clients = await database.clients.find({"is_system": {"$ne": True}}).sort("created_at", -1).to_list(None)
+    return await _client_details(database, clients, include_usage=include_usage)
+
+
+async def _client_details(database, clients: list[dict], *, include_usage: bool = True):
     if not clients:
         return []
     scope = {"client_id": {"$in": [str(client["_id"]) for client in clients]}}
     month = _now().strftime("%Y-%m")
-    users, monthly, lifetime, connected = await asyncio.gather(
+    tasks = [
         database.users.find(scope, {"password_hash": 0}).to_list(None),
-        database.client_usage.find({**scope, "month": month}, {"_id": 0}).to_list(None),
-        database.client_usage_totals.find(scope, {"_id": 0}).to_list(None),
-        database.instagram_accounts.distinct("client_id", {**scope, "active": True}),
-    )
+        database.instagram_accounts.find({**scope, "active": True}, ACCOUNT_FIELDS)
+        .sort("updated_at", -1).to_list(None),
+    ]
+    if include_usage:
+        tasks.extend([
+            database.client_usage.find({**scope, "month": month}, {"_id": 0}).to_list(None),
+            database.client_usage_totals.find(scope, {"_id": 0}).to_list(None),
+        ])
+    users, accounts, *usage_data = await asyncio.gather(*tasks)
+    monthly, lifetime = usage_data if include_usage else ([], [])
     owners_by_client = {}
     for user_doc in users:
         user_doc["id"] = str(user_doc.pop("_id"))
         owners_by_client.setdefault(user_doc["client_id"], []).append(user_doc)
     monthly_by_client = {doc["client_id"]: doc for doc in monthly}
     lifetime_by_client = {doc["client_id"]: doc for doc in lifetime}
-    connected_ids = set(connected)
+    accounts_by_client = {}
+    for account in accounts:
+        accounts_by_client.setdefault(account["client_id"], []).append(account)
     result = []
     for client in clients:
         item = _client(client)
@@ -72,11 +117,51 @@ async def list_clients(user=Depends(get_admin_user)):
         item["users"] = owners_by_client.get(client_id, [])
         item["usage_monthly"] = monthly_by_client.get(client_id, {"month": month})
         item["usage_lifetime"] = lifetime_by_client.get(client_id, {})
-        item["instagram_connected"] = client_id in connected_ids
+        workspace_accounts = accounts_by_client.get(client_id, [])
+        primary = workspace_accounts[0] if workspace_accounts else {}
+        connection = primary.get("webhook_subscribed_at") or primary.get("created_at")
+        item["instagram_connected"] = bool(workspace_accounts)
+        item["instagram_messaging_active"] = any(account.get("webhook_subscribed") for account in workspace_accounts)
+        item["connected_instagram_username"] = primary.get("username")
+        item["instagram_connected_at"] = utc(connection) if connection else None
+        item["access"] = access_state(client, workspace_accounts)
         result.append(item)
     return result
 
 
+
+
+@router.get("/clients/{client_id}")
+async def client_details(client_id: str, user=Depends(get_admin_user)):
+    database = db()
+    client = await database.clients.find_one(_merchant_filter(client_id))
+    if not client:
+        raise HTTPException(404, "Client not found")
+    return (await _client_details(database, [client]))[0]
+
+
+def _merchant_filter(client_id: str) -> dict:
+    if not ObjectId.is_valid(client_id):
+        raise HTTPException(400, "Invalid client id")
+    return {"_id": ObjectId(client_id), "is_system": {"$ne": True}}
+
+
+@router.put("/clients/{client_id}/access")
+async def set_client_access(client_id: str, payload: ClientAccessInput, resume: bool = False, user=Depends(get_admin_user)):
+    database = db()
+    current = _now()
+    client_filter = _merchant_filter(client_id)
+    values = {"automation_access": plan_record(payload, starts_by_default=current), "updated_at": current}
+    if resume:
+        values["automation_enabled"] = True
+    result = await database.clients.update_one(client_filter, {"$set": values})
+    if not result.matched_count:
+        raise HTTPException(404, "Client not found")
+    if resume:
+        await database.automation_settings.update_one(
+            {"client_id": client_id}, {"$set": {"automation_enabled": True, "updated_at": current}}, upsert=True,
+        )
+    return await client_details(client_id, user)
 
 
 @router.get("/applications")
@@ -93,7 +178,9 @@ async def list_signup_applications(user=Depends(get_admin_user)):
 
 
 @router.post("/applications/{application_id}/approve")
-async def approve_signup_application(application_id: str, user=Depends(get_admin_user)):
+async def approve_signup_application(
+    application_id: str, payload: ClientAccessInput | None = None, user=Depends(get_admin_user),
+):
     database = db()
     try:
         oid = ObjectId(application_id)
@@ -137,6 +224,9 @@ async def approve_signup_application(application_id: str, user=Depends(get_admin
             "created_at": now,
             "updated_at": now,
         }
+        if not username:
+            client_doc.pop("instagram_username", None)
+        client_doc["automation_access"] = plan_record(payload or ClientAccessInput(plan="trial"))
         client_result = await database.clients.insert_one(client_doc)
         client_id = str(client_result.inserted_id)
         await database.users.insert_one({
@@ -244,6 +334,10 @@ async def create_client(payload: AdminClientCreate, user=Depends(get_admin_user)
     if await database.users.find_one({"email":email}): raise HTTPException(409,"Email already registered")
     if username and await database.clients.find_one({"instagram_username":username}): raise HTTPException(409,"Instagram username already registered")
     client={"name":payload.brand_name.strip(),"instagram_username":username,"business_information":payload.business_information,"location":payload.location,"delivery_information":payload.delivery_information,"business_hours":payload.business_hours,"language":payload.language,"tone":payload.tone,"automation_enabled":payload.automation_enabled,"llm_enabled":payload.llm_enabled,"rate_limit_per_minute":payload.rate_limit_per_minute,"monthly_llm_limit":payload.monthly_llm_limit,"monthly_llm_token_limit":payload.monthly_llm_token_limit,"monthly_data_limit_mb":payload.monthly_data_limit_mb,"active":True,"created_at":now,"updated_at":now}
+    if not username:
+        client.pop("instagram_username", None)
+    if payload.access:
+        client["automation_access"] = plan_record(payload.access)
     try:
         cr=await database.clients.insert_one(client); cid=str(cr.inserted_id)
         await database.users.insert_one({"client_id":cid,"email":email,"password_hash":hash_password(payload.password),"role":"owner","active":True,"created_at":now,"updated_at":now})
@@ -254,14 +348,20 @@ async def create_client(payload: AdminClientCreate, user=Depends(get_admin_user)
 
 @router.patch("/clients/{client_id}")
 async def update_client(client_id:str,payload:AdminClientUpdate,user=Depends(get_admin_user)):
-    try: oid=ObjectId(client_id)
-    except Exception: raise HTTPException(400,"Invalid client id")
-    current=await db().clients.find_one({"_id":oid})
+    selector = _merchant_filter(client_id)
+    current = await db().clients.find_one(selector)
     if not current: raise HTTPException(404,"Client not found")
     data=payload.model_dump(exclude_unset=True)
     if "brand_name" in data:
         data["name"] = data.pop("brand_name")
-    if "instagram_username" in data: data["instagram_username"]=(data["instagram_username"] or "").strip().lstrip("@").lower() or None
+    unset = {}
+    if "instagram_username" in data:
+        username = (data["instagram_username"] or "").strip().lstrip("@").lower()
+        if username:
+            data["instagram_username"] = username
+        else:
+            data.pop("instagram_username")
+            unset["instagram_username"] = ""
     if "email" in data:
         email=data.pop("email").strip().lower()
         await db().users.update_one({"client_id":client_id,"role":"owner"},{"$set":{"email":email,"updated_at":_now()}})
@@ -269,12 +369,23 @@ async def update_client(client_id:str,payload:AdminClientUpdate,user=Depends(get
         pw=data.pop("password")
         if pw: await db().users.update_one({"client_id":client_id,"role":"owner"},{"$set":{"password_hash":hash_password(pw),"updated_at":_now()}})
     data["updated_at"]=_now()
-    if data: await db().clients.update_one({"_id":oid},{"$set":data})
+    update = {"$set": data}
+    if unset:
+        update["$unset"] = unset
+    await db().clients.update_one(selector, update)
     sync_fields = {k: data[k] for k in ("automation_enabled", "llm_enabled", "language", "tone") if k in data}
     if sync_fields:
         sync_fields["updated_at"] = _now()
         await db().automation_settings.update_one({"client_id": client_id}, {"$set": sync_fields}, upsert=True)
-    return _client(await db().clients.find_one({"_id":oid}))
+    business_fields = {
+        ("delivery_info" if key == "delivery_information" else key): data[key]
+        for key in ("business_information", "location", "delivery_information", "business_hours", "language", "tone")
+        if key in data
+    }
+    if business_fields:
+        business_fields["updated_at"] = data["updated_at"]
+        await db().business_settings.update_one({"client_id": client_id}, {"$set": business_fields}, upsert=True)
+    return _client(await db().clients.find_one(selector))
 
 @router.post("/clients/{client_id}/disable")
 async def disable_client(client_id:str,user=Depends(get_admin_user)):
@@ -285,21 +396,17 @@ async def enable_client(client_id:str,user=Depends(get_admin_user)):
     return await _set_client_active(client_id,True)
 
 async def _set_client_active(client_id, active):
-    try: oid=ObjectId(client_id)
-    except Exception: raise HTTPException(400,"Invalid client id")
-    r=await db().clients.update_one({"_id":oid},{"$set":{"active":active,"updated_at":_now()}})
+    r=await db().clients.update_one(_merchant_filter(client_id),{"$set":{"active":active,"updated_at":_now()}})
     if not r.matched_count: raise HTTPException(404,"Client not found")
     await db().users.update_many({"client_id":client_id},{"$set":{"active":active,"updated_at":_now()}})
-    if not active: await db().conversations.update_many({"client_id":client_id},{"$set":{"automation_enabled":False,"status":"human"}})
     return {"ok":True,"active":active,"client_id":client_id}
 
 @router.delete("/clients/{client_id}")
 async def delete_client(client_id:str,user=Depends(get_admin_user)):
-    try: oid=ObjectId(client_id)
-    except Exception: raise HTTPException(400,"Invalid client id")
-    client=await db().clients.find_one({"_id":oid})
+    selector = _merchant_filter(client_id)
+    client = await db().clients.find_one(selector)
     if not client: raise HTTPException(404,"Client not found")
     for collection in ["users","products","conversations","messages","instagram_accounts","product_mappings","business_settings","automation_settings","client_usage","client_usage_totals","client_rate_windows","llm_usage_events"]:
         await db()[collection].delete_many({"client_id":client_id})
-    await db().clients.delete_one({"_id":oid})
+    await db().clients.delete_one(selector)
     return {"ok":True,"deleted_client_id":client_id}

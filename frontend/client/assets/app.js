@@ -147,15 +147,11 @@
     if(!token()) return renderLogin();
     $('#app').innerHTML = '<div class="container" role="status">Loading workspace…</div>';
     try{
-      const [client,business,automation,products,conversations,accounts] = await Promise.all([
-        api('/api/clients/me'), api('/api/clients/business-settings'), api('/api/clients/automation-settings'),
-        api('/api/products?list_view=true'), api('/api/conversations'), api('/api/instagram/accounts'),
-      ]);
-      Object.assign(state, {client,business,automation,products,conversations,accounts,
-        selected: conversations[0]?.id || null});
-      if (!accounts.length) state.tab = 'instagram';
+      const overview = await api('/api/clients/dashboard');
+      Object.assign(state, overview);
+      if (!state.accounts.length) state.tab = 'instagram';
       renderShell();
-      if (dataPages[state.tab]) await openDataPage(state.tab);
+      if (dataPages[state.tab]) openDataPage(state.tab);
       else render();
     }catch(e){ if(/token|authentication|401|unauthorized/i.test(e.message)) {logout();return;} $('#app').innerHTML = `<div class="container"><p role="alert">Could not load the workspace. ${esc(e.message)}</p><button id="retryClientBoot" class="btn">Try again</button></div>`;$('#retryClientBoot').onclick=boot; }
   }
@@ -190,12 +186,18 @@
         state.tab = button.dataset.tab;
         state.mobileThreadOpen = false;
         if (dataPages[state.tab]) openDataPage(state.tab);
-        else render();
+        else {
+          render();
+          if (state.tab === 'dashboard') refreshOverview();
+        }
       };
     });
     $('#logout').onclick=logout;
   }
   const dataPages = {
+    catalogue: {title:'Catalogue', load: () => refresh('catalogue')},
+    conversations: {title:'Inbox', load: () => refresh('conversations')},
+    settings: {title:'Settings', load: () => refresh('settings')},
     ai: { title: 'AI quality & usage', load: loadAiAnalytics },
     knowledge: { title: 'Knowledge base', load: loadKnowledge },
     instagram: { title: 'Instagram connection', load: async () => { state.metaConfig = await api('/api/clients/meta-config'); } }
@@ -226,32 +228,40 @@
     }
     if(state.tab==='dashboard')c.innerHTML=dashboard(); if(state.tab==='catalogue')c.innerHTML=catalogue(); if(state.tab==='conversations')c.innerHTML=inbox(); if(state.tab==='instagram')c.innerHTML=instagram(); if(state.tab==='settings')c.innerHTML=settings(); if(state.tab==='knowledge')c.innerHTML=knowledge(); if(state.tab==='ai')c.innerHTML=aiQuality(); bind(); }
 
+  async function refreshOverview() {
+    try {
+      const snapshot = await api('/api/clients/dashboard');
+      if (state.tab === 'dashboard') {
+        Object.assign(state, snapshot);
+        render();
+      }
+    } catch { /* Leave the current overview visible while offline. */ }
+  }
+
   function senderLabel(conversation) {
     return conversation.sender_username ? '@' + conversation.sender_username : conversation.sender_id;
   }
 
   function dashboard() {
-    const active = state.products.filter(product => product.active).length;
-    const low = state.products.filter(product => product.active && product.quantity > 0 && product.quantity <= 5).length;
-    const total = state.conversations.length;
-    const human = state.conversations.filter(conversation => !conversation.automation_enabled).length;
+    const {active, low, conversations:total, human, products} = state.summary;
     const automationShare = total ? ((total - human) / total) * 100 : 0;
     const fallback = state.automation?.llm_available === false ? 'Unavailable' : state.automation?.llm_enabled ? 'On' : 'Off';
 
     return `<header class="overview-heading"><h1>Overview</h1><button class="btn primary" data-go="instagram">${state.accounts.length ? 'Manage Instagram' : 'Connect Instagram'}</button></header>
+      ${accessNotice()}
       <div class="grid kpis overview-metrics">
         <button type="button" class="card metric-primary metric-link" data-go="conversations"><span class="metric-arrow" aria-hidden="true"></span>
           <span class="kpi-label">Open conversations</span><strong class="kpi-value">${total}</strong><span class="kpi-note">${human} with human takeover</span>
           <span class="metric-progress" aria-hidden="true"><span style="inline-size:${automationShare}%"></span></span>
         </button>
-        <button type="button" class="card metric-link" data-go="catalogue"><span class="metric-arrow" aria-hidden="true"></span><span class="kpi-label">Active products</span><strong class="kpi-value">${active}</strong><span class="kpi-note">of ${state.products.length} catalogue items</span></button>
+        <button type="button" class="card metric-link" data-go="catalogue"><span class="metric-arrow" aria-hidden="true"></span><span class="kpi-label">Active products</span><strong class="kpi-value">${active}</strong><span class="kpi-note">of ${products} catalogue items</span></button>
         <button type="button" class="card metric-link" data-go="settings"><span class="metric-arrow" aria-hidden="true"></span><span class="kpi-label">Automation enabled</span><strong class="kpi-value">${total - human}</strong><span class="kpi-note">Conversations in the inbox</span></button>
         <div class="card"><div class="kpi-label">Low stock</div><div class="kpi-value">${low}</div><div class="kpi-note">5 or fewer units</div></div>
       </div>
       <div class="overview-panels">
         <section class="card overview-panel">
           <header class="overview-panel-head"><h2>Recent conversations</h2><button class="btn" data-go="conversations">Open inbox <span aria-hidden="true">→</span></button></header>
-          ${state.conversations.slice(0,5).map(conversation => `<button class="conversation overview-conversation" type="button" data-open-convo="${esc(conversation.id)}">
+          ${state.recent.map(conversation => `<button class="conversation overview-conversation" type="button" data-open-convo="${esc(conversation.id)}">
             <span class="overview-avatar" aria-hidden="true">${esc((conversation.sender_username || 'Instagram').charAt(0).toUpperCase())}</span>
             <span class="overview-row-detail"><strong>${esc(senderLabel(conversation))}</strong><span class="sub">${conversation.context?.product_id ? 'Product enquiry' : 'Instagram DM'}${conversation.updated_at ? ' · ' + esc(date(conversation.updated_at)) : ''}</span></span>
             <span class="overview-row-status">${conversation.automation_enabled ? 'Automated' : 'Human takeover'}</span>
@@ -259,11 +269,27 @@
         </section>
         <section class="card overview-panel overview-controls">
           <header class="overview-panel-head"><h2>Automation</h2></header>
-          <div class="switchline"><strong>DM automation</strong><button class="toggle ${state.automation?.automation_enabled ? 'on' : ''}" data-toggle-auto aria-label="DM automation" role="switch" aria-checked="${Boolean(state.automation?.automation_enabled)}"><span></span></button></div>
+          <div class="switchline"><strong>DM automation</strong><button class="toggle ${state.automation?.automation_enabled ? 'on' : ''}" data-toggle-auto ${state.access?.allows_automation === false ? 'disabled' : ''} aria-label="DM automation" role="switch" aria-checked="${Boolean(state.automation?.automation_enabled)}"><span></span></button></div>
           <div class="switchline"><strong>LLM fallback</strong><span class="sub">${fallback}</span></div>
           <div class="overview-business"><strong>Business</strong><span>${esc(state.business?.location || 'Location not configured')}</span><span class="sub">${esc(state.business?.business_hours || 'Business hours not configured')}</span></div>
         </section>
       </div>`;
+  }
+
+  function accessNotice() {
+    const access = state.access;
+    if (!access?.plan) return '';
+    const label = access.plan === 'trial' ? '7-day trial' : 'One-month paid access';
+    const time = value => new Intl.DateTimeFormat('en-IN', {
+      dateStyle:'medium', timeStyle:'short', timeZone:'Asia/Kolkata',
+    }).format(new Date(value)) + ' IST';
+    const details = {
+      awaiting_instagram: 'Starts when Instagram messaging is enabled.',
+      scheduled: access.starts_at ? 'Starts ' + time(access.starts_at) + '.' : '',
+      active: access.ends_at ? 'Ends ' + time(access.ends_at) + '.' : '',
+      expired: 'Automatic replies are paused. Contact Meridin to renew. You can still use the Inbox.',
+    };
+    return `<section class="card access-notice" aria-label="Automation access"><strong>${label}</strong><span>${esc(details[access.status])}</span></section>`;
   }
 
   const cataloguePageSize = 25;
@@ -341,6 +367,7 @@
     </div>`;
 
     return `<header class="overview-heading"><h1>Instagram connection</h1></header>
+      ${accessNotice()}
       <section class="card workspace-panel connection-panel" aria-labelledby="instagram-account-title">
         <div class="connection-identity">
           <span class="connection-icon" aria-hidden="true"><span></span></span>
@@ -485,6 +512,7 @@
     const options = (values, selected) => [...new Set([...values, ...(selected ? [selected] : [])])]
       .map(value => `<option${value === selected ? ' selected' : ''}>${esc(value)}</option>`).join('');
     return `<header class="overview-heading"><h1>Settings</h1><button class="btn primary" data-save-settings>Save changes</button></header>
+      ${accessNotice()}
       <div class="settings-panels">
         <section class="card workspace-panel business-panel" aria-labelledby="business-heading">
           <header class="workspace-panel-head"><h2 id="business-heading">Business information</h2></header>
@@ -686,7 +714,7 @@
         if (details.open) expandedAiSections.add(section);
         else expandedAiSections.delete(section);
       };
-    });const back=$('[data-inbox-back]');if(back)back.onclick=()=>{state.mobileThreadOpen=false;render();$('.conversation.selected')?.focus()};document.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>{state.tab=x.dataset.go;if(dataPages[state.tab])openDataPage(state.tab);else render()});document.querySelectorAll('[data-open-convo]').forEach(x=>x.onclick=()=>{state.selected=x.dataset.openConvo;state.mobileThreadOpen=true;state.tab='conversations';render()});const search=$('#productSearch');
+    });const back=$('[data-inbox-back]');if(back)back.onclick=()=>{state.mobileThreadOpen=false;render();$('.conversation.selected')?.focus()};document.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>{state.tab=x.dataset.go;if(dataPages[state.tab])openDataPage(state.tab);else render()});document.querySelectorAll('[data-open-convo]').forEach(x=>x.onclick=()=>{state.selected=x.dataset.openConvo;state.mobileThreadOpen=true;state.tab='conversations';openDataPage('conversations')});const search=$('#productSearch');
     const rows=$('#catalogueRows');
     if(search && rows){
       const pager = $('#cataloguePager');
@@ -727,15 +755,35 @@
     finally { button.disabled = false; }
   }
 
+  function updateInboxNames(snapshot, rows) {
+    if (state.conversations !== snapshot) return;
+    const names = new Map(rows.filter(row => row.sender_username).map(row => [row.id, row.sender_username]));
+    for (const item of snapshot) if (names.has(item.id)) item.sender_username = names.get(item.id);
+    for (const item of state.recent) if (names.has(item.id)) item.sender_username = names.get(item.id);
+    if (state.tab !== 'conversations') return;
+    document.querySelectorAll('[data-select-convo]').forEach(row => {
+      const name = names.get(row.dataset.selectConvo);
+      if (name) row.querySelector('.conversation-name').textContent = '@' + name;
+    });
+    const selectedName = names.get(state.selected);
+    const contact = $('.thread-contact strong');
+    if (selectedName && contact) contact.textContent = '@' + selectedName;
+  }
+
   async function refresh(tab) {
     if (tab === 'catalogue') state.products = await api('/api/products?list_view=true');
     if (tab === 'conversations') {
-      state.conversations = await api('/api/conversations');
+      const snapshot = await api('/api/conversations?resolve_usernames=false');
+      state.conversations = snapshot;
+      if (snapshot.some(item => !item.sender_username && /^\d+$/.test(item.sender_id))) {
+        api('/api/conversations').then(rows => updateInboxNames(snapshot, rows)).catch(() => {});
+      }
       if (!state.conversations.some(item => item.id === state.selected)) state.selected = state.conversations[0]?.id || null;
       historyCache.delete(state.selected);
     }
     if (tab === 'instagram') {
-      [state.accounts, state.metaConfig] = await Promise.all([api('/api/instagram/accounts'), api('/api/clients/meta-config')]);
+      const [overview, config] = await Promise.all([api('/api/clients/dashboard'), api('/api/clients/meta-config')]);
+      Object.assign(state, overview, {metaConfig:config});
     }
     if (tab === 'settings') {
       [state.business, state.automation] = await Promise.all([api('/api/clients/business-settings'), api('/api/clients/automation-settings')]);

@@ -27,6 +27,19 @@ def db() -> AsyncIOMotorDatabase:
     return _database
 
 
+async def prepare_database_schema():
+    """Run repeatable schema preparation once per schema version and database."""
+    database = db()
+    # Bump this identifier when startup migrations or indexes change.
+    migration = {"_id": "client-access-dashboard-v1"}
+    if await database.schema_migrations.find_one(migration, {"_id": 1}):
+        return
+    await ensure_indexes()
+    await database.schema_migrations.update_one(
+        migration, {"$setOnInsert": {"completed_at": datetime.now(timezone.utc)}}, upsert=True,
+    )
+
+
 async def ensure_indexes():
     database = db()
     # This is a shared-platform-key architecture: remove legacy per-client LLM keys.
@@ -81,6 +94,10 @@ async def ensure_indexes():
         await database.instagram_accounts.update_one({"_id": account["_id"]}, {"$set": {"access_token_encrypted": encrypt_secret(account["access_token"])}, "$unset": {"access_token": ""}})
     await database.instagram_accounts.create_index("instagram_user_id", unique=True, name="instagram_account_global_unique")
     await database.conversations.create_index([("client_id", 1), ("sender_id", 1)], unique=True)
+    await database.conversations.create_index([("client_id", 1), ("updated_at", -1)])
+    await database.conversations.create_index([("client_id", 1), ("automation_enabled", 1)])
+    await database.instagram_accounts.create_index([("client_id", 1), ("active", 1), ("updated_at", -1)])
+    await database.client_usage.create_index("month")
     await database.conversation_locks.create_index("lease_until", expireAfterSeconds=300)
     await database.messages.create_index([("client_id", 1), ("conversation_id", 1), ("created_at", -1), ("_id", -1)])
     await database.messages.create_index([("client_id", 1), ("external_message_id", 1)], unique=True, partialFilterExpression={"external_message_id": {"$type": "string"}}, name="client_external_message_unique")

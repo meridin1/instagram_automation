@@ -364,3 +364,108 @@ async def test_catalogue_list_view_preserves_variant_stock_and_omits_editor_fiel
     assert "description" not in row and "variants" not in row
     full = await http.get(f"/api/products/{item.inserted_id}", headers=owner)
     assert full.status_code == 200 and full.json()["description"] == "Editor description"
+
+
+def test_access_schedule_waits_for_messaging_and_clamps_paid_month():
+    from datetime import datetime, timezone
+    from app.services.client_access import IST, access_state
+
+    start = datetime(2027, 1, 31, 9, 30, tzinfo=IST)
+    subscription = {"active": True, "webhook_subscribed": True,
+                    "webhook_subscribed_at": datetime(2027, 1, 30, tzinfo=timezone.utc)}
+    plan = {"automation_access": {"plan": "paid_month", "not_before": start}}
+    assert access_state(plan, [], now=start)["status"] == "awaiting_instagram"
+    assert access_state(plan, [subscription], now=start - timedelta(seconds=1))["status"] == "scheduled"
+    live = access_state(plan, [subscription], now=start)
+    assert live["starts_at"] == start
+    assert live["ends_at"] == datetime(2027, 2, 28, 9, 30, tzinfo=IST)
+    assert access_state(plan, [subscription], now=live["ends_at"])["status"] == "expired"
+
+    later = {**subscription, "webhook_subscribed_at": start + timedelta(days=2)}
+    plan["automation_access"]["plan"] = "trial"
+    trial = access_state(plan, [later], now=start + timedelta(days=2))
+    assert trial["starts_at"] == later["webhook_subscribed_at"]
+    assert trial["ends_at"] == trial["starts_at"] + timedelta(days=7)
+    assert access_state({}, [])["allows_automation"] is True
+
+
+@pytest.mark.asyncio
+async def test_plan_approval_pauses_inbound_automation_and_queued_delivery_then_renews(mongo_app, monkeypatch):
+    from app.services.conversation_service import process_inbound
+
+    database, api = mongo_app
+    platform, _ = await _tenant(database, "platform")
+    owner = await database.users.find_one({"client_id": platform})
+    await database.users.update_one({"_id": owner["_id"]}, {"$set": {"role": "admin"}})
+    admin_headers = {"Authorization": f"Bearer {create_access_token(str(owner['_id']), platform, 'admin')}"}
+
+    application_id = (await database.signup_applications.insert_one({
+        "email": "merchant@example.test", "brand_name": "Merchant", "status": "pending",
+        "password_hash": "fixture", "automation_enabled": True,
+    })).inserted_id
+    approved = await api.post(f"/api/admin/applications/{application_id}/approve", headers=admin_headers, json={"plan": "trial"})
+    assert approved.status_code == 200
+    tenant = approved.json()["client_id"]
+    merchant = await database.users.find_one({"client_id": tenant})
+    headers = {"Authorization": f"Bearer {create_access_token(str(merchant['_id']), tenant)}"}
+    plan_url = f"/api/admin/clients/{tenant}/access"
+    assert (await api.put(plan_url, headers=headers, json={"plan": "paid_month"})).status_code == 403
+
+    dashboard = await api.get("/api/clients/dashboard", headers=headers)
+    assert dashboard.json()["access"]["status"] == "awaiting_instagram"
+    edited = await api.patch(f"/api/admin/clients/{tenant}", headers=admin_headers, json={
+        "location": "Kochi", "delivery_information": "Ships within two days",
+    })
+    assert edited.status_code == 200
+    business = (await api.get("/api/clients/business-settings", headers=headers)).json()
+    assert business["location"] == "Kochi"
+    assert business["delivery_info"] == "Ships within two days"
+    now = instagram_delivery.now()
+    account = (await database.instagram_accounts.insert_one({
+        "client_id": tenant, "instagram_user_id": "access-test-shop", "username": "access_shop",
+        "active": True, "webhook_subscribed": True, "webhook_subscribed_at": now - timedelta(days=8),
+        "access_token_encrypted": encrypt_secret("fixture-token"),
+    })).inserted_id
+
+    status = (await api.get(f"/api/admin/clients/{tenant}", headers=admin_headers)).json()
+    assert status["instagram_connected"] and status["instagram_messaging_active"]
+    assert status["access"]["status"] == "expired"
+    monkeypatch.setattr(instagram_delivery.InstagramService, "subscribe_messages", AsyncMock(return_value={"success": True}))
+    reconnected = await api.post(f"/api/instagram/accounts/{account}/subscribe", headers=headers)
+    assert reconnected.status_code == 200
+    assert (await api.get("/api/clients/dashboard", headers=headers)).json()["access"]["status"] == "expired"
+
+    send = AsyncMock(return_value={"message_id": "fixture-manual-reply"})
+    monkeypatch.setattr(instagram_delivery.InstagramService, "send_text", send)
+
+    paused = await process_inbound(client_id=tenant, sender_id="buyer", text="Do you have a shirt?",
+                                   instagram_account_id=str(account), send_to_instagram=True,
+                                   external_message_id="access-expired-message")
+    assert paused["status"] == "access_paused"
+    assert await database.messages.count_documents({"client_id": tenant, "direction": "inbound"}) == 1
+    thread = await database.conversations.find_one({"client_id": tenant})
+    assert thread["automation_enabled"] is True
+
+    queued = {"_id": ObjectId(), "client_id": tenant, "conversation_id": thread["_id"],
+              "sender_id": "meridin", "text": "Old reply", "delivery_status": "pending",
+              "delivery_next_at": now, "delivery_recipient_id": "buyer", "delivery_account_id": account}
+    await database.messages.insert_one(queued)
+    await instagram_delivery.deliver_reply(queued)
+    assert (await database.messages.find_one({"_id": queued["_id"]}))["delivery_status"] == "failed"
+    send.assert_not_awaited()
+
+    reply = await api.post(f"/api/conversations/{thread['_id']}/reply", headers=headers, json={"text": "Staff reply"})
+    assert reply.status_code == 200
+    send.assert_awaited_once()
+
+    renewed = await api.put(plan_url + "?resume=true", headers=admin_headers, json={"plan": "paid_month"})
+    assert renewed.status_code == 200
+    assert renewed.json()["access"]["status"] == "active"
+    assert renewed.json()["access"]["plan"] == "paid_month"
+    assert (await database.conversations.find_one({"_id": thread["_id"]}))["automation_enabled"] is False
+    assert (await api.post(f"/api/conversations/{thread['_id']}/resume", headers=headers)).status_code == 200
+    resumed = await process_inbound(client_id=tenant, sender_id="buyer", text="Hi",
+                                    instagram_account_id=str(account), send_to_instagram=True,
+                                    external_message_id="access-renewed-message")
+    assert resumed["reply"]
+    assert send.await_count == 2

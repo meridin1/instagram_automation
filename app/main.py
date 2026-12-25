@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.core.config import settings
-from app.database.mongo import connect_db, close_db, ensure_indexes
+from app.database.mongo import connect_db, close_db, prepare_database_schema
 from app.api.routes import health, auth, clients, products, conversations, instagram, search, admin, catalogue_options, knowledge, ai_analytics
 
 logging.basicConfig(level=getattr(logging, settings.log_level.upper(), logging.INFO))
@@ -18,7 +18,7 @@ logging.getLogger("httpcore").setLevel(logging.WARNING)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await connect_db()
-    await ensure_indexes()
+    await prepare_database_schema()
     from app.services.admin_bootstrap import ensure_admin
     await ensure_admin()
     recovery = None
