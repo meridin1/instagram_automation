@@ -1596,3 +1596,7 @@ button.m-metric.accent:hover { background: var(--purple-hover); }
 @media (min-width: 901px) {
   .m-admin-catalogue-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+@media (max-width: 480px) {
+  .m-advanced .m-seg { flex-wrap: wrap; max-width: 100%; }
+}
