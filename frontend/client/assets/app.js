@@ -33,10 +33,9 @@
   function logout(){localStorage.removeItem('meridin_token'); location.reload();}
 
   function renderAuth({ heading, description, content, illustration = true }) {
-    $('#app').innerHTML = `<main class="workspace-auth"><div class="workspace-auth-card${illustration ? '' : ' workspace-auth-compact'}">
+    $('#app').innerHTML = `<main class="workspace-auth editorial-auth"><div class="workspace-auth-card${illustration ? '' : ' workspace-auth-compact'}">
       ${illustration ? `<div class="workspace-auth-cover">
         <img src="/dashboard/assets/instagram-auth-cover.webp" alt="" fetchpriority="high" width="960" height="1200">
-        <div class="workspace-auth-caption">Turn DMs<br>into orders.</div>
       </div>` : ''}
       <section class="workspace-auth-panel" aria-labelledby="workspace-auth-heading">
         <header class="workspace-auth-header">
@@ -197,9 +196,9 @@
   const dataPages = {
     catalogue: {title:'Catalogue', load: () => refresh('catalogue')},
     conversations: {title:'Inbox', load: () => refresh('conversations')},
-    settings: {title:'Settings', load: () => refresh('settings')},
-    ai: { title: 'AI quality & usage', load: loadAiAnalytics },
-    knowledge: { title: 'Knowledge base', load: loadKnowledge },
+    settings: {title:'Store settings', load: () => refresh('settings')},
+    ai: { title: 'AI quality', load: loadAiAnalytics },
+    knowledge: { title: 'Reply knowledge', load: loadKnowledge },
     instagram: { title: 'Instagram connection', load: async () => { state.metaConfig = await api('/api/clients/meta-config'); } }
   };
   async function openDataPage(tab, force = false) {
@@ -321,7 +320,18 @@
   let cataloguePage = 1;
   let catalogueEditorRequest;
 
-  function filteredCatalogue(){const q=(window.catalogueQuery||'').toLowerCase();return state.products.filter(p=>(p.name+' '+(p.sku||'')+' '+(p.category||'')+' '+(p.subcategory||'')+' '+(p.product_type||'')+' '+(p.department||'')+' '+(p.target_gender||'')).toLowerCase().includes(q));}
+  let stockFilter = 'all';
+
+  function filteredCatalogue() {
+    const query = (window.catalogueQuery || '').trim().toLowerCase();
+    return state.products.filter(product => {
+      const available = product.stock ? Number(product.quantity) || 0 : 0;
+      if (stockFilter === 'low' && (!product.active || available < 1 || available > 5)) return false;
+      if (stockFilter === 'out' && (!product.active || available > 0)) return false;
+      return [product.name, product.sku, product.category, product.subcategory, product.product_type, product.department, product.target_gender]
+        .some(value => String(value || '').toLowerCase().includes(query));
+    });
+  }
   function catalogueRows(ps){
     return ps.map(p=>`<tr><td class="catalogue-product"><div class="product-cell">${p.image_url ? `<img class="thumb" alt="" width="48" height="48" loading="lazy" decoding="async" src="${esc(p.image_url)}">` : '<span class="thumb catalogue-placeholder" aria-hidden="true"></span>'}<div><strong>${esc(p.name)}</strong><div class="sub">${esc([p.department,p.category,p.subcategory,p.product_type].filter(Boolean).join(' / ')||'Uncategorised')} · ${esc(p.sku||'No SKU')}</div></div></div></td><td data-label="Price">${p.sale_price?`<strong>${money(p.sale_price)}</strong><div class="sub" style="text-decoration:line-through">${money(p.price)}</div>`:money(p.price)}</td><td data-label="Stock">${p.quantity}<div class="sub">${p.stock?'Available':'Out of stock'}</div></td><td data-label="Status"><span class="badge ${p.active?'green':'red'}">${p.active?'Active':'Paused'}</span></td><td data-label="Instagram">${p.instagram_media_id?'<span class="badge green">Mapped</span>':'<span class="badge">Not mapped</span>'}</td><td class="catalogue-actions"><button class="btn" data-edit="${p.id}">Edit</button></td></tr>`).join('')||'<tr><td colspan="6"><div class="empty">No products found.</div></td></tr>';
   }
@@ -342,12 +352,15 @@
 
   function catalogue() {
     const products = filteredCatalogue();
-    return `<header class="overview-heading"><h1>Catalogue</h1><button class="btn primary" data-add-product>Add product</button></header>
-      <section class="card workspace-panel catalogue-panel" aria-label="Product catalogue">
-        <div class="catalogue-toolbar">
+    return `<header class="overview-heading editorial-page-head"><h1>Catalogue</h1><button class="btn primary" data-add-product>Add product</button></header>
+      <section class="catalogue-panel editorial-catalogue" aria-label="Product catalogue">
+        <div class="catalogue-toolbar editorial-tools">
           <label class="catalogue-search"><span class="search-glyph" aria-hidden="true"></span><input class="input search" id="productSearch" aria-label="Search products" value="${esc(window.catalogueQuery || '')}" placeholder="Search products or SKU"></label>
+          <select class="select editorial-filter" id="stockFilter" aria-label="Filter stock">
+            ${[['all','All stock'],['low','Low stock'],['out','Out of stock']].map(([value,label]) => `<option value="${value}" ${stockFilter === value ? 'selected' : ''}>${label}</option>`).join('')}
+          </select>
           <span class="sub" id="catalogueCount" aria-live="polite">${productCountLabel(products.length)}</span>
-          <div class="workspace-actions"><button class="btn" data-refresh>Refresh</button><button class="btn" data-visual-reindex>Reindex image search</button></div>
+          <div class="workspace-actions"><button type="button" class="btn" data-refresh>Refresh</button><button type="button" class="btn" data-visual-reindex>Reindex image search</button></div>
         </div>
         <div class="table-wrap"><table class="table catalogue-table" aria-label="Products">
           <thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Status</th><th>Instagram</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
@@ -357,17 +370,45 @@
       </section>`;
   }
 
+  let inboxQuery = '';
+  let teamQueue = false;
+  const replyDrafts = new Map();
+
+  function updateInboxList() {
+    const query = inboxQuery.toLowerCase().trim().replace(/^@/, '');
+    const conversations = new Map(state.conversations.map(item => [item.id, item]));
+    let count = 0;
+    for (const row of document.querySelectorAll('[data-select-convo]')) {
+      const item = conversations.get(row.dataset.selectConvo);
+      const names = [item.sender_username, item.sender_id];
+      const matches = names.some(name => String(name || '').toLowerCase().includes(query));
+      row.hidden = !matches || (teamQueue && item.automation_enabled);
+      if (!row.hidden) count++;
+    }
+    $('#editorialInboxCount').textContent = count;
+    $('#editorialInboxEmpty').hidden = count > 0;
+  }
+
   function inbox() {
     const selected = state.conversations.find(item => item.id === state.selected) || state.conversations[0];
-    return `<header class="overview-heading"><h1>Inbox</h1><button class="btn" data-refresh>Refresh</button></header>
-      <div class="inbox workspace-inbox ${selected && state.mobileThreadOpen ? 'show-thread' : ''}">
+    state.selected = selected?.id || null;
+    return `<header class="overview-heading editorial-page-head"><h1>Inbox</h1><button class="btn" data-refresh>Refresh</button></header>
+      <div class="inbox workspace-inbox editorial-inbox ${selected && state.mobileThreadOpen ? 'show-thread' : ''}">
         <section class="conversation-list" aria-labelledby="inbox-list-title">
-          <header class="conversation-list-head"><h2 id="inbox-list-title">Conversations</h2><span class="sub">${state.conversations.length}</span></header>
+          <header class="conversation-list-head"><h2 id="inbox-list-title">Conversations</h2><span id="editorialInboxCount" class="sub" aria-live="polite">${state.conversations.length}</span></header>
+          <div class="editorial-inbox-tools">
+            <input class="input" id="editorialInboxSearch" type="search" aria-label="Search conversations" placeholder="Find a customer" value="${esc(inboxQuery)}">
+            <div class="editorial-segment" aria-label="Filter conversations">
+              <button type="button" data-team-queue="false" aria-pressed="${!teamQueue}">All messages</button>
+              <button type="button" data-team-queue="true" aria-pressed="${teamQueue}">Team queue</button>
+            </div>
+          </div>
           ${state.conversations.map(item => `<button type="button" class="conversation ${selected?.id === item.id ? 'selected' : ''}" data-select-convo="${esc(item.id)}" ${selected?.id === item.id ? 'aria-current="true"' : ''}>
             <span class="overview-avatar" aria-hidden="true">${esc((item.sender_username || 'Instagram').charAt(0).toUpperCase())}</span>
             <span class="inbox-row-detail"><span class="conversation-top"><span class="conversation-name">${esc(senderLabel(item))}</span><span class="thread-status ${item.automation_enabled ? 'automatic' : 'manual'}">${item.automation_enabled ? 'Automated' : 'Human'}</span></span>
             <span class="conversation-preview">${item.context?.product_id ? 'Product enquiry' : 'Instagram DM'}${item.updated_at ? ' · ' + esc(date(item.updated_at)) : ''}</span></span>
-          </button>`).join('') || '<div class="empty">No conversations yet.</div>'}
+          </button>`).join('')}
+          <p class="workday-empty" id="editorialInboxEmpty" hidden>No matching conversations.</p>
         </section>
         <section class="thread" aria-label="Conversation">${selected ? thread(selected) : '<div class="empty">Select a conversation.</div>'}</section>
       </div>`;
@@ -379,7 +420,7 @@
       <div class="thread-contact"><span class="overview-avatar" aria-hidden="true">${esc((conversation.sender_username || 'Instagram').charAt(0).toUpperCase())}</span><div><strong>${esc(senderLabel(conversation))}</strong><div class="sub">${conversation.automation_enabled ? 'Automation active' : 'Human takeover'}</div></div></div>
       <div class="thread-action">${conversation.automation_enabled ? `<button class="btn" data-take="${esc(conversation.id)}">Take over</button>` : `<button class="btn success" data-resume="${esc(conversation.id)}">Resume automation</button>`}</div>
     </header><div class="messages" id="messages"><div class="empty">Loading messages.</div></div>
-    <form class="composer" id="replyForm"><textarea class="textarea" id="replyText" rows="1" aria-label="Reply" placeholder="Write a reply…" required></textarea><button class="btn primary" type="submit">Send</button></form>`;
+    <form class="composer" id="replyForm"><textarea class="textarea" id="replyText" rows="1" aria-label="Reply" placeholder="Write a reply…" required>${esc(replyDrafts.get(conversation.id) || '')}</textarea><button class="btn primary" type="submit">Send</button></form>`;
   }
 
   function instagram() {
@@ -391,9 +432,9 @@
       <input class="input" id="${name}" name="${name}" type="password" autocomplete="new-password" placeholder="${saved ? 'Saved · leave blank to keep' : placeholder}" ${required && !saved ? 'required' : ''}>
     </div>`;
 
-    return `<header class="overview-heading"><h1>Instagram connection</h1></header>
+    return `<header class="overview-heading editorial-page-head"><h1>Instagram connection</h1></header>
       ${accessNotice()}
-      <section class="card workspace-panel connection-panel" aria-labelledby="instagram-account-title">
+      <section class="connection-panel editorial-connection" aria-labelledby="instagram-account-title">
         <div class="connection-identity">
           <span class="connection-icon" aria-hidden="true"><span></span></span>
           <div><h2 id="instagram-account-title">${account ? '@' + esc(account.username) : 'Connect your account'}</h2><span class="connection-status ${account?.webhook_subscribed ? 'active' : ''}">${stateLabel}</span></div>
@@ -410,7 +451,7 @@
           </div>
         </div>
       </section>
-      <details class="card workspace-panel connection-advanced">
+      <details class="connection-advanced editorial-advanced">
         <summary><span>Advanced manual setup</span><span class="disclosure-glyph" aria-hidden="true"></span></summary>
         <section class="connection-form">
           <h2>Meta app settings</h2>
@@ -446,7 +487,57 @@
 
   async function loadKnowledge(){state.knowledgeDocs=await api('/api/knowledge')}
   async function loadAiAnalytics(){[state.aiAnalytics,state.aiEvaluations]=await Promise.all([api('/api/ai/analytics?days=30'),api('/api/ai/evaluations?days=30&limit=30')])}
-  function knowledge(){return `<div class="page-head"><div><h1 class="page-title">Knowledge base</h1></div><button class="btn" data-refresh-knowledge>Refresh</button></div><div class="grid two"><div class="card"><h3>Add a knowledge document</h3><form id="knowledgeForm"><div class="field"><label>Title</label><input class="input" name="title" required maxlength="200" placeholder="Return and exchange policy"></div><div class="field"><label>Category</label><select class="select" name="category"><option value="faq">FAQ</option><option value="delivery">Delivery</option><option value="returns">Returns</option><option value="exchange">Exchange</option><option value="payment">Payment</option><option value="sizing">Sizing</option><option value="business">Business information</option></select></div><div class="field"><label>Tags (comma-separated)</label><input class="input" name="tags_text" placeholder="return, exchange, 7 days"></div><div class="field"><label>Approved answer / policy</label><textarea class="textarea" name="content" required rows="7" maxlength="12000" placeholder="Write the exact policy the store has approved. Avoid ambiguous promises."></textarea></div><button class="btn primary">Save document</button></form><div class="sub" style="margin-top:12px">RAG uses a lightweight lexical retriever. Product price and stock continue to come from the catalogue, not these documents.</div></div><div class="card"><h3>Saved documents (${state.knowledgeDocs.length})</h3>${state.knowledgeDocs.map(d=>`<div class="knowledge-row"><div style="display:flex;justify-content:space-between;gap:8px"><strong>${esc(d.title)}</strong><button class="btn" data-delete-knowledge="${esc(d.id)}">Delete</button></div><div class="sub">${esc(d.category)} · ${esc((d.tags||[]).join(', '))}</div><p style="white-space:pre-wrap">${esc(d.content)}</p></div>`).join('')||'<div class="empty">No knowledge documents yet. Add your approved delivery, return, payment and FAQ answers.</div>'}</div></div>`}
+  let knowledgeQuery = '';
+  const knowledgeCategories = {faq:'FAQ',delivery:'Delivery',returns:'Returns',exchange:'Exchange',payment:'Payment',sizing:'Sizing',business:'Business information'};
+
+  function knowledge() {
+    return `<header class="overview-heading editorial-page-head"><h1>Reply knowledge</h1><button class="btn" data-refresh-knowledge>Refresh</button></header>
+      <details class="editorial-advanced knowledge-editor">
+        <summary><span>Add an approved answer</span><span class="disclosure-glyph" aria-hidden="true"></span></summary>
+        <form id="knowledgeForm" class="editorial-form">
+          <div class="form-grid">
+            <div class="field"><label for="knowledgeTitle">Title</label><input class="input" id="knowledgeTitle" name="title" required maxlength="200" placeholder="Return and exchange policy"></div>
+            <div class="field"><label for="knowledgeType">Category</label><select class="select" id="knowledgeType" name="category">
+              ${Object.entries(knowledgeCategories).map(([value,label]) => `<option value="${value}">${label}</option>`).join('')}
+            </select></div>
+            <div class="field full"><label for="knowledgeContent">Approved answer</label><textarea class="textarea" id="knowledgeContent" name="content" required rows="5" maxlength="12000"></textarea></div>
+            <div class="field full"><label for="knowledgeTags">Tags <span class="sub">(optional, separated by commas)</span></label><input class="input" id="knowledgeTags" name="tags_text" placeholder="exchange, 7 days"></div>
+          </div>
+          <button type="submit" class="btn primary">Save answer</button>
+        </form>
+      </details>
+      <section class="editorial-knowledge" aria-labelledby="saved-answers-heading">
+        <div class="workday-section-head"><h2 id="saved-answers-heading">Saved answers</h2>
+          <input class="input" id="knowledgeSearch" type="search" aria-label="Search answers" placeholder="Search title, category or tags" value="${esc(knowledgeQuery)}">
+        </div>
+        ${state.knowledgeDocs.map(doc => {
+          const category = knowledgeCategories[doc.category] || doc.category || 'FAQ';
+          const tags = (doc.tags || []).join(', ');
+          return `<details class="editorial-answer" data-answer-search="${esc([doc.title, category, tags].join(' '))}">
+            <summary><span><strong>${esc(doc.title)}</strong><small>${esc(category)}${tags ? ' · ' + esc(tags) : ''}</small></span><span class="disclosure-glyph" aria-hidden="true"></span></summary>
+            <div class="editorial-answer-body"><p>${esc(doc.content)}</p><button type="button" class="btn" data-delete-knowledge="${esc(doc.id)}">Delete answer</button></div>
+          </details>`;
+        }).join('')}
+        <p id="knowledgeEmpty" class="workday-empty" hidden>${state.knowledgeDocs.length ? 'No answers match your search.' : 'Add your first approved answer above.'}</p>
+      </section>`;
+  }
+
+  function bindKnowledgeSearch() {
+    const search = $('#knowledgeSearch');
+    if (!search) return;
+    function filter() {
+      const term = knowledgeQuery.trim().toLowerCase();
+      let count = 0;
+      document.querySelectorAll('[data-answer-search]').forEach(answer => {
+        answer.hidden = !answer.dataset.answerSearch.toLowerCase().includes(term);
+        if (!answer.hidden) count++;
+      });
+      $('#knowledgeEmpty').hidden = count > 0;
+    }
+    search.oninput = () => { knowledgeQuery = search.value; filter(); };
+    filter();
+  }
+
   const expandedAiSections = new Set();
 
   function aiQuality() {
@@ -458,7 +549,8 @@
     const accuracy = quality.intent_accuracy == null ? '—' : Math.round(quality.intent_accuracy * 100) + '%';
     const metrics = [
       ['Messages processed', processed.count || 0],
-      ['Reviewed intent accuracy', accuracy]
+      ['Reviewed intent accuracy', accuracy],
+      ['Average response time', processed.avg_response_latency_ms == null ? '—' : Math.round(processed.avg_response_latency_ms) + ' ms']
     ];
     const section = (id, title, content) => `
       <details class="ai-detail" name="ai-quality-details" data-ai-section="${id}" ${expandedAiSections.has(id) ? 'open' : ''}>
@@ -469,29 +561,35 @@
       `<div class="switchline"><span>${esc(item[key] || 'unknown')}</span><strong>${esc(item.count)}</strong></div>`
     ).join('') || `<p class="sub">${empty}</p>`;
 
-    return `<header class="overview-heading ai-heading">
-      <div><h1>AI quality &amp; usage</h1><div class="sub">Last ${esc(analytics.period_days || 30)} days</div></div>
+    return `<header class="overview-heading ai-heading editorial-page-head">
+      <div><h1>AI quality</h1><div class="sub">Last ${esc(analytics.period_days || 30)} days</div></div>
       <button class="btn" data-refresh-ai>Refresh</button>
     </header>
-    <div class="card ai-sections">
+    <div class="ai-sections editorial-ai">
       <dl class="ai-metrics">
         ${metrics.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}
       </dl>
       ${section('review', 'Review conversations', `
         <p class="sub">Intent accuracy uses only human-reviewed events (${esc(quality.reviewed || 0)} reviewed).</p>
         ${evaluations.map(e => `
-          <div class="knowledge-row"><div class="sub">${date(e.created_at)} · ${esc(e.intent)} · confidence ${Math.round(Number(e.confidence||0)*100)}%</div>
-            <div style="margin-top:6px"><strong>Customer:</strong> ${esc(e.customer_text||'')}</div>
-            <div style="margin-top:5px"><strong>Meridin:</strong> ${esc(e.reply_text||'')}</div>
-            <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap"><span class="sub">Intent review: ${e.intent_correct===true?'Correct':e.intent_correct===false?'Incorrect':'Not reviewed'}</span>
-              <button class="btn" data-review-event="${esc(e.id)}" data-review-value="true">Intent correct</button>
-              <button class="btn" data-review-event="${esc(e.id)}" data-review-value="false">Intent incorrect</button>
+          <details class="editorial-answer" name="evaluation-rows">
+            <summary><span><strong>${esc(e.customer_text || 'Conversation')}</strong><small>${esc(date(e.created_at))} · ${esc(e.intent || 'Unknown intent')}</small></span>
+              <span class="editorial-review-status">${e.intent_correct === true ? 'Correct' : e.intent_correct === false ? 'Incorrect' : 'Awaiting review'}</span>
+              <span class="disclosure-glyph" aria-hidden="true"></span>
+            </summary>
+            <div class="editorial-answer-body"><p><strong>Customer</strong><br>${esc(e.customer_text || '')}</p>
+              <p><strong>Meridin</strong><br>${esc(e.reply_text || 'No reply recorded')}</p>
+              <p class="sub">Confidence ${Math.round(Number(e.confidence || 0) * 100)}%</p>
+              <div class="workspace-actions">
+                <button class="btn" data-review-event="${esc(e.id)}" data-review-value="true">Intent correct</button>
+                <button class="btn" data-review-event="${esc(e.id)}" data-review-value="false">Intent incorrect</button>
+              </div>
             </div>
-          </div>`).join('')||'<div class="empty">No recent evaluation events yet. Send test messages to start collecting quality data.</div>'}
+          </details>`).join('') || '<p class="workday-empty">No recent conversations to review.</p>'}
       `)}
       ${section('breakdown', 'Metrics breakdown', `
         <div class="ai-breakdown">
-          <section><h3>Response time</h3><p>${Math.round(processed.avg_response_latency_ms || 0)} ms average</p></section>
+          
           <section><h3>Intents</h3>${distribution(analytics.intents, 'intent', 'No processed messages yet.')}</section>
           <section><h3>Outcomes</h3>${distribution(analytics.outcomes, 'status', 'No outcomes yet.')}</section>
           <section><h3>LLM usage this month</h3><p>${Number(usage.llm_total_tokens || 0).toLocaleString()} tokens · ${esc(usage.llm_requests || 0)} requests</p>
@@ -536,36 +634,41 @@
     const automation = state.automation || {};
     const options = (values, selected) => [...new Set([...values, ...(selected ? [selected] : [])])]
       .map(value => `<option${value === selected ? ' selected' : ''}>${esc(value)}</option>`).join('');
-    return `<header class="overview-heading"><h1>Settings</h1><button class="btn primary" data-save-settings>Save changes</button></header>
+    return `<header class="overview-heading editorial-page-head"><h1>Store settings</h1><button class="btn primary" data-save-settings>Save changes</button></header>
       ${accessNotice()}
-      <div class="settings-panels">
-        <section class="card workspace-panel business-panel" aria-labelledby="business-heading">
-          <header class="workspace-panel-head"><h2 id="business-heading">Business information</h2></header>
+      <div class="settings-panels editorial-settings">
+        <section class="workspace-panel business-panel" aria-labelledby="business-heading">
+          <header class="workspace-panel-head"><h2 id="business-heading">Store profile</h2></header>
           <div class="business-fields form-grid">
             <div class="field"><label for="location">Location</label><input class="input" id="location" value="${esc(business.location || '')}"></div>
             <div class="field"><label for="hours">Business hours</label><input class="input" id="hours" value="${esc(business.business_hours || '')}"></div>
             <div class="field"><label for="contact">Contact</label><input class="input" id="contact" value="${esc(business.contact || '')}"></div>
-            <div class="field"><label for="language">Language</label><select class="select" id="language">${options(['English','Malayalam','Manglish','English + Malayalam'], business.language || automation.language)}</select></div>
             <div class="field full"><label for="businessInfo">About the business</label><textarea class="textarea" id="businessInfo" rows="4">${esc(business.business_information || '')}</textarea></div>
             <div class="field full"><label for="delivery">Delivery information</label><textarea class="textarea" id="delivery" rows="3">${esc(business.delivery_info || '')}</textarea></div>
           </div>
         </section>
-        <section class="card workspace-panel automation-panel" aria-labelledby="settings-automation-heading">
-          <header class="workspace-panel-head"><h2 id="settings-automation-heading">Automation</h2></header>
+        <section class="workspace-panel automation-panel" aria-labelledby="settings-automation-heading">
+          <header class="workspace-panel-head"><h2 id="settings-automation-heading">Reply settings</h2></header>
           ${automationSwitch('autoToggle','DM automation','Automatically reply to incoming Instagram messages.',Boolean(automation.automation_enabled))}
           ${automationSwitch('llmToggle','AI model',automation.llm_available === false ? 'Ask your Meridin administrator to enable the LLM provider.' : 'Use the AI model with the conversation history mode below.',Boolean(automation.llm_enabled),automation.llm_available === false)}
-          <div class="automation-fields">
-            <div class="field">
-              <label for="llmHistoryMode">AI conversation history</label>
-              <select class="select" id="llmHistoryMode" aria-describedby="llmHistoryHelp">
-                <option value="recent" ${automation.llm_history_mode === 'full' ? '' : 'selected'}>Recent history · AI fallback</option>
-                <option value="full" ${automation.llm_history_mode === 'full' ? 'selected' : ''}>Full history · AI on every text message</option>
-              </select>
-              <small class="sub" id="llmHistoryHelp">With AI enabled, Full history sends all saved messages from the current Instagram chat to the configured AI provider. Provider limits can affect long chats.</small>
-            </div>
+          <div class="automation-fields editorial-reply-defaults">
+            <div class="field"><label for="language">Language</label><select class="select" id="language">${options(['English','Malayalam','Manglish','English + Malayalam'], business.language || automation.language)}</select></div>
             <div class="field"><label for="tone">Response tone</label><select class="select" id="tone">${options(['Friendly','Professional','Minimal','Warm','Casual'], automation.tone || business.tone)}</select></div>
-            <div class="field"><label for="threshold">Minimum local intent confidence</label><input class="input" id="threshold" type="number" min="0" max="1" step="0.01" value="${esc(automation.low_confidence_threshold ?? .65)}"></div>
           </div>
+          <details class="editorial-advanced editorial-reply-advanced">
+            <summary><span>Advanced reply settings</span><span class="disclosure-glyph" aria-hidden="true"></span></summary>
+            <div class="automation-fields">
+              <div class="field">
+                <label for="llmHistoryMode">AI conversation history</label>
+                <select class="select" id="llmHistoryMode" aria-describedby="llmHistoryHelp">
+                  <option value="recent" ${automation.llm_history_mode === 'full' ? '' : 'selected'}>Recent history · AI fallback</option>
+                  <option value="full" ${automation.llm_history_mode === 'full' ? 'selected' : ''}>Full history · AI on every text message</option>
+                </select>
+                <small class="sub" id="llmHistoryHelp">With AI enabled, Full history sends all saved messages from the current Instagram chat to the configured AI provider. Provider limits can affect long chats.</small>
+              </div>
+              <div class="field"><label for="threshold">Minimum local intent confidence</label><input class="input" id="threshold" type="number" min="0" max="1" step="0.01" value="${esc(automation.low_confidence_threshold ?? .65)}"></div>
+            </div>
+          </details>
         </section>
       </div>`;
   }
@@ -732,6 +835,28 @@
   }
 
   function bind(){
+    bindKnowledgeSearch();
+    const inboxSearch = $('#editorialInboxSearch');
+    if (inboxSearch) {
+      inboxSearch.oninput = () => { inboxQuery = inboxSearch.value; updateInboxList(); };
+      const filters = document.querySelectorAll('[data-team-queue]');
+      filters.forEach(button => {
+        button.onclick = () => {
+          teamQueue = button.dataset.teamQueue === 'true';
+          filters.forEach(filter => filter.setAttribute('aria-pressed', String(filter === button)));
+          updateInboxList();
+        };
+      });
+      updateInboxList();
+    }
+    const reply = $('#replyText');
+    if (reply) {
+      const selected = state.selected;
+      reply.oninput = () => {
+        if (reply.value) replyDrafts.set(selected, reply.value);
+        else replyDrafts.delete(selected);
+      };
+    }
     document.querySelectorAll('[data-ai-section]').forEach(details => {
       details.ontoggle = () => {
         if (!details.isConnected) return;
@@ -739,7 +864,7 @@
         if (details.open) expandedAiSections.add(section);
         else expandedAiSections.delete(section);
       };
-    });const back=$('[data-inbox-back]');if(back)back.onclick=()=>{state.mobileThreadOpen=false;render();$('.conversation.selected')?.focus()};document.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>{state.tab=x.dataset.go;if(dataPages[state.tab])openDataPage(state.tab);else render()});document.querySelectorAll('[data-open-convo]').forEach(x=>x.onclick=()=>{state.selected=x.dataset.openConvo;state.mobileThreadOpen=true;state.tab='conversations';openDataPage('conversations')});const search=$('#productSearch');
+    });const back=$('[data-inbox-back]');if(back)back.onclick=()=>{state.mobileThreadOpen=false;render();$('.conversation.selected')?.focus()};document.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>{state.tab=x.dataset.go;if(dataPages[state.tab])openDataPage(state.tab);else render()});document.querySelectorAll('[data-open-convo]').forEach(x=>x.onclick=()=>{teamQueue=false;inboxQuery='';state.selected=x.dataset.openConvo;state.mobileThreadOpen=true;state.tab='conversations';openDataPage('conversations')});const search=$('#productSearch');
     const rows=$('#catalogueRows');
     if(search && rows){
       const pager = $('#cataloguePager');
@@ -750,6 +875,7 @@
         $('#catalogueCount').textContent = productCountLabel(products.length);
       };
       search.oninput = () => { window.catalogueQuery = search.value; cataloguePage = 1; update(); };
+      $('#stockFilter').onchange = event => { stockFilter = event.target.value; cataloguePage = 1; update(); };
       pager.onclick = event => {
         const button = event.target.closest('[data-catalogue-page]');
         if (!button || button.disabled) return;
@@ -766,7 +892,7 @@
         finally { button.disabled = false; }
       };
     }
-    document.querySelectorAll('[data-add-product]').forEach(x=>x.onclick=()=>openProductModal());document.querySelectorAll('[data-visual-reindex]').forEach(x=>x.onclick=async()=>{x.disabled=true;x.textContent='Indexing.';try{const r=await api('/api/products/visual-reindex',{method:'POST'});toast(`Image search index: ${r.indexed} indexed, ${r.failed} failed`)}catch(e){toast(e.message)}finally{x.disabled=false;x.textContent='Reindex image search'}});document.querySelectorAll('[data-refresh]').forEach(x=>x.onclick=async()=>{x.disabled=true;try{await refresh(state.tab);render();toast('Data refreshed')}catch(e){toast(e.message)}finally{x.disabled=false}});const toggle=$('[data-toggle-auto]');if(toggle)toggle.onclick=async()=>{try{await api('/api/clients/automation-settings',{method:'PATCH',body:JSON.stringify({automation_enabled:!state.automation.automation_enabled})});state.automation.automation_enabled=!state.automation.automation_enabled;render();toast('Automation updated')}catch(e){toast(e.message)}};document.querySelectorAll('[data-select-convo]').forEach(x=>x.onclick=()=>{state.selected=x.dataset.selectConvo;state.mobileThreadOpen=true;render();if(matchMedia('(max-width: 760px)').matches)$('[data-inbox-back]')?.focus()});document.querySelectorAll('[data-take]').forEach(x=>x.onclick=async()=>{await changeConversation(x,'take','takeover','Conversation handed to you')});document.querySelectorAll('[data-resume]').forEach(x=>x.onclick=async()=>{await changeConversation(x,'resume','resume','Automation resumed')});const rf=$('#replyForm');if(rf)rf.onsubmit=async e=>{e.preventDefault();const id=state.selected,input=rf.querySelector('#replyText'),submit=rf.querySelector('button[type="submit"]');submit.disabled=true;try{const delivery=await api('/api/conversations/'+id+'/reply',{method:'POST',body:JSON.stringify({text:input.value})});input.value='';historyCache.delete(id);if(rf.isConnected)await loadMessages(id,{force:true});toast(delivery.status==='pending'?'Reply queued':'Reply sent')}catch(err){toast(err.message)}finally{submit.disabled=false}};if($('#messages')&&state.selected)loadMessages(state.selected);const mf=$('#clientMetaForm');if(mf)mf.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(mf));try{const saved=await api('/api/clients/meta-config',{method:'PUT',body:JSON.stringify(d)});state.metaConfig=saved;toast('Meta app settings saved securely. Configure the same webhook verify token in Meta.');await refresh('instagram');render()}catch(err){toast(err.message)}};const imf=$('#manualInstagramForm');if(imf)imf.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(imf));if(!String(d.access_token||'').trim())delete d.access_token;try{await api('/api/instagram/accounts',{method:'POST',body:JSON.stringify(d)});await refresh('instagram');render();toast('Instagram credentials saved securely. Enable messaging after checking the webhook setup.')}catch(err){toast(err.message)}};document.querySelectorAll('[data-instagram-oauth]').forEach(b=>b.onclick=async()=>{const popup=window.open('about:blank','meridin-instagram-oauth','popup,width=620,height=780');if(!popup){toast('Allow popups to connect your Instagram account.');return}b.disabled=true;try{const result=await api('/api/instagram/oauth/start',{method:'POST',body:'{}'});popup.location.href=result.authorization_url}catch(e){popup.close();toast(e.message)}finally{b.disabled=false}});if(!window.__meridinInstagramOAuthListener){window.__meridinInstagramOAuthListener=true;window.addEventListener('message',async e=>{const c=state.metaConfig||{};let expected='';try{expected=new URL(c.instagram_oauth_callback_url).origin}catch{}if(!expected||e.origin!==expected||e.data?.type!=='meridin-instagram-oauth')return;if(e.data.status==='connected'||e.data.status==='subscription_pending'){try{await refresh('instagram');renderShell();render();toast(e.data.status==='connected'?'Instagram connected and messaging enabled.':'Instagram connected; enable messaging to finish setup.')}catch(err){toast('Instagram connected. Refresh the dashboard to update its status.')}}else if(e.data.status==='cancelled'){toast('Instagram connection was cancelled.')}else if(e.data.status==='already_connected'){toast('This Instagram account is connected to another Meridin workspace.')}else{toast('Instagram could not be connected. Reopen the login flow and try again.')}})};document.querySelectorAll('[data-copy-meta-url]').forEach(b=>b.onclick=async()=>{const el=$('#metaWebhookUrl');try{await navigator.clipboard.writeText(el.value);toast('Webhook URL copied')}catch(e){el.select();toast('Select and copy the URL manually')}});document.querySelectorAll('[data-subscribe]').forEach(x=>x.onclick=async()=>{try{await api('/api/instagram/accounts/'+x.dataset.subscribe+'/subscribe',{method:'POST'});await refresh('instagram');render();toast('Instagram messaging enabled')}catch(e){toast(e.message)}});const map=$('[data-map]');if(map)map.onclick=async()=>{try{await api('/api/instagram/mappings',{method:'POST',body:JSON.stringify({instagram_media_id:$('#mapMedia').value,instagram_post_id:$('#mapPost').value,product_id:$('#mapProduct').value})});toast('Product mapping saved')}catch(e){toast(e.message)}};bindAutomationSwitch('#autoToggle','automation_enabled');bindAutomationSwitch('#llmToggle','llm_enabled');const kf=$('#knowledgeForm');if(kf)kf.onsubmit=async e=>{e.preventDefault();const fd=new FormData(kf);try{await api('/api/knowledge',{method:'POST',body:JSON.stringify({title:fd.get('title'),category:fd.get('category'),content:fd.get('content'),tags:String(fd.get('tags_text')||'').split(',').map(x=>x.trim()).filter(Boolean)})});await loadKnowledge();render();toast('Knowledge document saved')}catch(err){toast(err.message)}};document.querySelectorAll('[data-delete-knowledge]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this knowledge document?'))return;try{await api('/api/knowledge/'+b.dataset.deleteKnowledge,{method:'DELETE'});await loadKnowledge();render();toast('Document deleted')}catch(err){toast(err.message)}});const rk=$('[data-refresh-knowledge]');if(rk)rk.onclick=()=>openDataPage('knowledge', true);const ra=$('[data-refresh-ai]');if(ra)ra.onclick=()=>openDataPage('ai', true);document.querySelectorAll('[data-review-event]').forEach(b=>b.onclick=async()=>{try{await api('/api/ai/evaluations/'+b.dataset.reviewEvent+'/review',{method:'POST',body:JSON.stringify({intent_correct:b.dataset.reviewValue==='true'})});await loadAiAnalytics();render();toast('Evaluation review saved')}catch(err){toast(err.message)}});const save=$('[data-save-settings]');if(save)save.onclick=async()=>{try{await api('/api/clients/business-settings',{method:'PATCH',body:JSON.stringify({business_information:$('#businessInfo').value,location:$('#location').value,delivery_info:$('#delivery').value,business_hours:$('#hours').value,contact:$('#contact').value,language:$('#language').value,tone:$('#tone').value})});await api('/api/clients/automation-settings',{method:'PATCH',body:JSON.stringify({language:$('#language').value,tone:$('#tone').value,low_confidence_threshold:Number($('#threshold').value),llm_history_mode:$('#llmHistoryMode').value})});await refresh('settings');render();toast('Settings saved')}catch(e){toast(e.message)}}}
+    document.querySelectorAll('[data-add-product]').forEach(x=>x.onclick=()=>openProductModal());document.querySelectorAll('[data-visual-reindex]').forEach(x=>x.onclick=async()=>{x.disabled=true;x.textContent='Indexing.';try{const r=await api('/api/products/visual-reindex',{method:'POST'});toast(`Image search index: ${r.indexed} indexed, ${r.failed} failed`)}catch(e){toast(e.message)}finally{x.disabled=false;x.textContent='Reindex image search'}});document.querySelectorAll('[data-refresh]').forEach(x=>x.onclick=async()=>{x.disabled=true;try{await refresh(state.tab);render();toast('Data refreshed')}catch(e){toast(e.message)}finally{x.disabled=false}});const toggle=$('[data-toggle-auto]');if(toggle)toggle.onclick=async()=>{try{await api('/api/clients/automation-settings',{method:'PATCH',body:JSON.stringify({automation_enabled:!state.automation.automation_enabled})});state.automation.automation_enabled=!state.automation.automation_enabled;render();toast('Automation updated')}catch(e){toast(e.message)}};document.querySelectorAll('[data-select-convo]').forEach(x=>x.onclick=()=>{state.selected=x.dataset.selectConvo;state.mobileThreadOpen=true;render();if(matchMedia('(max-width: 760px)').matches)$('[data-inbox-back]')?.focus()});document.querySelectorAll('[data-take]').forEach(x=>x.onclick=async()=>{await changeConversation(x,'take','takeover','Conversation handed to you')});document.querySelectorAll('[data-resume]').forEach(x=>x.onclick=async()=>{await changeConversation(x,'resume','resume','Automation resumed')});const rf=$('#replyForm');if(rf)rf.onsubmit=async e=>{e.preventDefault();const id=state.selected,input=rf.querySelector('#replyText'),submit=rf.querySelector('button[type="submit"]');const draft=input.value;submit.disabled=true;try{const delivery=await api('/api/conversations/'+id+'/reply',{method:'POST',body:JSON.stringify({text:draft})});if(replyDrafts.get(id)===draft)replyDrafts.delete(id);if(input.value===draft)input.value='';if(state.tab==='conversations'&&state.selected===id&&$('#replyText')?.value===draft)$('#replyText').value='';historyCache.delete(id);if(rf.isConnected)await loadMessages(id,{force:true});toast(delivery.status==='pending'?'Reply queued':'Reply sent')}catch(err){toast(err.message)}finally{submit.disabled=false}};if($('#messages')&&state.selected)loadMessages(state.selected);const mf=$('#clientMetaForm');if(mf)mf.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(mf));try{const saved=await api('/api/clients/meta-config',{method:'PUT',body:JSON.stringify(d)});state.metaConfig=saved;toast('Meta app settings saved securely. Configure the same webhook verify token in Meta.');await refresh('instagram');render()}catch(err){toast(err.message)}};const imf=$('#manualInstagramForm');if(imf)imf.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(imf));if(!String(d.access_token||'').trim())delete d.access_token;try{await api('/api/instagram/accounts',{method:'POST',body:JSON.stringify(d)});await refresh('instagram');render();toast('Instagram credentials saved securely. Enable messaging after checking the webhook setup.')}catch(err){toast(err.message)}};document.querySelectorAll('[data-instagram-oauth]').forEach(b=>b.onclick=async()=>{const popup=window.open('about:blank','meridin-instagram-oauth','popup,width=620,height=780');if(!popup){toast('Allow popups to connect your Instagram account.');return}b.disabled=true;try{const result=await api('/api/instagram/oauth/start',{method:'POST',body:'{}'});popup.location.href=result.authorization_url}catch(e){popup.close();toast(e.message)}finally{b.disabled=false}});if(!window.__meridinInstagramOAuthListener){window.__meridinInstagramOAuthListener=true;window.addEventListener('message',async e=>{const c=state.metaConfig||{};let expected='';try{expected=new URL(c.instagram_oauth_callback_url).origin}catch{}if(!expected||e.origin!==expected||e.data?.type!=='meridin-instagram-oauth')return;if(e.data.status==='connected'||e.data.status==='subscription_pending'){try{await refresh('instagram');renderShell();render();toast(e.data.status==='connected'?'Instagram connected and messaging enabled.':'Instagram connected; enable messaging to finish setup.')}catch(err){toast('Instagram connected. Refresh the dashboard to update its status.')}}else if(e.data.status==='cancelled'){toast('Instagram connection was cancelled.')}else if(e.data.status==='already_connected'){toast('This Instagram account is connected to another Meridin workspace.')}else{toast('Instagram could not be connected. Reopen the login flow and try again.')}})};document.querySelectorAll('[data-copy-meta-url]').forEach(b=>b.onclick=async()=>{const el=$('#metaWebhookUrl');try{await navigator.clipboard.writeText(el.value);toast('Webhook URL copied')}catch(e){el.select();toast('Select and copy the URL manually')}});document.querySelectorAll('[data-subscribe]').forEach(x=>x.onclick=async()=>{try{await api('/api/instagram/accounts/'+x.dataset.subscribe+'/subscribe',{method:'POST'});await refresh('instagram');render();toast('Instagram messaging enabled')}catch(e){toast(e.message)}});const map=$('[data-map]');if(map)map.onclick=async()=>{try{await api('/api/instagram/mappings',{method:'POST',body:JSON.stringify({instagram_media_id:$('#mapMedia').value,instagram_post_id:$('#mapPost').value,product_id:$('#mapProduct').value})});toast('Product mapping saved')}catch(e){toast(e.message)}};bindAutomationSwitch('#autoToggle','automation_enabled');bindAutomationSwitch('#llmToggle','llm_enabled');const kf=$('#knowledgeForm');if(kf)kf.onsubmit=async e=>{e.preventDefault();const fd=new FormData(kf);try{await api('/api/knowledge',{method:'POST',body:JSON.stringify({title:fd.get('title'),category:fd.get('category'),content:fd.get('content'),tags:String(fd.get('tags_text')||'').split(',').map(x=>x.trim()).filter(Boolean)})});await loadKnowledge();render();toast('Knowledge document saved')}catch(err){toast(err.message)}};document.querySelectorAll('[data-delete-knowledge]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this knowledge document?'))return;try{await api('/api/knowledge/'+b.dataset.deleteKnowledge,{method:'DELETE'});await loadKnowledge();render();toast('Document deleted')}catch(err){toast(err.message)}});const rk=$('[data-refresh-knowledge]');if(rk)rk.onclick=()=>openDataPage('knowledge', true);const ra=$('[data-refresh-ai]');if(ra)ra.onclick=()=>openDataPage('ai', true);document.querySelectorAll('[data-review-event]').forEach(b=>b.onclick=async()=>{try{await api('/api/ai/evaluations/'+b.dataset.reviewEvent+'/review',{method:'POST',body:JSON.stringify({intent_correct:b.dataset.reviewValue==='true'})});await loadAiAnalytics();render();toast('Evaluation review saved')}catch(err){toast(err.message)}});const save=$('[data-save-settings]');if(save)save.onclick=async()=>{try{await api('/api/clients/business-settings',{method:'PATCH',body:JSON.stringify({business_information:$('#businessInfo').value,location:$('#location').value,delivery_info:$('#delivery').value,business_hours:$('#hours').value,contact:$('#contact').value,language:$('#language').value,tone:$('#tone').value})});await api('/api/clients/automation-settings',{method:'PATCH',body:JSON.stringify({language:$('#language').value,tone:$('#tone').value,low_confidence_threshold:Number($('#threshold').value),llm_history_mode:$('#llmHistoryMode').value})});await refresh('settings');render();toast('Settings saved')}catch(e){toast(e.message)}}}
   async function changeConversation(button, key, action, notice) {
     const id = button.dataset[key];
     button.disabled = true;
@@ -790,6 +916,7 @@
       const name = names.get(row.dataset.selectConvo);
       if (name) row.querySelector('.conversation-name').textContent = '@' + name;
     });
+    if ($('#editorialInboxSearch')) updateInboxList();
     const selectedName = names.get(state.selected);
     const contact = $('.thread-contact strong');
     if (selectedName && contact) contact.textContent = '@' + selectedName;
