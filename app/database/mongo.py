@@ -31,7 +31,7 @@ async def prepare_database_schema():
     """Run repeatable schema preparation once per schema version and database."""
     database = db()
     # Bump this identifier when startup migrations or indexes change.
-    migration = {"_id": "client-access-dashboard-v1"}
+    migration = {"_id": "dashboard-sessions-v2"}
     if await database.schema_migrations.find_one(migration, {"_id": 1}):
         return
     await ensure_indexes()
@@ -46,6 +46,7 @@ async def ensure_indexes():
     await database.clients.update_many({}, {"$unset": {"llm_api_key_encrypted": "", "llm_api_key": ""}})
     await database.clients.create_index("instagram_username", unique=True, sparse=True)
     await database.users.create_index("email", unique=True)
+    await database.dashboard_sessions.create_index("expires_at", expireAfterSeconds=0)
     await database.signup_applications.create_index("email", unique=True, name="signup_application_email_unique")
     await database.signup_applications.create_index([("status", 1), ("created_at", -1)])
     # MongoDB partial indexes do not support $ne. Remove legacy empty-string values first,

@@ -505,3 +505,55 @@ async def test_plan_approval_pauses_inbound_automation_and_queued_delivery_then_
                                     external_message_id="access-renewed-message")
     assert resumed["reply"]
     assert send.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_dashboard_session_survives_access_expiry_and_revokes_on_logout(mongo_app):
+    from datetime import datetime, timezone
+    from app.core.security import hash_password
+
+    database, http = mongo_app
+    tenant, _ = await _tenant(database, "dashboard-session")
+    await database.users.update_one({"client_id": tenant}, {
+        "$set": {"password_hash": hash_password("fixture-dashboard-password")},
+    })
+    base = "/api/auth/session/client"
+    browser = {"X-Meridin-Session": "1", "Sec-Fetch-Site": "same-origin"}
+    credentials = {"username": "dashboard-session@example.test", "password": "fixture-dashboard-password"}
+    login = await http.post(base + "/login", headers=browser, data=credentials)
+    assert login.status_code == 200
+    cookie = login.headers["set-cookie"].lower()
+    assert "httponly" in cookie and "samesite=strict" in cookie and "max-age=2592000" in cookie
+    assert "path=/api/auth/session/client" in cookie
+    cookie_value = http.cookies["meridin_client_session"]
+    assert await database.dashboard_sessions.find_one({"_id": cookie_value}) is None
+
+    refreshed = await http.post(base + "/refresh", headers=browser)
+    assert refreshed.status_code == 200
+    token = refreshed.json()["access_token"]
+    identity = await http.get("/api/auth/me", headers={"Authorization": "Bearer " + token})
+    assert identity.status_code == 200
+    assert identity.json()["client_id"] == tenant
+    assert (await http.post("/api/auth/session/admin/refresh", headers=browser)).status_code == 401
+    assert (await http.post(base + "/refresh", headers={"X-Meridin-Session": "1", "Sec-Fetch-Site": "cross-site"})).status_code == 403
+
+    await database.dashboard_sessions.update_one({}, {"$set": {"expires_at": datetime.now(timezone.utc) - timedelta(seconds=1)}})
+    assert (await http.post(base + "/refresh", headers=browser)).status_code == 401
+    assert (await http.post(base + "/login", headers=browser, data=credentials)).status_code == 200
+    logged_out = await http.post(base + "/logout", headers=browser)
+    assert logged_out.status_code == 204
+    assert (await http.post(base + "/refresh", headers=browser)).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_dashboard_database_failure_returns_retryable_status(monkeypatch):
+    from pymongo.errors import ServerSelectionTimeoutError
+    from app.core import security
+
+    collection = type("UnavailableCollection", (), {})()
+    collection.find_one = AsyncMock(side_effect=ServerSelectionTimeoutError("database unavailable"))
+    database = type("UnavailableDatabase", (), {"users": collection, "clients": collection})()
+    monkeypatch.setattr(security, "db", lambda: database)
+    with pytest.raises(HTTPException) as failure:
+        await security.load_current_user(str(ObjectId()), str(ObjectId()))
+    assert failure.value.status_code == 503
