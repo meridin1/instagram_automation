@@ -413,6 +413,13 @@ async def test_plan_approval_pauses_inbound_automation_and_queued_delivery_then_
 
     dashboard = await api.get("/api/clients/dashboard", headers=headers)
     assert dashboard.json()["access"]["status"] == "awaiting_instagram"
+    edited = await api.patch(f"/api/admin/clients/{tenant}", headers=admin_headers, json={
+        "location": "Kochi", "delivery_information": "Ships within two days",
+    })
+    assert edited.status_code == 200
+    business = (await api.get("/api/clients/business-settings", headers=headers)).json()
+    assert business["location"] == "Kochi"
+    assert business["delivery_info"] == "Ships within two days"
     now = instagram_delivery.now()
     account = (await database.instagram_accounts.insert_one({
         "client_id": tenant, "instagram_user_id": "access-test-shop", "username": "access_shop",

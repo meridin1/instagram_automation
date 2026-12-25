@@ -377,6 +377,14 @@ async def update_client(client_id:str,payload:AdminClientUpdate,user=Depends(get
     if sync_fields:
         sync_fields["updated_at"] = _now()
         await db().automation_settings.update_one({"client_id": client_id}, {"$set": sync_fields}, upsert=True)
+    business_fields = {
+        ("delivery_info" if key == "delivery_information" else key): data[key]
+        for key in ("business_information", "location", "delivery_information", "business_hours", "language", "tone")
+        if key in data
+    }
+    if business_fields:
+        business_fields["updated_at"] = data["updated_at"]
+        await db().business_settings.update_one({"client_id": client_id}, {"$set": business_fields}, upsert=True)
     return _client(await db().clients.find_one(selector))
 
 @router.post("/clients/{client_id}/disable")
