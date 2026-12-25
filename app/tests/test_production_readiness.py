@@ -74,6 +74,42 @@ async def _tenant(database, name):
 
 
 @pytest.mark.asyncio
+async def test_approval_allows_multiple_clients_without_instagram(mongo_app):
+    database, api = mongo_app
+    platform, _ = await _tenant(database, "platform-admin")
+    admin = await database.users.find_one({"client_id": platform})
+    await database.users.update_one({"_id": admin["_id"]}, {"$set": {"role": "admin"}})
+    headers = {"Authorization": f"Bearer {create_access_token(str(admin['_id']), platform, 'admin')}"}
+    await database.clients.insert_one({"name": "Existing client", "instagram_username": None})
+
+    async def submit_application(email, username):
+        document = {
+            "brand_name": "Sample store", "email": email, "instagram_username": username,
+            "password_hash": "test-only-password-hash", "status": "pending",
+        }
+        return (await database.signup_applications.insert_one(document)).inserted_id
+
+    for email, username in (("first@example.test", None), ("second@example.test", " @ ")):
+        application_id = await submit_application(email, username)
+        response = await api.post(f"/api/admin/applications/{application_id}/approve", headers=headers)
+        assert response.status_code == 200, response.text
+        merchant = await database.clients.find_one({"_id": ObjectId(response.json()["client_id"])})
+        assert "instagram_username" not in merchant
+
+    await database.clients.insert_one({"name": "Linked client", "instagram_username": "existing_store"})
+    application_id = await submit_application("third@example.test", "@Existing_Store")
+    conflict = await api.post(f"/api/admin/applications/{application_id}/approve", headers=headers)
+    assert conflict.status_code == 409
+    assert "Instagram username" in conflict.json()["detail"]
+    assert (await database.signup_applications.find_one({"_id": application_id}))["status"] == "pending"
+
+    duplicate_email = await submit_application("platform-admin@example.test", None)
+    conflict = await api.post(f"/api/admin/applications/{duplicate_email}/approve", headers=headers)
+    assert conflict.status_code == 409
+    assert "email" in conflict.json()["detail"]
+
+
+@pytest.mark.asyncio
 async def test_empty_database_bootstrap_and_tenant_isolation(mongo_app):
     database, client = mongo_app
     assert await database.catalogue_options.count_documents({"type": "size"}) > 0

@@ -207,7 +207,8 @@ async def approve_signup_application(
 
         client_doc = {
             "name": app_doc["brand_name"],
-            "instagram_username": username,
+            # The sparse unique index skips missing fields, but indexes nulls.
+            **({"instagram_username": username} if username else {}),
             "business_information": app_doc.get("business_information", ""),
             "location": app_doc.get("location", ""),
             "delivery_information": app_doc.get("delivery_information", ""),
