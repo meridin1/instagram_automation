@@ -1,0 +1,162 @@
+/* Client workspace. The overview uses a worklist rather than a card grid. */
+.editorial-shell.app-shell {
+  --meridin-ink: #252234;
+  --meridin-muted: #645e73;
+  --meridin-line: #e6e1ea;
+  --meridin-accent: #574079;
+  --meridin-accent-ink: #4f386d;
+  --meridin-accent-hover: #463060;
+  --meridin-accent-soft: #f2ecf8;
+  --meridin-canvas: #fbfaf8;
+  background: var(--meridin-canvas);
+}
+.editorial-shell .app-sidebar, .editorial-shell .app-sidebar:hover {
+  background: #f2eef4;
+  border-color: #e6dfea;
+}
+.editorial-shell .app-sidebar .workspace-name { color: var(--meridin-ink); }
+.editorial-shell .app-sidebar :is(.nav button,.sidebar-logout) { color: #4d455b; }
+.editorial-shell .app-sidebar :is(.nav button,.sidebar-logout):hover {
+  background: #e7dfea;
+  color: #382c49;
+}
+.editorial-shell .app-sidebar .nav button.active {
+  background: #e6dbef;
+  color: #422d5c;
+  box-shadow: inset 3px 0 #684f89;
+}
+.editorial-shell .app-main .topbar {
+  background: var(--meridin-canvas);
+  border-bottom: 1px solid var(--meridin-line);
+}
+.editorial-shell .app-sidebar button:focus-visible,
+.client-workspace button:focus-visible { outline: 2px solid #624488; outline-offset: 2px; }
+.editorial-shell .app-main .container { max-width: 1480px; }
+.client-workspace { min-width: 0; color: var(--meridin-ink); }
+.workday-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: 12px 24px;
+  padding-block: 7px clamp(22px, 4vw, 44px);
+}
+.workday-header h1 {
+  margin: 0;
+  color: var(--meridin-ink);
+  letter-spacing: -.055em;
+  font-size: clamp(1.95rem, 4vw, 3.65rem);
+  font-weight: 680;
+  line-height: 1.07;
+  overflow-wrap: anywhere;
+}
+.workday-header h1 span { color: var(--meridin-accent-ink); }
+.workday-header > div { min-width: 0; }
+.workday-date { font-size: .84rem; margin: 0 0 .6rem; color: var(--meridin-muted); }
+.workday-header .btn { min-height: 42px; border-radius: 8px; }
+.workday-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.95fr) minmax(245px, 1fr);
+  align-items: start;
+  gap: clamp(20px, 4vw, 56px);
+}
+.workday-operations {
+  display: grid;
+  gap: 25px;
+  min-width: 0;
+  padding-inline-start: clamp(12px, 2vw, 26px);
+  border-inline-start: 1px solid var(--meridin-line);
+}
+.workday-section-head {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding-block: 4px 10px;
+  border-bottom: 1px solid var(--meridin-line);
+}
+.workday-section-head h2 {
+  margin: 0;
+  font-size: clamp(1.03rem, 1.8vw, 1.3rem);
+  line-height: 1.2;
+  letter-spacing: -.024em;
+}
+.workday-caption, .workday-time, .workday-list-foot { color: var(--meridin-muted); font-size: .8rem; }
+.workday-list-head, .workday-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(74px,.43fr) minmax(100px,.54fr);
+  align-items: center;
+  gap: 8px 12px;
+}
+.workday-list-head {
+  font-size: .73rem;
+  font-weight: 650;
+  color: var(--meridin-muted);
+  padding: 10px 5px;
+  border-bottom: 1px solid var(--meridin-line);
+}
+.workday-row {
+  width: 100%;
+  min-height: 68px;
+  text-align: start;
+  padding: 8px 5px;
+  background: transparent;
+  color: var(--meridin-ink);
+  border: 0;
+  border-bottom: 1px solid var(--meridin-line);
+}
+.workday-row:hover { background: #f2edf6; }
+.workday-person { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.workday-avatar {
+  display: grid; place-items: center; flex: 0 0 32px; height: 32px;
+  background: #ece4f1; color: #563e71; border-radius: 50%; font-size: .7rem; font-weight: 700;
+}
+.workday-person-name { min-width: 0; }
+.workday-person-name strong { display: block; overflow-wrap: anywhere; font-size: .875rem; line-height: 1.25; }
+.workday-person-name small { display: block; color: var(--meridin-muted); margin-top: 3px; font-size: .72rem; }
+.workday-status { color: var(--meridin-muted); font-size: .76rem; }
+.workday-attention { color: #855018; font-weight: 700; }
+.workday-time { display: flex; gap: 5px; align-items: center; justify-content: space-between; }
+.workday-time > span:last-child { color: var(--meridin-accent-ink); }
+.workday-empty, .workday-list-foot { padding: 14px 5px; margin: 0; }
+.workday-empty { color: var(--meridin-muted); font-size: .86rem; border-bottom: 1px solid var(--meridin-line); }
+.workday-list-foot strong { color: var(--meridin-ink); }
+.workday-detail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  min-height: 49px;
+  padding-block: 9px;
+  border-bottom: 1px solid var(--meridin-line);
+  font-size: .85rem;
+}
+.workday-detail > span, .workday-detail strong { min-width: 0; overflow-wrap: anywhere; }
+.workday-detail small { display: block; margin-block-start: 2px; color: var(--meridin-muted); font-size: .72rem; }
+.workday-detail strong small { display: inline; font-weight: 400; }
+.workday-detail .toggle { flex: 0 0 auto; }
+.workday-link {
+  min-height: 38px; border: 0; border-radius: 6px; padding: 4px 5px;
+  background: transparent; color: var(--meridin-accent-ink); font-size: .8rem; font-weight: 700;
+}
+.workday-link:hover { background: var(--meridin-accent-soft); }
+.workday-state { color: #715129; text-align: end; font-size: .76rem; }
+.workday-connected { color: #296146; }
+.client-workspace .access-notice { background: #f4edf7; border: 0; border-radius: 0; border-inline-start: 3px solid #775b94; box-shadow: none; }
+
+@media (max-width: 850px) {
+  .workday-layout { grid-template-columns: minmax(0,1fr); }
+  .workday-operations {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    padding-inline-start: 0; border-inline-start: 0;
+  }
+}
+@media (max-width: 510px) {
+  .workday-operations { grid-template-columns: minmax(0,1fr); gap: 16px; }
+  .workday-list-head, .workday-row { grid-template-columns: minmax(0,1fr) minmax(63px,auto); }
+  .workday-list-head > span:last-child { display: none; }
+  .workday-time { grid-column: 1 / -1; margin-inline-start: 40px; font-size: .75rem; }
+  .workday-header .btn, .workday-link { min-height: 44px; }
+}

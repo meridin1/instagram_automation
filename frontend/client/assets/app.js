@@ -177,7 +177,7 @@
 
   function renderShell(){
     const c=state.client||{};
-    $('#app').innerHTML=`<div class="shell app-shell"><div id="workspace-scrim" class="workspace-scrim" hidden></div><aside class="app-sidebar" id="workspace-navigation"><div class="sidebar-head"><div class="sidebar-logo"><img src="/dashboard/assets/meridin-logo.png" alt="Meridin"></div><span class="workspace-name" aria-hidden="true">Meridin</span><button type="button" class="btn workspace-close" id="workspace-close" aria-label="Close navigation"><span class="navigation-glyph navigation-glyph-close" aria-hidden="true"><i></i><i></i></span></button></div><nav class="nav" aria-label="Workspace">${[['dashboard','<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>','Overview'],['catalogue','<svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.5 7.5 7.5 4.3 7.5-4.3M12 12v9"/></svg>','Catalogue'],['conversations','<svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.2A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13.5h5"/></svg>','Inbox'],['instagram','<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.8" r=".8" fill="currentColor" stroke="none"/></svg>','Instagram'],['knowledge','<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h8"/></svg>','Knowledge'],['ai','<svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="5"/></svg>','AI quality'],['settings','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1 1.8-2 3.4-2.1-.6a8 8 0 0 1-2 .9L14 22h-4l-.5-1.4a8 8 0 0 1-2-.9l-2.1.6-2-3.4L4.5 15a8 8 0 0 1 0-2l-1.1-1.8 2-3.4 2.1.6a8 8 0 0 1 2-.9L10 6h4l.5 1.5a8 8 0 0 1 2 .9l2.1-.6 2 3.4-1.1 1.8a8 8 0 0 1-.1 2Z" transform="translate(0 -2)"/></svg>','Settings']].map(x=>`<button data-tab="${x[0]}" title="${x[2]}" aria-label="${x[2]}"><span class="nav-icon">${x[1]}</span><span class="nav-label">${x[2]}</span></button>`).join('')}</nav><div class="sidebar-bottom"><button class="sidebar-logout" id="logout" title="Sign out" aria-label="Sign out"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></span><span class="nav-label">Sign out</span></button></div></aside><section class="app-main"><header class="topbar"><button type="button" class="btn workspace-menu" id="workspace-menu" aria-label="Open navigation" aria-expanded="false" aria-controls="workspace-navigation"><span class="navigation-glyph" aria-hidden="true"><i></i><i></i><i></i></span></button><div class="topbar-context"><span class="brand-context">${esc(c.name||c.brand_name||'Workspace')}</span><span class="topbar-caption">Instagram</span></div><span class="channel-status ${!state.accounts.length?'pending':''}"><i class="dot" aria-hidden="true"></i>${state.accounts[0]?'@'+esc(state.accounts[0].username):'Instagram not connected'}</span></header><main class="container" id="content"></main></section></div>`;
+    $('#app').innerHTML=`<div class="shell app-shell editorial-shell"><div id="workspace-scrim" class="workspace-scrim" hidden></div><aside class="app-sidebar" id="workspace-navigation"><div class="sidebar-head"><div class="sidebar-logo"><img src="/dashboard/assets/meridin-logo.png" alt="Meridin"></div><span class="workspace-name" aria-hidden="true">Meridin</span><button type="button" class="btn workspace-close" id="workspace-close" aria-label="Close navigation"><span class="navigation-glyph navigation-glyph-close" aria-hidden="true"><i></i><i></i></span></button></div><nav class="nav" aria-label="Workspace">${[['dashboard','<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>','Overview'],['catalogue','<svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.5 7.5 7.5 4.3 7.5-4.3M12 12v9"/></svg>','Catalogue'],['conversations','<svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.2A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13.5h5"/></svg>','Inbox'],['instagram','<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.8" r=".8" fill="currentColor" stroke="none"/></svg>','Instagram'],['knowledge','<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h8"/></svg>','Knowledge'],['ai','<svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="5"/></svg>','AI quality'],['settings','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1 1.8-2 3.4-2.1-.6a8 8 0 0 1-2 .9L14 22h-4l-.5-1.4a8 8 0 0 1-2-.9l-2.1.6-2-3.4L4.5 15a8 8 0 0 1 0-2l-1.1-1.8 2-3.4 2.1.6a8 8 0 0 1 2-.9L10 6h4l.5 1.5a8 8 0 0 1 2 .9l2.1-.6 2 3.4-1.1 1.8a8 8 0 0 1-.1 2Z" transform="translate(0 -2)"/></svg>','Settings']].map(x=>`<button data-tab="${x[0]}" title="${x[2]}" aria-label="${x[2]}"><span class="nav-icon">${x[1]}</span><span class="nav-label">${x[2]}</span></button>`).join('')}</nav><div class="sidebar-bottom"><button class="sidebar-logout" id="logout" title="Sign out" aria-label="Sign out"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></span><span class="nav-label">Sign out</span></button></div></aside><section class="app-main"><header class="topbar"><button type="button" class="btn workspace-menu" id="workspace-menu" aria-label="Open navigation" aria-expanded="false" aria-controls="workspace-navigation"><span class="navigation-glyph" aria-hidden="true"><i></i><i></i><i></i></span></button><div class="topbar-context"><span class="brand-context">${esc(c.name||c.brand_name||'Workspace')}</span><span class="topbar-caption">Instagram</span></div><span class="channel-status ${!state.accounts.length?'pending':''}"><i class="dot" aria-hidden="true"></i>${state.accounts[0]?'@'+esc(state.accounts[0].username):'Instagram not connected'}</span></header><main class="container" id="content"></main></section></div>`;
     $('#workspace-menu').onclick = () => setNavigationOpen(true);
     $('#workspace-close').onclick = $('#workspace-scrim').onclick = () => setNavigationOpen(false);
     document.querySelectorAll('[data-tab]').forEach(button => {
@@ -244,36 +244,61 @@
 
   function dashboard() {
     const {active, low, conversations:total, human, products} = state.summary;
-    const automationShare = total ? ((total - human) / total) * 100 : 0;
+    const account = state.accounts[0];
+    const store = account?.username ? '@' + account.username.replace(/^@/, '') : state.client?.name;
+    const connected = Boolean(account?.webhook_subscribed);
+    const paused = state.access?.allows_automation === false;
+    const automation = Boolean(state.automation?.automation_enabled);
     const fallback = state.automation?.llm_available === false ? 'Unavailable' : state.automation?.llm_enabled ? 'On' : 'Off';
+    const today = new Intl.DateTimeFormat(undefined, {weekday:'long', month:'long', day:'numeric'}).format(new Date());
 
-    return `<header class="overview-heading"><h1>Overview</h1><button class="btn primary" data-go="instagram">${state.accounts.length ? 'Manage Instagram' : 'Connect Instagram'}</button></header>
+    return `<div class="client-workspace">
+      <header class="workday-header">
+        <div><p class="workday-date">${esc(today)}</p>
+          <h1>Welcome back${store ? `, <span>${esc(store)}</span>` : ''}</h1>
+        </div>
+        <button type="button" class="btn primary" data-go="conversations">Open inbox <span aria-hidden="true">→</span></button>
+      </header>
       ${accessNotice()}
-      <div class="grid kpis overview-metrics">
-        <button type="button" class="card metric-primary metric-link" data-go="conversations"><span class="metric-arrow" aria-hidden="true"></span>
-          <span class="kpi-label">Open conversations</span><strong class="kpi-value">${total}</strong><span class="kpi-note">${human} with human takeover</span>
-          <span class="metric-progress" aria-hidden="true"><span style="inline-size:${automationShare}%"></span></span>
-        </button>
-        <button type="button" class="card metric-link" data-go="catalogue"><span class="metric-arrow" aria-hidden="true"></span><span class="kpi-label">Active products</span><strong class="kpi-value">${active}</strong><span class="kpi-note">of ${products} catalogue items</span></button>
-        <button type="button" class="card metric-link" data-go="settings"><span class="metric-arrow" aria-hidden="true"></span><span class="kpi-label">Automation enabled</span><strong class="kpi-value">${total - human}</strong><span class="kpi-note">Conversations in the inbox</span></button>
-        <div class="card"><div class="kpi-label">Low stock</div><div class="kpi-value">${low}</div><div class="kpi-note">5 or fewer units</div></div>
+      <div class="workday-layout">
+        <section class="workday-worklist" aria-labelledby="workday-inbox">
+          <header class="workday-section-head"><h2 id="workday-inbox">Recent conversations</h2>
+            <span class="workday-caption">${total.toLocaleString()} in inbox</span>
+          </header>
+          <div class="workday-list-head"><span>Customer</span><span>Status</span><span>Last activity</span></div>
+          ${state.recent.map(conversation => `<button class="workday-row" type="button" data-open-convo="${esc(conversation.id)}">
+            <span class="workday-person"><span class="workday-avatar" aria-hidden="true">${esc(initials(conversation.sender_username || 'Instagram'))}</span>
+              <span class="workday-person-name"><strong>${esc(senderLabel(conversation))}</strong><small>${conversation.context?.product_id ? 'Product enquiry' : 'Instagram DM'}</small></span>
+            </span>
+            <span class="workday-status ${conversation.automation_enabled ? '' : 'workday-attention'}">${conversation.automation_enabled ? 'Automated' : 'Team reply'}</span>
+            <span class="workday-time"><span>${esc(date(conversation.updated_at))}</span><span aria-hidden="true">→</span></span>
+          </button>`).join('') || '<p class="workday-empty">New Instagram conversations will appear here.</p>'}
+          <div class="workday-list-foot"><strong>${human.toLocaleString()}</strong> ${human === 1 ? 'conversation assigned' : 'conversations assigned'} to your team</div>
+        </section>
+
+        <aside class="workday-operations" aria-label="Store operations">
+          <section aria-labelledby="workday-instagram">
+            <header class="workday-section-head"><h2 id="workday-instagram">Instagram</h2>
+              <button type="button" class="workday-link" data-go="instagram">${account ? 'Manage' : 'Connect'} <span aria-hidden="true">→</span></button>
+            </header>
+            <div class="workday-detail"><strong>${esc(account?.username ? '@' + account.username.replace(/^@/, '') : 'Account')}</strong>
+              <span class="workday-state ${connected ? 'workday-connected' : ''}">${connected ? 'Messaging active' : account ? 'Setup needed' : 'Disconnected'}</span>
+            </div>
+            <div class="workday-detail"><span>Automatic replies <small>${paused ? 'Access paused' : automation ? 'On' : 'Off'}</small></span>
+              <button class="toggle ${automation && !paused ? 'on' : ''}" type="button" data-toggle-auto ${paused ? 'disabled' : ''} aria-label="DM automation" role="switch" aria-checked="${automation && !paused}"><span></span></button>
+            </div>
+            <div class="workday-detail"><span>AI fallback</span><span class="workday-caption">${fallback}</span></div>
+          </section>
+          <section aria-labelledby="workday-stock">
+            <header class="workday-section-head"><h2 id="workday-stock">Catalogue</h2>
+              <button type="button" class="workday-link" data-go="catalogue">Products <span aria-hidden="true">→</span></button>
+            </header>
+            <div class="workday-detail"><span>Active products</span><strong>${active.toLocaleString()} <small>of ${products.toLocaleString()}</small></strong></div>
+            <div class="workday-detail"><span>Low stock <small>1–5 units</small></span><strong class="${low ? 'workday-attention' : ''}">${low.toLocaleString()}</strong></div>
+          </section>
+        </aside>
       </div>
-      <div class="overview-panels">
-        <section class="card overview-panel">
-          <header class="overview-panel-head"><h2>Recent conversations</h2><button class="btn" data-go="conversations">Open inbox <span aria-hidden="true">→</span></button></header>
-          ${state.recent.map(conversation => `<button class="conversation overview-conversation" type="button" data-open-convo="${esc(conversation.id)}">
-            <span class="overview-avatar" aria-hidden="true">${esc((conversation.sender_username || 'Instagram').charAt(0).toUpperCase())}</span>
-            <span class="overview-row-detail"><strong>${esc(senderLabel(conversation))}</strong><span class="sub">${conversation.context?.product_id ? 'Product enquiry' : 'Instagram DM'}${conversation.updated_at ? ' · ' + esc(date(conversation.updated_at)) : ''}</span></span>
-            <span class="overview-row-status">${conversation.automation_enabled ? 'Automated' : 'Human takeover'}</span>
-          </button>`).join('') || '<div class="empty">No conversations yet.</div>'}
-        </section>
-        <section class="card overview-panel overview-controls">
-          <header class="overview-panel-head"><h2>Automation</h2></header>
-          <div class="switchline"><strong>DM automation</strong><button class="toggle ${state.automation?.automation_enabled ? 'on' : ''}" data-toggle-auto ${state.access?.allows_automation === false ? 'disabled' : ''} aria-label="DM automation" role="switch" aria-checked="${Boolean(state.automation?.automation_enabled)}"><span></span></button></div>
-          <div class="switchline"><strong>LLM fallback</strong><span class="sub">${fallback}</span></div>
-          <div class="overview-business"><strong>Business</strong><span>${esc(state.business?.location || 'Location not configured')}</span><span class="sub">${esc(state.business?.business_hours || 'Business hours not configured')}</span></div>
-        </section>
-      </div>`;
+    </div>`;
   }
 
   function accessNotice() {
