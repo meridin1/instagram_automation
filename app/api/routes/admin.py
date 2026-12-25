@@ -137,6 +137,9 @@ async def approve_signup_application(application_id: str, user=Depends(get_admin
             "created_at": now,
             "updated_at": now,
         }
+        # A sparse unique index skips missing fields, but indexes explicit nulls.
+        if not username:
+            client_doc.pop("instagram_username", None)
         client_result = await database.clients.insert_one(client_doc)
         client_id = str(client_result.inserted_id)
         await database.users.insert_one({
@@ -244,6 +247,8 @@ async def create_client(payload: AdminClientCreate, user=Depends(get_admin_user)
     if await database.users.find_one({"email":email}): raise HTTPException(409,"Email already registered")
     if username and await database.clients.find_one({"instagram_username":username}): raise HTTPException(409,"Instagram username already registered")
     client={"name":payload.brand_name.strip(),"instagram_username":username,"business_information":payload.business_information,"location":payload.location,"delivery_information":payload.delivery_information,"business_hours":payload.business_hours,"language":payload.language,"tone":payload.tone,"automation_enabled":payload.automation_enabled,"llm_enabled":payload.llm_enabled,"rate_limit_per_minute":payload.rate_limit_per_minute,"monthly_llm_limit":payload.monthly_llm_limit,"monthly_llm_token_limit":payload.monthly_llm_token_limit,"monthly_data_limit_mb":payload.monthly_data_limit_mb,"active":True,"created_at":now,"updated_at":now}
+    if not username:
+        client.pop("instagram_username", None)
     try:
         cr=await database.clients.insert_one(client); cid=str(cr.inserted_id)
         await database.users.insert_one({"client_id":cid,"email":email,"password_hash":hash_password(payload.password),"role":"owner","active":True,"created_at":now,"updated_at":now})
