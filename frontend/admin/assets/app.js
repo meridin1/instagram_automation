@@ -1,20 +1,9 @@
 (()=>{
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])), n=v=>Number(v||0).toLocaleString('en-IN'), mb=v=>(Number(v||0)/1048576).toLocaleString('en-IN',{maximumFractionDigits:2})+' MB', date=v=>v?new Date(v).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):'—';
-const token=()=>localStorage.getItem('meridin_admin_token');
-async function api(path, options = {}) {
-  const headers = {'Content-Type': 'application/json', ...(options.headers || {})};
-  if (token()) headers.Authorization = `Bearer ${token()}`;
-  const response = await fetch(path, {...options, headers});
-  let data = {};
-  try { data = await response.json(); } catch {}
-  if (!response.ok) {
-    const detail = Array.isArray(data.detail) ? data.detail.map(issue => issue.msg).filter(Boolean).join(' ') : data.detail;
-    throw new Error(detail || data.message || `Request failed (${response.status})`);
-  }
-  return data;
-}
+const session = createMeridinDashboardSession('admin', 'meridin_admin_token');
+const api = session.request;
 function toast(m){const x=document.createElement('div');x.className='toast';x.textContent=m;document.body.appendChild(x);setTimeout(()=>x.remove(),2800)}
-function login(err=''){$('#app').innerHTML=`<div class="login"><div class="loginbox"><div class="logo"><img src="/admin/assets/meridin-logo.png" alt="Meridin"></div><div class="eyebrow">MERIDIN / CONTROL CENTER</div><h1>Platform administration</h1><p>Manage client workspaces, shared LLM usage and per-client limits.</p><form id="f"><input id="e" type="email" placeholder="Admin email" required><input id="p" type="password" placeholder="Password" required>${err?`<div class="error">${esc(err)}</div>`:''}<button class="btn primary" style="width:100%;padding:12px">Sign in</button></form></div></div>`;$('#f').onsubmit=async e=>{e.preventDefault();try{const d=await api('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({username:$('#e').value,password:$('#p').value})});localStorage.setItem('meridin_admin_token',d.access_token);await boot()}catch(x){login(x.message)}}}
+function login(err=''){$('#app').innerHTML=`<div class="login"><div class="loginbox"><div class="logo"><img src="/admin/assets/meridin-logo.png" alt="Meridin"></div><div class="eyebrow">MERIDIN / CONTROL CENTER</div><h1>Platform administration</h1><p>Manage client workspaces, shared LLM usage and per-client limits.</p><form id="f"><input id="e" type="email" placeholder="Admin email" required><input id="p" type="password" placeholder="Password" required>${err?`<div class="error">${esc(err)}</div>`:''}<button class="btn primary" style="width:100%;padding:12px">Sign in</button></form></div></div>`;$('#f').onsubmit=async e=>{e.preventDefault();try{await session.login({username:$('#e').value,password:$('#p').value});await boot()}catch(x){login(x.message)}}}
 let tab='overview',clients=[],stats={},usage={month:'',clients:[]},applications=[],query='',lastApplicationIds=null,catalogueOptions=[],catalogueConfig=null;
 const compactNavigation = window.matchMedia('(max-width: 900px)');
 function setNavigationOpen(open, restoreFocus = true) {
@@ -59,9 +48,9 @@ function shell() {
   </div>`;
   $('#admin-menu').onclick = () => setNavigationOpen(true);
   $('#admin-close').onclick = $('#admin-scrim').onclick = () => setNavigationOpen(false);
-  $('#logout').onclick = () => {
-    localStorage.removeItem('meridin_admin_token');
-    location.reload();
+  $('#logout').onclick = async () => {
+    try { await session.logout(); location.reload(); }
+    catch (error) { toast(error.message); }
   };
   document.querySelectorAll('[data-tab]').forEach(button => {
     button.onclick = () => {
@@ -414,7 +403,7 @@ function bind(){const refreshClients=$('[data-refresh-clients]');if(refreshClien
 });document.querySelectorAll('[data-reject]').forEach(x=>x.onclick=async()=>{if(!confirm('Reject this application and permanently remove its pending application record?'))return;try{await api('/api/admin/applications/'+x.dataset.reject+'/reject',{method:'POST'});await load();toast('Application rejected and removed')}catch(e){toast(e.message)}});}
 async function loadApplications(){await openPage('applications', true);}
 async function pollApplications() {
-  if (!token() || document.hidden) return;
+  if (!session.hasAccess() || document.hidden) return;
   try {
     const latest = await api('/api/admin/applications');
     const newlySubmitted = lastApplicationIds ? latest.filter(item => !lastApplicationIds.has(item.id)) : [];
@@ -434,7 +423,6 @@ async function pollApplications() {
 }
 
 async function boot() {
-  if (!token()) return login();
   try {
     shell();
     $('#main').innerHTML = '<div class="card" role="status">Loading dashboard…</div>';
@@ -444,13 +432,12 @@ async function boot() {
     render();
     const poll = async () => {
       await pollApplications();
-      if (token()) setTimeout(poll, 30000);
+      if (session.hasAccess()) setTimeout(poll, 30000);
     };
     setTimeout(poll, 30000);
   } catch (error) {
-    if (/token|authentication|401|unauthorized|admin access required/i.test(error.message)) {
-      localStorage.removeItem('meridin_admin_token');
-      login(error.message);
+    if (error.status === 401 || error.status === 403) {
+      login(error.status === 403 ? error.message : '');
     } else if ($('#main')) {
       $('#main').innerHTML = `<div class="card" role="alert">${esc(error.message)} <button class="btn" id="retryAdminBoot">Try again</button></div>`;
       $('#retryAdminBoot').onclick = boot;

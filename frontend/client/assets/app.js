@@ -4,18 +4,8 @@
   const esc = v => String(v ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
   const money = v => `₹${Number(v||0).toLocaleString('en-IN')}`;
   const date = v => v ? new Date(v).toLocaleString([], {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
-  const token = () => localStorage.getItem('meridin_token');
-  async function api(path, opts={}) {
-    const headers = {'Content-Type':'application/json', ...(opts.headers||{})};
-    if(token()) headers.Authorization = `Bearer ${token()}`;
-    const r = await fetch(path, {...opts, headers});
-    let data={}; try { data=await r.json(); } catch {}
-    if (!r.ok) {
-      const detail = Array.isArray(data.detail) ? data.detail.map(issue => issue.msg).filter(Boolean).join(' ') : data.detail;
-      throw new Error(detail || data.message || `Request failed (${r.status})`);
-    }
-    return data;
-  }
+  const session = createMeridinDashboardSession('client', 'meridin_token');
+  const api = session.request;
   let toastTimer;
   function toast(message) {
     let notice = $('.toast');
@@ -30,7 +20,10 @@
     toastTimer = setTimeout(() => notice.remove(), 2800);
   }
   function initials(name){ return (name||'M').split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase(); }
-  function logout(){localStorage.removeItem('meridin_token'); location.reload();}
+  async function logout(){
+    try { await session.logout(); location.reload(); }
+    catch (error) { toast(error.message); }
+  }
 
   function renderAuth({ heading, description, content, illustration = true }) {
     $('#app').innerHTML = `<main class="workspace-auth"><div class="workspace-auth-card${illustration ? '' : ' workspace-auth-compact'}">
@@ -71,12 +64,7 @@
       button.textContent = 'Signing in…';
       alert.hidden = true;
       try {
-        const data = await api('/api/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({ username: $('#email').value, password: $('#password').value }),
-        });
-        localStorage.setItem('meridin_token', data.access_token);
+        await session.login({username: $('#email').value, password: $('#password').value});
         await boot();
       } catch (error) {
         alert.textContent = error.message;
@@ -116,7 +104,7 @@
       try {
         const data = await api('/api/auth/register', { method: 'POST', body: JSON.stringify(Object.fromEntries(fields)) });
         if (data.status !== 'pending' && data.access_token) {
-          localStorage.setItem('meridin_token', data.access_token);
+          session.acceptAccess(data.access_token);
           await boot();
         } else {
           renderPending(data.message, fields.get('email'));
@@ -144,7 +132,6 @@
   }
 
   async function boot(){
-    if(!token()) return renderLogin();
     $('#app').innerHTML = '<div class="container" role="status">Loading workspace…</div>';
     try{
       const overview = await api('/api/clients/dashboard');
@@ -153,7 +140,7 @@
       renderShell();
       if (dataPages[state.tab]) openDataPage(state.tab);
       else render();
-    }catch(e){ if(/token|authentication|401|unauthorized/i.test(e.message)) {logout();return;} $('#app').innerHTML = `<div class="container"><p role="alert">Could not load the workspace. ${esc(e.message)}</p><button id="retryClientBoot" class="btn">Try again</button></div>`;$('#retryClientBoot').onclick=boot; }
+    }catch(e){ if(e.status === 401 || e.status === 403) {renderLogin(e.status === 403 ? e.message : '');return;} $('#app').innerHTML = `<div class="container"><p role="alert">Could not load the workspace. ${esc(e.message)}</p><button id="retryClientBoot" class="btn">Try again</button></div>`;$('#retryClientBoot').onclick=boot; }
   }
   const compactNavigation = window.matchMedia('(max-width: 900px)');
   function setNavigationOpen(open, restoreFocus = true) {
@@ -642,7 +629,13 @@
     m.querySelector('form').onsubmit=async e=>{e.preventDefault();const form=e.target;const submit=form.querySelector('button[type="submit"]');submit.disabled=true;submit.textContent='Saving.';const f=new FormData(form);
       try{
         let imageUrl=p.image_url||'';const imageFile=imageInput.files?.[0];
-        if(imageFile){submit.textContent='Uploading image.';const fd=new FormData();fd.append('file',imageFile);const response=await fetch('/api/products/upload-image',{method:'POST',headers:token()?{Authorization:`Bearer ${token()}`}:{},body:fd});let uploaded={};try{uploaded=await response.json()}catch{}if(!response.ok)throw new Error(uploaded.detail||`Image upload failed (${response.status})`);imageUrl=uploaded.url;}
+        if (imageFile) {
+          submit.textContent = 'Uploading image.';
+          const formData = new FormData();
+          formData.append('file', imageFile);
+          const uploaded = await api('/api/products/upload-image', {method:'POST', body:formData});
+          imageUrl = uploaded.url;
+        }
         const opts=normalizeVariantOptions(workingOptions);const combos=buildVariantCombos(opts);const variants=combos.map((combo,i)=>({options:combo,sku:m.querySelector(`.variant-sku[data-variant-index="${i}"]`)?.value.trim()||`${f.get('sku')||'MER-PRODUCT'}-${String(i+1).padStart(3,'0')}`,price:m.querySelector(`.variant-price[data-variant-index="${i}"]`)?.value?Number(m.querySelector(`.variant-price[data-variant-index="${i}"]`).value):null,quantity:Number(m.querySelector(`.variant-qty[data-variant-index="${i}"]`)?.value||0)}));
                 const pathValues=path.slice();const body={name:f.get('name'),sku:f.get('sku')||autoSku(f.get('name'),skuSuffix),price:Number(f.get('price')),sale_price:f.get('sale_price')?Number(f.get('sale_price')):null,department:pathValues[0]||p.department||'',category:pathValues[1]||p.category||'',subcategory:pathValues[2]||p.subcategory||'',product_type:pathValues.length>3?pathValues.slice(3).join(' / '):(pathValues[2]||p.product_type||''),category_path:pathValues.length?pathValues:(p.category_path||[]),target_gender:f.get('target_gender')||'',brand:f.get('brand')||'',description:f.get('description')||'',sizes:[...new Set(opts.filter(o=>o.name.toLowerCase()==='size').flatMap(o=>o.values))],colors:[...new Set(opts.filter(o=>o.name.toLowerCase()==='color').flatMap(o=>o.values))],variant_options:opts,variants,quantity:Number(f.get('quantity')||0),stock:Number(f.get('quantity')||0)>0,image_url:imageUrl,active:f.get('status')==='active',product_type_extra:f.get('product_type_extra')||''};
         submit.textContent='Saving product.';const d=product?await api('/api/products/'+product.id,{method:'PATCH',body:JSON.stringify(body)}):await api('/api/products',{method:'POST',body:JSON.stringify(body)});if(product)state.products=state.products.map(x=>x.id===product.id?d:x);else state.products.unshift(d);m.remove();render();toast(product?'Product updated':'Product added');
