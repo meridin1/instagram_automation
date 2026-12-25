@@ -27,7 +27,8 @@ async def get_me(client_id: str = Depends(get_client_id)):
 async def client_dashboard(client_id: str = Depends(get_client_id)):
     database = db()
     scope = {"client_id": client_id}
-    client, accounts, recent, conversations, human, products, active, low = await asyncio.gather(
+    low_stock = {**scope, "active": True, "stock": True, "quantity": {"$gt": 0, "$lte": 5}}
+    client, accounts, recent, conversations, human, products, active, low, low_products = await asyncio.gather(
         database.clients.find_one({"_id": ObjectId(client_id)}, {
             "name": 1, "instagram_username": 1, "location": 1, "business_hours": 1,
             "automation_enabled": 1, "llm_enabled": 1, "automation_access": 1,
@@ -42,7 +43,10 @@ async def client_dashboard(client_id: str = Depends(get_client_id)):
         database.conversations.count_documents({**scope, "automation_enabled": False}),
         database.products.count_documents(scope),
         database.products.count_documents({**scope, "active": True}),
-        database.products.count_documents({**scope, "active": True, "stock": True, "quantity": {"$gt": 0, "$lte": 5}}),
+        database.products.count_documents(low_stock),
+        database.products.find(low_stock, {"name": 1, "image_url": 1, "price": 1, "sale_price": 1,
+                                          "quantity": 1, "variants": {"$slice": 1}})
+        .sort([("quantity", 1), ("_id", 1)]).limit(5).to_list(5),
     )
     if not client:
         raise HTTPException(404, "Client not found")
@@ -58,6 +62,9 @@ async def client_dashboard(client_id: str = Depends(get_client_id)):
                       "id": str(account["_id"])} for account in accounts],
         "recent": [serialize_conversation(doc) for doc in recent],
         "summary": {"conversations": conversations, "human": human, "products": products, "active": active, "low": low},
+        "low_stock": [{**{key: value for key, value in product.items() if key not in {"_id", "variants"}},
+                       "id": str(product["_id"]), "has_variants": bool(product.get("variants"))}
+                      for product in low_products],
         "access": access_state(client, accounts),
     }
 
