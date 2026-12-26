@@ -27,6 +27,8 @@ async def get_me(client_id: str = Depends(get_client_id)):
 async def client_dashboard(client_id: str = Depends(get_client_id)):
     database = db()
     scope = {"client_id": client_id}
+    from app.services.handover import expire_handover
+    await expire_handover(database, scope)
     low_stock = {**scope, "active": True, "stock": True, "quantity": {"$gt": 0, "$lte": 5}}
     client, accounts, recent, conversations, human, products, active, low, low_products = await asyncio.gather(
         database.clients.find_one({"_id": ObjectId(client_id)}, {
@@ -37,7 +39,7 @@ async def client_dashboard(client_id: str = Depends(get_client_id)):
         .sort("updated_at", -1).to_list(None),
         database.conversations.find(scope, {"context.product_id": 1, "sender_id": 1,
                                             "sender_username": 1, "status": 1,
-                                            "automation_enabled": 1, "updated_at": 1})
+                                            "automation_enabled": 1, "handover_mode": 1, "needs_human": 1, "updated_at": 1})
         .sort("updated_at", -1).limit(5).to_list(5),
         database.conversations.count_documents(scope),
         database.conversations.count_documents({**scope, "automation_enabled": False}),

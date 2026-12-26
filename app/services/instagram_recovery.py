@@ -14,6 +14,8 @@ logger = logging.getLogger(__name__)
 async def run_recovery():
     while True:
         try:
+            from app.services.handover import expire_handover
+            await expire_handover(db(), {})
             await recover_deliveries()
             await recover_instagram_events()
             await db().service_health.update_one(

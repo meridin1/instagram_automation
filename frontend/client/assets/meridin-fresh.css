@@ -1680,3 +1680,11 @@ a { color: var(--purple-hover); }
   .m-product-block { padding: 12px; }
   .m-product-editor-foot .m-btn { min-height: 40px; }
 }
+
+.m-chat-head { flex-wrap: wrap; }
+.m-handover { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.m-handover .m-select { width: auto; max-width: 100%; font-size: 12px; }
+@media (max-width: 680px) {
+  .m-handover { width: 100%; }
+  .m-handover .m-select { flex: 1; min-width: 0; }
+}

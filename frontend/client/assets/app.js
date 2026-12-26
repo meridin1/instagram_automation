@@ -522,9 +522,9 @@
               <div class="m-queue-info" data-open-chat="${esc(c.id)}">
                 <div style="display:flex;align-items:center;gap:8px">
                   <strong class="truncate">${esc(senderName(c))}</strong>
-                  <span class="st ${manual ? 'amber' : 'green'} tiny">${manual ? 'Human' : 'Auto'}</span>
+                  <span class="st ${manual ? 'amber' : 'green'} tiny">${modeLabel(c)}</span>
                 </div>
-                <div class="tiny muted truncate">${c.context?.product_id ? 'Product inquiry' : 'Instagram DM'}${c.updated_at ? ' · ' + esc(fmtTime(c.updated_at)) : ''}</div>
+                <div class="tiny muted truncate">${c.needs_human ? 'Needs your reply' : c.context?.product_id ? 'Product inquiry' : 'Instagram DM'}${c.updated_at ? ' · ' + esc(fmtTime(c.updated_at)) : ''}</div>
               </div>
               <div class="m-queue-actions">
                 ${manual
@@ -574,6 +574,11 @@
   // ---------------------------------------------------------------------------
   // 2. INBOX — 3-Pane Daily CRM Desk
   // ---------------------------------------------------------------------------
+  function modeLabel(row) {
+    if (row.handover_mode === 'smart') return 'Smart';
+    return row.automation_enabled === false ? 'Human only' : 'AI';
+  }
+
   function viewInbox() {
     const q = state.inboxQuery.trim().toLowerCase();
     const list = state.conversations.filter((c) => {
@@ -607,9 +612,9 @@
               <div style="flex:1;min-width:0">
                 <div style="display:flex;justify-content:space-between;gap:6px">
                   <strong class="small truncate" data-sender-name="${esc(c.id)}">${esc(senderName(c))}</strong>
-                  <span class="tiny st ${m ? 'amber' : 'green'}">${m ? 'Human' : 'Auto'}</span>
+                  <span class="tiny st ${m ? 'amber' : 'green'}">${modeLabel(c)}</span>
                 </div>
-                <div class="tiny muted truncate">${c.context?.product_id ? 'Product inquiry' : 'DM'}${c.updated_at ? ' · ' + esc(fmtTime(c.updated_at)) : ''}</div>
+                <div class="tiny muted truncate">${c.needs_human ? 'Needs your reply' : c.context?.product_id ? 'Product inquiry' : 'DM'}${c.updated_at ? ' · ' + esc(fmtTime(c.updated_at)) : ''}</div>
               </div>
             </button>`;
           }).join('') : '<div class="m-empty">No matching chats.</div>'}
@@ -624,13 +629,18 @@
               <span class="m-avatar ${isManual ? '' : 'solid'}">${esc(initials(senderName(sel)))}</span>
               <div style="min-width:0">
                 <strong class="small truncate" data-sender-name="${esc(sel.id)}" style="display:block">${esc(senderName(sel))}</strong>
-                <span class="tiny st ${isManual ? 'amber' : 'green'}">${isManual ? 'Human takeover active' : 'Automated replies on'}</span>
+                <span class="tiny st ${isManual ? 'amber' : 'green'}">${sel.needs_human ? 'Needs your reply' : modeLabel(sel)}</span>
               </div>
             </div>
-            <div>
-              ${isManual
-                ? `<button type="button" class="m-btn good xs" data-chat-resume="${esc(sel.id)}">Resume AI</button>`
-                : `<button type="button" class="m-btn xs" data-chat-take="${esc(sel.id)}">Take over</button>`}
+            <div class="m-handover">
+              <select class="m-select" id="threadMode" aria-label="Conversation mode">
+                <option value="ai" ${!isManual ? 'selected' : ''}>AI Active</option>
+                <option value="smart" ${sel.handover_mode === 'smart' ? 'selected' : ''}>Smart Handover</option>
+                <option value="human" ${isManual && sel.handover_mode !== 'smart' ? 'selected' : ''}>Human Only</option>
+              </select>
+              ${sel.handover_mode === 'smart' ? `<select class="m-select" id="resumeDelay" aria-label="Resume full automation after">
+                ${[5, 15, 30, 0].map((n) => `<option value="${n}" ${n === (sel.handover_minutes ?? 15) ? 'selected' : ''}>${n ? 'Resume in ' + n + ' min' : 'Manual resume'}</option>`).join('')}
+              </select>` : ''}
             </div>
           </div>
           <div class="m-chat-msgs" id="chatMsgs"><div class="m-empty">Loading messages…</div></div>
@@ -649,7 +659,7 @@
               <div style="min-width:0"><strong class="truncate" data-sender-name="${esc(sel.id)}" style="display:block">${esc(senderName(sel))}</strong><span class="tiny muted">${esc(sel.status || 'open')}</span></div>
             </div>
             <dl class="m-kv">
-              <div><dt>Mode</dt><dd>${isManual ? 'Human' : 'AI Auto'}</dd></div>
+              <div><dt>Mode</dt><dd>${modeLabel(sel)}</dd></div>
               <div><dt>Updated</dt><dd>${esc(fmtTime(sel.updated_at) || '—')}</dd></div>
             </dl>
           </div>
@@ -723,7 +733,9 @@
   }
 
   async function syncReplyMode(id) {
-    updateConversationMode(id, false, 'human');
+    const row = state.conversations.find((item) => item.id === id);
+    const mode = row?.handover_mode === 'human' ? 'human' : 'smart';
+    updateConversationMode(id, false, 'human', {handover_mode: mode, needs_human: false});
     historyCache.delete(id);
     if (state.tab === 'inbox' && state.selectedConvoId === id) renderView();
   }
@@ -1491,7 +1503,7 @@
     } catch (e) { toast(e.message); }
   }
 
-  function updateConversationMode(id, enabled, status) {
+  function updateConversationMode(id, enabled, status, fields) {
     const recent = state.recent.find((row) => row.id === id);
     const inbox = state.conversations.find((row) => row.id === id);
     const previous = recent || inbox;
@@ -1499,15 +1511,15 @@
       state.summary.human += enabled ? -1 : 1;
     }
     for (const conversation of [recent, inbox]) {
-      if (conversation) Object.assign(conversation, { automation_enabled: enabled, status });
+      if (conversation) Object.assign(conversation, fields, { automation_enabled: enabled, status });
     }
   }
 
   async function setConvoMode(id, action) {
     const res = await api(`/api/conversations/${encodeURIComponent(id)}/${action}`, { method: 'POST' });
-    updateConversationMode(id, res.automation_enabled, res.status);
+    updateConversationMode(id, res.automation_enabled, res.status, res);
     renderView();
-    toast(action === 'takeover' ? 'Human takeover active' : 'AI automation resumed');
+    toast(modeLabel(res) + ' mode selected');
   }
 
   async function adjustStock(pid, delta) {
@@ -1543,7 +1555,7 @@
     const qsw = $('#quickAutoSwitch');
     if (qsw) qsw.onclick = toggleGlobalAutomation;
     $$('[data-qfilter]').forEach((b) => { b.onclick = () => { state.queueFilter = b.dataset.qfilter; renderView(); }; });
-    $$('[data-open-chat]').forEach((el) => { el.onclick = () => { state.selectedConvoId = el.dataset.openChat; state.mobileChatOpen = true; goTab('inbox'); }; });
+    $$('[data-open-chat]').forEach((el) => { el.onclick = () => { state.inboxQuery = ''; state.inboxFilter = 'all'; state.selectedConvoId = el.dataset.openChat; state.mobileChatOpen = true; goTab('inbox'); }; });
     $$('[data-qtake]').forEach((b) => { b.onclick = () => setConvoMode(b.dataset.qtake, 'takeover').catch((e) => toast(e.message)); });
     $$('[data-qresume]').forEach((b) => { b.onclick = () => setConvoMode(b.dataset.qresume, 'resume').catch((e) => toast(e.message)); });
 
@@ -1564,8 +1576,24 @@
     });
     const chatBack = $('#chatBack');
     if (chatBack) chatBack.onclick = () => { state.mobileChatOpen = false; renderView(); };
-    $$('[data-chat-take]').forEach((b) => { b.onclick = () => setConvoMode(b.dataset.chatTake, 'takeover').catch((e) => toast(e.message)); });
-    $$('[data-chat-resume]').forEach((b) => { b.onclick = () => setConvoMode(b.dataset.chatResume, 'resume').catch((e) => toast(e.message)); });
+    const modeSelect = $('#threadMode');
+    const delaySelect = $('#resumeDelay');
+    if (modeSelect) {
+      const saveMode = async () => {
+        const row = state.conversations.find((item) => item.id === state.selectedConvoId);
+        const minutes = delaySelect?.value ?? row.handover_minutes ?? 15;
+        modeSelect.disabled = true;
+        if (delaySelect) delaySelect.disabled = true;
+        try {
+          await setConvoMode(row.id, `mode?mode=${modeSelect.value}&minutes=${minutes}`);
+        } catch (error) {
+          renderView();
+          toast(error.message);
+        }
+      };
+      modeSelect.onchange = saveMode;
+      if (delaySelect) delaySelect.onchange = saveMode;
+    }
     const chatInput = $('#chatInput');
     if (chatInput) chatInput.onkeydown = (e) => {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#chatForm')?.requestSubmit(); }
@@ -1834,5 +1862,35 @@
         toast('Instagram could not be connected. Reopen the login flow and try again.');
     }
   });
+  // Refresh seller alerts without replacing an open editor or a typed reply.
+  let checkingAlerts = false;
+  setInterval(async () => {
+    if (checkingAlerts || !state.client || document.hidden || $('.m-overlay, dialog[open]')) return;
+    checkingAlerts = true;
+    try {
+      const snapshot = await api('/api/clients/dashboard');
+      const alerts = snapshot.recent.filter((row) => row.needs_human &&
+        !state.recent.some((old) => old.id === row.id && old.needs_human && old.updated_at === row.updated_at));
+      state.summary = snapshot.summary;
+      state.recent = snapshot.recent;
+      updateNavCounts();
+      if (alerts.length) toast('Needs your reply · ' + alerts.map(senderName).join(', '));
+      if (state.tab === 'today') {
+        state.low_stock = snapshot.low_stock;
+        renderView();
+      } else if (state.tab === 'inbox' && !$('#chatInput')?.value && !$('#inboxSearch')?.matches(':focus')) {
+        const changed = snapshot.recent.some((row) => {
+          const old = state.conversations.find((item) => item.id === row.id);
+          return !old || old.updated_at !== row.updated_at || old.handover_mode !== row.handover_mode;
+        });
+        if (changed) {
+          await loadTabData('inbox', true);
+          if (state.tab === 'inbox' && !$('#chatInput')?.value) renderView();
+        }
+      } else if (alerts.length) loadedTabs.delete('inbox');
+    } catch { /* Refresh is retried on the next visible interval. */ }
+    finally { checkingAlerts = false; }
+  }, 20000);
+
   boot();
 })();

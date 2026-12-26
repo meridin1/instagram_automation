@@ -1,5 +1,7 @@
 from datetime import datetime, timedelta, timezone
 import asyncio
+from app.services.customer_language import handoff_notice
+from app.services.handover import expire_handover, mode, ownership, route
 import logging
 import time
 import uuid
@@ -65,6 +67,7 @@ async def _resolve_source_product(client_id: str, source_id: str | None):
 
 async def _conversation_history(database, client_id: str, conversation_id, current_ids: list[str], *, full: bool):
     query = {"client_id": client_id, "conversation_id": conversation_id}
+    query["$or"] = [{"direction": "inbound"}, {"delivery_status": {"$nin": ["pending", "failed", "sending"]}}]
     if current_ids:
         # A retried inbound message may already be persisted. Send the current
         # input once, through the model's message field.
@@ -152,7 +155,14 @@ async def _process_inbound_unlocked(
                 upsert=True,
             )
 
-    manual = not convo.get("automation_enabled", True)
+    scope = {"_id": convo["_id"], "client_id": client_id}
+    if convo.get("resume_at") and convo["resume_at"].replace(tzinfo=timezone.utc) <= now():
+        await expire_handover(database, scope)
+        convo = await database.conversations.find_one(scope)
+    version = convo.get("handover_version")
+    guard = {**scope, "handover_version": version}
+    smart = mode(convo) == "smart"
+    manual = mode(convo) == "human"
     paused = not client_doc.get("automation_enabled", True)
     access_paused = not (manual or paused) and not await automation_access_allowed(database, client_doc)
     if manual or paused or access_paused:
@@ -160,7 +170,7 @@ async def _process_inbound_unlocked(
         # Renewal or re-enabling the workspace should preserve each thread's setting.
         await database.conversations.update_one(
             {"_id": convo["_id"], "client_id": client_id},
-            {"$set": {"updated_at": now()}},
+            {"$set": {"updated_at": now(), "needs_human": True}},
         )
         intent = "access_paused" if access_paused else "human_handoff"
         await save_inbound({
@@ -282,6 +292,11 @@ async def _process_inbound_unlocked(
         else:
             raise
 
+    seller_needed = route(convo, intent, text) == "seller"
+    if smart and seller_needed:
+        await database.conversations.update_one(guard, {"$set": {"needs_human": True, "updated_at": now()}})
+        return {"status": "human", "reply": None, "conversation_id": str(convo["_id"]), "intent": intent.intent}
+
     response_started = time.monotonic()
     reply, status = await build_response(
         client_id, intent, product, text,
@@ -290,6 +305,11 @@ async def _process_inbound_unlocked(
         has_image=bool(image_url and source_product is None),
         context=context,
     )
+    if seller_needed and status != "human":
+        reply, status = handoff_notice(context.get("language"), "Our team will check this and get back to you.")
+    if smart and status == "human":
+        await database.conversations.update_one(guard, {"$set": {"needs_human": True, "updated_at": now()}})
+        return {"status": "human", "reply": None, "conversation_id": str(convo["_id"]), "intent": intent.intent}
     # build_response may resolve a product through catalogue search. Reload it
     # from the conversation context so a requested photo can be sent after text.
     context_product_id = context.get("product_id") or context_product_id
@@ -340,7 +360,12 @@ async def _process_inbound_unlocked(
         if not account_id:
             account = await database.instagram_accounts.find_one({"client_id": client_id, "active": True})
             account_id = str(account["_id"]) if account else None
+        due = created_at
+        if smart and convo.get("seller_active_at"):
+            due += timedelta(minutes=2)
         delivery = {
+            "handover_version": version,
+            "smart_reply": smart,
             "client_id": client_id,
             "conversation_id": convo["_id"],
             "direction": "outbound",
@@ -348,7 +373,7 @@ async def _process_inbound_unlocked(
             "delivery_status": "pending",
             "delivery_account_id": ObjectId(account_id) if account_id else None,
             "delivery_recipient_id": sender_id,
-            "delivery_next_at": created_at,
+            "delivery_next_at": due,
         }
         photo_ids = context.pop("reply_product_ids", [])
         send_photo = context.pop("send_product_image", False)
@@ -375,18 +400,15 @@ async def _process_inbound_unlocked(
         outbound.update(delivery, delivery_complete=False, delivery_photos=photos,
                         delivery_on_handoff=status == "human")
 
+    changes = {"updated_at": now(), "context": context}
+    if status == "human":
+        changes.update(ownership("smart", convo.get("handover_minutes", 15), now()))
+        changes["needs_human"] = True
+    updated = await database.conversations.update_one(guard, {"$set": changes})
+    if not updated.matched_count:
+        return {"status": "human", "reply": None, "conversation_id": str(convo["_id"])}
     await database.messages.insert_one(outbound)
     await record_message(client_id, "outbound", reply)
-
-    await database.conversations.update_one(
-        {"_id": convo["_id"], "client_id": client_id},
-        {"$set": {
-            "updated_at": now(),
-            "status": "human" if status == "human" else "active",
-            "automation_enabled": status != "human",
-            "context": context,
-        }},
-    )
 
     result = {
         "status": status,
@@ -407,7 +429,10 @@ async def _process_inbound_unlocked(
     }
 
     if send_to_instagram:
-        await deliver_reply(outbound)
+        if due > created_at:
+            result.update(status="scheduled", reply=None, scheduled_id=str(outbound["_id"]))
+        else:
+            await deliver_reply(outbound)
     return result
 
 
@@ -416,6 +441,7 @@ async def list_conversations(client_id: str, status: str | None = None, *, resol
     query = {"client_id": client_id}
     if status:
         query["status"] = status
+    await expire_handover(database, {"client_id": client_id})
     docs = await database.conversations.find(query).sort("updated_at", -1).limit(100).to_list(length=100)
     if resolve_usernames:
         try:
@@ -503,6 +529,10 @@ def serialize_conversation(doc):
         "sender_id": doc["sender_id"],
         "sender_username": doc.get("sender_username"),
         "status": doc.get("status", "active"),
+        "handover_mode": mode(doc),
+        "handover_minutes": doc.get("handover_minutes", 15),
+        "needs_human": doc.get("needs_human", False),
+        "resume_at": doc.get("resume_at"),
         "automation_enabled": doc.get("automation_enabled", True),
         "context": doc.get("context", {}),
         "created_at": doc.get("created_at"),
