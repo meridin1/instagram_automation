@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
-from typing import Annotated
+from typing import Annotated, Literal
+from app.services.handover import ownership, seller_reply
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -67,28 +68,30 @@ async def messages(
     return list(reversed(latest))
 
 
+@router.post("/{conversation_id}/mode")
+async def set_mode(conversation_id: str, mode: Literal["ai", "smart", "human"],
+                   minutes: Literal["0", "5", "15", "30"] = "15",
+                   client_id: str = Depends(get_client_id)):
+    if not ObjectId.is_valid(conversation_id):
+        raise HTTPException(400, "Invalid conversation id")
+    fields = ownership(mode, int(minutes), datetime.now(timezone.utc), seller=mode == "smart")
+    result = await db().conversations.update_one(
+        {"_id": ObjectId(conversation_id), "client_id": client_id},
+        {"$set": fields, "$inc": {"handover_version": 1}},
+    )
+    if not result.matched_count:
+        raise HTTPException(404, "Conversation not found")
+    return fields
+
+
 @router.post("/{conversation_id}/takeover")
 async def takeover(conversation_id: str, client_id: str = Depends(get_client_id)):
-    try:
-        oid = ObjectId(conversation_id)
-    except Exception:
-        raise HTTPException(400, "Invalid conversation id")
-    result = await db().conversations.update_one({"_id": oid, "client_id": client_id}, {"$set": {"automation_enabled": False, "status": "human"}})
-    if result.matched_count == 0:
-        raise HTTPException(404, "Conversation not found")
-    return {"ok": True, "automation_enabled": False, "status": "human"}
+    return await set_mode(conversation_id, "human", "15", client_id)
 
 
 @router.post("/{conversation_id}/resume")
 async def resume(conversation_id: str, client_id: str = Depends(get_client_id)):
-    try:
-        oid = ObjectId(conversation_id)
-    except Exception:
-        raise HTTPException(400, "Invalid conversation id")
-    result = await db().conversations.update_one({"_id": oid, "client_id": client_id}, {"$set": {"automation_enabled": True, "status": "active"}})
-    if result.matched_count == 0:
-        raise HTTPException(404, "Conversation not found")
-    return {"ok": True, "automation_enabled": True, "status": "active"}
+    return await set_mode(conversation_id, "ai", "15", client_id)
 
 
 @router.post("/{conversation_id}/reply")
@@ -122,10 +125,7 @@ async def human_reply(conversation_id: str, payload: HumanMessage, client_id: st
         "created_at": created_at,
     }
     # Pause automation as soon as the seller takes ownership of the thread.
-    await db().conversations.update_one(
-        {"_id": oid, "client_id": client_id},
-        {"$set": {"status": "human", "automation_enabled": False, "updated_at": created_at}},
-    )
+    await seller_reply(db(), {"_id": oid, "client_id": client_id}, created_at)
     await db().messages.insert_one(outbound)
     await record_message(client_id, "outbound", payload.text)
     await deliver_reply(outbound)

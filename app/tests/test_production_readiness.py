@@ -557,3 +557,58 @@ async def test_dashboard_database_failure_returns_retryable_status(monkeypatch):
     with pytest.raises(HTTPException) as failure:
         await security.load_current_user(str(ObjectId()), str(ObjectId()))
     assert failure.value.status_code == 503
+
+
+@pytest.mark.asyncio
+async def test_smart_handover_delivery_and_modes(mongo_app, monkeypatch):
+    from app.services import conversation_service as service
+    from app.services.intent import IntentResult
+    from app.services.handover import seller_reply
+
+    database, api = mongo_app
+    tenant, headers = await _tenant(database, "smart")
+    account = (await database.instagram_accounts.insert_one({
+        "client_id": tenant, "instagram_user_id": "shop", "active": True,
+        "access_token_encrypted": encrypt_secret("fixture-token"),
+    })).inserted_id
+    thread = await get_or_create_conversation(tenant, "buyer", instagram_account_id=str(account))
+    scope = {"_id": thread["_id"], "client_id": tenant}
+    url = f"/api/conversations/{thread['_id']}/mode"
+    send = AsyncMock(return_value={"message_id": "sent-id"})
+    monkeypatch.setattr(instagram_delivery.InstagramService, "send_text", send)
+    model = AsyncMock(return_value=IntentResult("product_price", 0.99, "tier2"))
+    monkeypatch.setattr(service, "understand", model)
+    monkeypatch.setattr(service, "build_response", AsyncMock(return_value=("₹799", "auto")))
+
+    async def inbound(text):
+        return await service.process_inbound(client_id=tenant, sender_id="buyer", text=text,
+                                             external_message_id=uuid4().hex, send_to_instagram=True)
+
+    assert (await inbound("Confirm my order"))["status"] == "human"
+    assert (await database.conversations.find_one(scope))["handover_mode"] == "smart"
+    assert (await inbound("Black shirt price?"))["reply"] == "₹799"
+    assert (await inbound("പണം അയച്ചു"))["reply"] is None
+    assert (await database.conversations.find_one(scope))["needs_human"]
+    activity = (await api.get("/api/clients/inbox-activity", headers=headers)).json()
+    assert activity["recent"][0]["needs_human"] and activity["summary"]["human"] == 1
+    assert (await api.post(url + "?mode=smart&minutes=5", headers=headers)).status_code == 200
+    send.reset_mock()
+    for interrupted in ("seller", "payment", None):
+        queued = await inbound("Vere shirt price?")
+        assert queued["status"] == "scheduled"
+        send.assert_not_awaited()
+        if interrupted == "payment":
+            assert (await inbound("Payment അയച്ചിട്ടുണ്ട്"))["reply"] is None
+        elif interrupted:
+            await seller_reply(database, scope, instagram_delivery.now())
+        await database.messages.update_one({"_id": ObjectId(queued["scheduled_id"])},
+            {"$set": {"delivery_next_at": instagram_delivery.now() - timedelta(seconds=1)}})
+        await instagram_delivery.recover_deliveries()
+        assert send.await_count == int(not interrupted)
+    await database.conversations.update_one(scope, {"$set": {"resume_at": instagram_delivery.now() - timedelta(seconds=1)}})
+    assert (await api.get("/api/conversations?resolve_usernames=false", headers=headers)).json()[0]["handover_mode"] == "ai"
+    assert (await api.post(url + "?mode=human", headers=headers)).status_code == 200
+    await seller_reply(database, scope, instagram_delivery.now())
+    model.reset_mock()
+    assert (await inbound("Price?"))["reply"] is None
+    model.assert_not_awaited()

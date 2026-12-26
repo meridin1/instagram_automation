@@ -1,4 +1,6 @@
+import asyncio
 import hashlib
+from app.services.handover import seller_reply
 import json
 import logging
 import secrets
@@ -63,7 +65,7 @@ async def _record_instagram_echo(database, client_id: str, conversation_id, even
         # The existing webhook retry path will check the persisted ID on redelivery.
         raise RuntimeError("Waiting for the Instagram outbound message ID")
 
-    await database.messages.update_one(
+    inserted = await database.messages.update_one(
         {"client_id": client_id, "external_message_id": message_id},
         {"$setOnInsert": {
             **scope,
@@ -75,10 +77,8 @@ async def _record_instagram_echo(database, client_id: str, conversation_id, even
         }},
         upsert=True,
     )
-    await database.conversations.update_one(
-        {"_id": conversation_id, "client_id": client_id},
-        {"$set": {"status": "human", "automation_enabled": False, "updated_at": _utc_now()}},
-    )
+    if inserted.upserted_id is not None:
+        await seller_reply(database, {"_id": conversation_id, "client_id": client_id}, _utc_now())
     return "manual_outbound_echo"
 
 
@@ -597,7 +597,7 @@ async def _dispatch_events(client_id, events, background_tasks):
         )
         if not done:
             await queue_text(db(), client_id, event)
-    background_tasks.add_task(_process_webhook_events, client_id, events)
+    background_tasks.add_task(_process_webhook_events, client_id, events, wait_for_smart=True)
     return {"ok": True, "received": len(events), "processed": 0, "errors": 0, "skipped": 0}
 
 
@@ -634,7 +634,8 @@ async def recover_instagram_events():
             logger.exception("Could not recover Instagram event %s", saved["_id"])
 
 
-async def _process_webhook_events(client_id: str, events: list[dict]) -> dict:
+async def _process_webhook_events(client_id: str, events: list[dict], *, wait_for_smart=False) -> dict:
+    scheduled = []
     processed = 0
     skipped = 0
     errors = 0
@@ -747,6 +748,8 @@ async def _process_webhook_events(client_id: str, events: list[dict]) -> dict:
                 source_id=event.get("source_id"),
                 source_type=event.get("source_type") or "dm",
             )
+            if isinstance(result, dict) and result.get("scheduled_id"):
+                scheduled.append(ObjectId(result["scheduled_id"]))
             await db().webhook_events.update_one(
                 event_filter,
                 {"$set": {"status": "processed", "processed_at": _utc_now(),
@@ -778,6 +781,17 @@ async def _process_webhook_events(client_id: str, events: list[dict]) -> dict:
         skipped,
         errors,
     )
+
+    # Wait outside the per-customer lease. Recovery can claim the same durable job
+    # if this background invocation stops before the seller grace period ends.
+    if wait_for_smart and scheduled:
+        from app.services.instagram_delivery import deliver_reply
+        async for reply in db().messages.find({
+            "_id": {"$in": scheduled}, "client_id": client_id, "delivery_complete": False,
+        }).sort("delivery_next_at", 1):
+            due = reply["delivery_next_at"].replace(tzinfo=timezone.utc)
+            await asyncio.sleep(max(0, (due - _utc_now()).total_seconds()))
+            await deliver_reply(reply)
 
     # The recovery worker also retries failures after the receipt is acknowledged.
     if errors:

@@ -97,6 +97,7 @@ async def ensure_indexes():
     await database.conversations.create_index([("client_id", 1), ("sender_id", 1)], unique=True)
     await database.conversations.create_index([("client_id", 1), ("updated_at", -1)])
     await database.conversations.create_index([("client_id", 1), ("automation_enabled", 1)])
+    await database.conversations.create_index([("handover_mode", 1), ("resume_at", 1)])
     await database.instagram_accounts.create_index([("client_id", 1), ("active", 1), ("updated_at", -1)])
     await database.client_usage.create_index("month")
     await database.conversation_locks.create_index("lease_until", expireAfterSeconds=300)

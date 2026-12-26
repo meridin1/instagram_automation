@@ -53,6 +53,7 @@ async def test_list_conversations_backfills_old_threads_without_changing_ids(mon
         yield {"_id": connected, "access_token": "test-token"}
 
     database = SimpleNamespace(conversations=MagicMock(), instagram_accounts=SimpleNamespace(find=active_accounts))
+    database.conversations.update_many = AsyncMock()
     database.conversations.find.return_value.sort.return_value.limit.return_value.to_list = AsyncMock(return_value=docs)
     database.conversations.update_one = AsyncMock(return_value=SimpleNamespace(matched_count=1))
     lookup = AsyncMock(side_effect=["shopper.one", None])

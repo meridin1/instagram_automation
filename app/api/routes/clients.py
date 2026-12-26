@@ -9,6 +9,7 @@ from app.core.security import get_client_id
 from app.services.client_meta_config_service import public_client_meta_config, save_client_meta_config
 from app.services.client_access import ACCOUNT_FIELDS, access_state
 from app.services.conversation_service import serialize_conversation
+from app.services.handover import expire_handover
 
 router = APIRouter(prefix="/api/clients", tags=["clients"])
 
@@ -23,10 +24,32 @@ async def get_me(client_id: str = Depends(get_client_id)):
     return client
 
 
+def _inbox_queries(database, scope):
+    return (
+        database.conversations.find(scope, {"context.product_id": 1, "sender_id": 1,
+                                            "sender_username": 1, "status": 1,
+                                            "automation_enabled": 1, "handover_mode": 1, "needs_human": 1, "updated_at": 1})
+        .sort("updated_at", -1).limit(5).to_list(5),
+        database.conversations.count_documents(scope),
+        database.conversations.count_documents({**scope, "automation_enabled": False}),
+    )
+
+
+@router.get("/inbox-activity")
+async def inbox_activity(client_id: str = Depends(get_client_id)):
+    database = db()
+    scope = {"client_id": client_id}
+    await expire_handover(database, scope)
+    recent, conversations, human = await asyncio.gather(*_inbox_queries(database, scope))
+    return {"recent": [serialize_conversation(doc) for doc in recent],
+            "summary": {"conversations": conversations, "human": human}}
+
+
 @router.get("/dashboard")
 async def client_dashboard(client_id: str = Depends(get_client_id)):
     database = db()
     scope = {"client_id": client_id}
+    await expire_handover(database, scope)
     low_stock = {**scope, "active": True, "stock": True, "quantity": {"$gt": 0, "$lte": 5}}
     client, accounts, recent, conversations, human, products, active, low, low_products = await asyncio.gather(
         database.clients.find_one({"_id": ObjectId(client_id)}, {
@@ -35,12 +58,7 @@ async def client_dashboard(client_id: str = Depends(get_client_id)):
         }),
         database.instagram_accounts.find({**scope, "active": True}, ACCOUNT_FIELDS)
         .sort("updated_at", -1).to_list(None),
-        database.conversations.find(scope, {"context.product_id": 1, "sender_id": 1,
-                                            "sender_username": 1, "status": 1,
-                                            "automation_enabled": 1, "updated_at": 1})
-        .sort("updated_at", -1).limit(5).to_list(5),
-        database.conversations.count_documents(scope),
-        database.conversations.count_documents({**scope, "automation_enabled": False}),
+        *_inbox_queries(database, scope),
         database.products.count_documents(scope),
         database.products.count_documents({**scope, "active": True}),
         database.products.count_documents(low_stock),

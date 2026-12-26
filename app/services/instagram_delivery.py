@@ -59,7 +59,9 @@ async def _deliver(message: dict) -> tuple[str, datetime | None]:
         })
         auto_paused = claim["sender_id"] == "meridin" and (
             not client or client.get("automation_enabled") is False
+            or (conversation and conversation.get("handover_version") != claim.get("handover_version"))
             or (conversation and conversation.get("automation_enabled") is False
+                and not (claim.get("smart_reply") and conversation.get("handover_mode") == "smart")
                 and not claim.get("delivery_on_handoff"))
         )
         access_paused = (

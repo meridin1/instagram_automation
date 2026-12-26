@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from app.api.routes.instagram import recover_instagram_events
 from app.database.mongo import close_db, connect_db, db, ensure_indexes
 from app.services.instagram_delivery import recover_deliveries
+from app.services.handover import expire_handover
 
 logger = logging.getLogger(__name__)
 
@@ -14,6 +15,7 @@ logger = logging.getLogger(__name__)
 async def run_recovery():
     while True:
         try:
+            await expire_handover(db(), {})
             await recover_deliveries()
             await recover_instagram_events()
             await db().service_health.update_one(

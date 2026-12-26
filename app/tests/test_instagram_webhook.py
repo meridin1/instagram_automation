@@ -154,4 +154,4 @@ async def test_unmatched_echo_records_native_reply_and_pauses_automation():
 
     assert await _record_instagram_echo(database, "tenant", "thread", event) == "manual_outbound_echo"
     assert database.messages.update_one.await_args.args[1]["$setOnInsert"]["sender_id"] == "human"
-    assert database.conversations.update_one.await_args.args[1]["$set"]["automation_enabled"] is False
+    assert database.conversations.update_one.await_args.args[1][0]["$set"]["automation_enabled"] is False

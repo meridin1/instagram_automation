@@ -109,3 +109,13 @@ Known flows are deterministic. LLM is used for ambiguous language and search int
 See `DEPLOY_VERCEL_AND_META.md` for the single-project Vercel deployment, custom domains, environment variables, Meta webhook migration, and production verification. Use a managed MongoDB deployment and Cloudflare R2 for persistent product images. Preserve existing JWT and token-encryption keys during domain migrations.
 
 The Meta API scopes/endpoints can change over time. Configure the scopes and Graph version supported by the Meta product enabled in your developer application. The code keeps these values in environment variables instead of hardcoding a tutorial-specific version.
+
+### Instagram inbox handover
+
+Each conversation has its own mode. Workspace pauses and expired access still stop automation.
+
+- **AI Active** handles normal enquiries. An order, payment, complaint or other escalation flags the thread for staff and switches it to Smart Handover.
+- **Smart Handover** keeps product and supported store questions eligible for automatic replies. After a seller replies from the dashboard or Instagram, each eligible new question waits two minutes before delivery. Another seller reply, a staff-only request or a manual mode change invalidates pending automatic replies. The default return to AI Active is 15 minutes. Select 5, 15, 30 minutes or manual in the inbox. Seller activity restarts the timer.
+- **Human Only** blocks automated replies until the seller changes the mode. Existing manually paused threads remain paused.
+
+The visible client dashboard checks recent activity every 20 seconds. The alert is in-app only. For reliable delayed delivery across restarts or serverless timeouts, run `python -m app.services.instagram_recovery` continuously with the same database and settings as the API. Monitor the `instagram_recovery` heartbeat in `service_health`.
