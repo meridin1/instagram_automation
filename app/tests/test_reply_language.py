@@ -136,3 +136,77 @@ async def test_catalogue_reply_keeps_correct_product_price_pairs(
     assert reply.startswith(prefix)
     assert "Indigo Baggy Jeans — ₹1499" in reply
     assert "Black Baggy Jeans — ₹1599" in reply
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("message", [
+    "I received the white polo in the wrong size, please help.",
+    "Wrong size aanu kittiyath",
+    "കിട്ടിയ ഷർട്ടിന്റെ സൈസ് തെറ്റാണ്",
+    "I received the white polo\nin the wrong size",
+])
+async def test_existing_order_complaint_precedes_catalogue_and_llm(monkeypatch, message):
+    from app.services import intent_router
+    from app.services.handover import route
+
+    llm = AsyncMock()
+    monkeypatch.setattr(intent_router, "classify_tier2", llm)
+    result = await intent_router.route_intent(message, None, {"history_mode": "full"}, True)
+    assert result.intent == "complaint"
+    assert route({"handover_mode": "smart"}, result, message) == "seller"
+    llm.assert_not_awaited()
+    availability = "Do you have the white polo in XL?"
+    assert route({"handover_mode": "smart"}, detect(availability), availability) == "automatic"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("message", "expected_language"), [
+    ("What is the offer price of the white polo?", "English"),
+    ("White polo offer price ethra?", "Manglish"),
+    ("വെള്ള പോളോ ഷർട്ടിന്റെ ഓഫർ വില എത്രയാണ്?", "Malayalam"),
+])
+async def test_offer_price_uses_catalogue(monkeypatch, message, expected_language):
+    from app.services.handover import route
+
+    monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(response_service, "automation_settings", AsyncMock(return_value={}))
+    product = {"name": "White Polo", "price": 1099, "sale_price": 899, "colors": ["White"],
+               "category": "Polos", "variants": [{"options": {"Size": "XL", "Color": "White"}, "quantity": 3}]}
+    monkeypatch.setattr(response_service, "search_products", AsyncMock(return_value=[product]))
+    context = {}
+    intent = detect(message)
+    assert intent.intent == "product_price"
+    assert route({"handover_mode": "smart"}, intent, message) == "automatic"
+    reply, status = await response_service.build_response("shop", intent, None, message, context=context)
+    assert status == "automated" and "₹899" in reply
+    assert context["language"] == expected_language
+    negotiation = "Can you reduce the price to ₹750?"
+    assert route({"handover_mode": "smart"}, detect(negotiation), negotiation) == "seller"
+
+    product["sale_price"] = None
+    reply, status = await response_service.build_response("shop", intent, None, message, context=context)
+    assert status == "automated" and "₹1099" in reply
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("image_url", ["", "https://example.test/polo.jpg"])
+async def test_photo_request_depends_on_catalogue_image(monkeypatch, image_url):
+    monkeypatch.setattr(response_service, "business_settings", AsyncMock(return_value={}))
+    monkeypatch.setattr(response_service, "automation_settings", AsyncMock(return_value={}))
+    product = {"_id": "polo", "name": "White Polo", "category": "Polos", "price": 899,
+               "colors": ["White"], "stock": True, "quantity": 3, "image_url": image_url}
+    monkeypatch.setattr(response_service, "search_products", AsyncMock(return_value=[product]))
+    enquiry = "Is the white polo available?"
+    reply, status = await response_service.build_response("shop", detect(enquiry), product, enquiry)
+    assert status == "automated"
+    assert ("Would you like to see a photo?" in reply) == bool(image_url)
+
+    request = "Yes, can I see a photo of the white polo?"
+    context = {}
+    reply, status = await response_service.build_response("shop", detect(request), product, request, context=context)
+    assert status == "automated"
+    assert bool(context.get("send_product_image")) == bool(image_url)
+    if image_url:
+        assert context["product_id"] == "polo"
+    else:
+        assert "no catalogue photo" in reply
