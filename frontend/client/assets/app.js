@@ -1868,15 +1868,17 @@
     if (checkingAlerts || !state.client || document.hidden || $('.m-overlay, dialog[open]')) return;
     checkingAlerts = true;
     try {
-      const snapshot = await api('/api/clients/dashboard');
+      const snapshot = await api('/api/clients/inbox-activity');
+      if (JSON.stringify(snapshot.recent) === JSON.stringify(state.recent)
+          && snapshot.summary.human === state.summary.human
+          && snapshot.summary.conversations === state.summary.conversations) return;
       const alerts = snapshot.recent.filter((row) => row.needs_human &&
         !state.recent.some((old) => old.id === row.id && old.needs_human && old.updated_at === row.updated_at));
-      state.summary = snapshot.summary;
+      Object.assign(state.summary, snapshot.summary);
       state.recent = snapshot.recent;
       updateNavCounts();
       if (alerts.length) toast('Needs your reply · ' + alerts.map(senderName).join(', '));
       if (state.tab === 'today') {
-        state.low_stock = snapshot.low_stock;
         renderView();
       } else if (state.tab === 'inbox' && !$('#chatInput')?.value && !$('#inboxSearch')?.matches(':focus')) {
         const changed = snapshot.recent.some((row) => {

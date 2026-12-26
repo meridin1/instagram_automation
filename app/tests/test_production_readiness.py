@@ -589,13 +589,17 @@ async def test_smart_handover_delivery_and_modes(mongo_app, monkeypatch):
     assert (await inbound("Black shirt price?"))["reply"] == "₹799"
     assert (await inbound("പണം അയച്ചു"))["reply"] is None
     assert (await database.conversations.find_one(scope))["needs_human"]
+    activity = (await api.get("/api/clients/inbox-activity", headers=headers)).json()
+    assert activity["recent"][0]["needs_human"] and activity["summary"]["human"] == 1
     assert (await api.post(url + "?mode=smart&minutes=5", headers=headers)).status_code == 200
     send.reset_mock()
-    for interrupted in (True, False):
+    for interrupted in ("seller", "payment", None):
         queued = await inbound("Vere shirt price?")
         assert queued["status"] == "scheduled"
         send.assert_not_awaited()
-        if interrupted:
+        if interrupted == "payment":
+            assert (await inbound("Payment അയച്ചിട്ടുണ്ട്"))["reply"] is None
+        elif interrupted:
             await seller_reply(database, scope, instagram_delivery.now())
         await database.messages.update_one({"_id": ObjectId(queued["scheduled_id"])},
             {"$set": {"delivery_next_at": instagram_delivery.now() - timedelta(seconds=1)}})

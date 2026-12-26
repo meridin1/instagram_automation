@@ -294,7 +294,7 @@ async def _process_inbound_unlocked(
 
     seller_needed = route(convo, intent, text) == "seller"
     if smart and seller_needed:
-        await database.conversations.update_one(guard, {"$set": {"needs_human": True, "updated_at": now()}})
+        await database.conversations.update_one(guard, {"$set": {"needs_human": True, "updated_at": now()}, "$inc": {"handover_version": 1}})
         return {"status": "human", "reply": None, "conversation_id": str(convo["_id"]), "intent": intent.intent}
 
     response_started = time.monotonic()
@@ -308,7 +308,7 @@ async def _process_inbound_unlocked(
     if seller_needed and status != "human":
         reply, status = handoff_notice(context.get("language"), "Our team will check this and get back to you.")
     if smart and status == "human":
-        await database.conversations.update_one(guard, {"$set": {"needs_human": True, "updated_at": now()}})
+        await database.conversations.update_one(guard, {"$set": {"needs_human": True, "updated_at": now()}, "$inc": {"handover_version": 1}})
         return {"status": "human", "reply": None, "conversation_id": str(convo["_id"]), "intent": intent.intent}
     # build_response may resolve a product through catalogue search. Reload it
     # from the conversation context so a requested photo can be sent after text.

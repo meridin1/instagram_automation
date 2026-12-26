@@ -135,7 +135,7 @@ async def test_text_webhook_persists_before_ack_and_defers_processing(monkeypatc
     assert result["processed"] == 0
     process.assert_not_awaited()
     await background()
-    process.assert_awaited_once_with("client", events)
+    process.assert_awaited_once_with("client", events, wait_for_smart=True)
 
 
 def test_category_filter_ignores_styling_suggestions_in_description():
