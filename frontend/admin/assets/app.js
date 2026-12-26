@@ -1,448 +1,965 @@
-(()=>{
-const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])), n=v=>Number(v||0).toLocaleString('en-IN'), mb=v=>(Number(v||0)/1048576).toLocaleString('en-IN',{maximumFractionDigits:2})+' MB', date=v=>v?new Date(v).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):'—';
-const session = createMeridinDashboardSession('admin', 'meridin_admin_token');
-const api = session.request;
-function toast(m){const x=document.createElement('div');x.className='toast';x.textContent=m;document.body.appendChild(x);setTimeout(()=>x.remove(),2800)}
-function login(err=''){$('#app').innerHTML=`<div class="login"><div class="loginbox"><div class="logo"><img src="/admin/assets/meridin-logo.png" alt="Meridin"></div><div class="eyebrow">MERIDIN / CONTROL CENTER</div><h1>Platform administration</h1><p>Manage client workspaces, shared LLM usage and per-client limits.</p><form id="f"><input id="e" type="email" placeholder="Admin email" required><input id="p" type="password" placeholder="Password" required>${err?`<div class="error">${esc(err)}</div>`:''}<button class="btn primary" style="width:100%;padding:12px">Sign in</button></form></div></div>`;$('#f').onsubmit=async e=>{e.preventDefault();try{await session.login({username:$('#e').value,password:$('#p').value});await boot()}catch(x){login(x.message)}}}
-let tab='overview',clients=[],stats={},usage={month:'',clients:[]},applications=[],query='',lastApplicationIds=null,catalogueOptions=[],catalogueConfig=null;
-const compactNavigation = window.matchMedia('(max-width: 900px)');
-function setNavigationOpen(open, restoreFocus = true) {
-  const side = $('#admin-navigation');
-  const menu = $('#admin-menu');
-  if (!side || !menu) return;
+(() => {
+  'use strict';
 
-  const wasOpen = side.classList.contains('navigation-open');
-  const visible = open && compactNavigation.matches;
-  side.classList.toggle('navigation-open', visible);
-  menu.setAttribute('aria-expanded', String(visible));
-  $('#admin-scrim').hidden = !visible;
-  $('.admin-main').inert = visible;
-  if (visible) $('#admin-close').focus();
-  else if (wasOpen && restoreFocus && compactNavigation.matches) menu.focus();
-}
-
-compactNavigation.addEventListener('change', () => setNavigationOpen(false, false));
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') setNavigationOpen(false);
-});
-
-function shell() {
-  $('#app').innerHTML = `<div class="admin-shell">
-    <div id="admin-scrim" class="admin-scrim" hidden></div>
-    <aside class="side" id="admin-navigation">
-      <div class="sidebar-head">
-        <img src="/dashboard/assets/meridin-logo.png" width="44" height="44" alt="Meridin"><span class="workspace-name" aria-hidden="true">Meridin</span>
-        <button class="btn admin-close" id="admin-close" type="button" aria-label="Close navigation"><span class="navigation-glyph navigation-glyph-close" aria-hidden="true"><i></i><i></i></span></button>
-      </div>
-      <nav aria-label="Administration"><button data-tab="overview" title="Overview"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span><span class="nav-label">Overview</span></button><button data-tab="clients" title="Clients"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span class="nav-label">Clients</span></button><button data-tab="applications" title="Applications"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><span class="nav-label">Applications</span><span id="applicationBadge" class="nav-badge">0</span></button><button data-tab="catalogue-options" title="Catalogue options"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.5 7.5 7.5 4.3 7.5-4.3M12 12v9"/></svg></span><span class="nav-label">Catalogue options</span></button><button data-tab="usage" title="Usage & limits"><span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></span><span class="nav-label">Usage & limits</span></button></nav>
-      <div class="side-bottom"><button id="logout" title="Sign out" aria-label="Sign out"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></span><span class="nav-label">Sign out</span></button></div>
-    </aside>
-    <div class="admin-main">
-      <header class="top">
-        <button type="button" class="btn admin-menu" id="admin-menu" aria-label="Open navigation" aria-expanded="false" aria-controls="admin-navigation"><span class="navigation-glyph" aria-hidden="true"><i></i><i></i><i></i></span></button>
-        <strong>Meridin</strong><span class="top-product">Instagram</span>
-        <span class="top-context">Administration</span>
-      </header>
-      <main class="main" id="main"></main>
-    </div>
-  </div>`;
-  $('#admin-menu').onclick = () => setNavigationOpen(true);
-  $('#admin-close').onclick = $('#admin-scrim').onclick = () => setNavigationOpen(false);
-  $('#logout').onclick = async () => {
-    try { await session.logout(); location.reload(); }
-    catch (error) { toast(error.message); }
+  const state = {
+    tab: 'overview',
+    stats: {},
+    clients: [],
+    applications: [],
+    usage: { month: '', clients: [] },
+    catalogueConfig: null,
+    clientQuery: '',
+    clientFilter: 'all',
+    clientPage: 1,
+    taxQuery: '',
+    usageSort: 'llm',
+    authed: false,
   };
-  document.querySelectorAll('[data-tab]').forEach(button => {
-    button.onclick = () => {
-      setNavigationOpen(false);
-      openPage(button.dataset.tab);
-    };
-  });
-}
 
-function labelTable(table) {
-  if (!table.tHead?.rows.length) return;
-  const headers = Array.from(table.tHead.rows[0].cells, cell => cell.textContent.trim());
-  for (const body of table.tBodies) {
-    for (const row of body.rows) {
-      for (const cell of row.cells) {
-        if (headers[cell.cellIndex] && cell.colSpan === 1) cell.dataset.label = headers[cell.cellIndex];
+  const session = createMeridinDashboardSession('admin', 'meridin_admin_token');
+  const api = session.request;
+  const $ = (s, root = document) => root.querySelector(s);
+  const $$ = (s, root = document) => Array.from(root.querySelectorAll(s));
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  const num = (v) => Number(v || 0).toLocaleString('en-IN');
+  const mb = (bytes) => `${(Number(bytes || 0) / 1048576).toLocaleString('en-IN', { maximumFractionDigits: 2 })} MB`;
+  const fmtIst = (v) => v ? new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(v)) + ' IST' : '—';
+  const initials = (s) => (String(s || 'M').trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join('') || 'M').toUpperCase();
+
+  const ICON = {
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+    logout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>',
+    more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+    overview: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+    clients: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    approvals: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+    usage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-6"/></svg>',
+    catalogue: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+  };
+
+  function loaderMarkup(label = 'Loading console') {
+    return `<div class="m-loader-mark" aria-hidden="true">
+        <span class="m-loader-ring"></span>
+        <span class="m-loader-ring inner"></span>
+        <span class="m-loader-logo"><img src="/admin/assets/meridin-logo.png" alt=""></span>
+      </div>
+      <div class="m-loader-title">${esc(label)}</div>
+      <div class="m-loader-dots" aria-hidden="true"><span></span><span></span><span></span></div>`;
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    $('.m-toast')?.remove();
+    const el = document.createElement('div');
+    el.className = 'm-toast';
+    el.setAttribute('role', 'status');
+    el.textContent = msg;
+    document.body.appendChild(el);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.remove(), 2600);
+  }
+
+  function confirmModal(title, message, label = 'Confirm', danger = true) {
+    return new Promise((resolve) => {
+      const ov = document.createElement('div');
+      ov.className = 'm-overlay center';
+      ov.innerHTML = `<div class="m-dialog" role="alertdialog" aria-modal="true">
+        <div class="m-dialog-head"><h2>${esc(title)}</h2><button class="m-btn ghost icon xs" data-no>${ICON.close}</button></div>
+        <div class="m-dialog-body"><p style="margin:0;color:var(--ink-2)">${esc(message)}</p></div>
+        <div class="m-dialog-foot"><button class="m-btn" data-no>Cancel</button><button class="m-btn ${danger ? 'bad' : 'primary'}" data-yes>${esc(label)}</button></div>
+      </div>`;
+      document.body.appendChild(ov);
+      const done = (v) => { ov.remove(); resolve(v); };
+      $('[data-yes]', ov).onclick = () => done(true);
+      $$('[data-no]', ov).forEach((b) => { b.onclick = () => done(false); });
+      ov.onclick = (e) => { if (e.target === ov) done(false); };
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Admin Login
+  // ---------------------------------------------------------------------------
+  function renderLogin(err = '', emailVal = '') {
+    state.authed = false;
+    $('#app').innerHTML = `<main class="m-auth">
+      <div class="m-auth-shell compact" id="admAuthShell">
+        <div class="m-auth-form-wrap" id="admAuthPanel">
+          <div class="m-brand"><span class="m-brand-mark"><img src="/admin/assets/meridin-logo.png" alt="Meridin"></span><span>Meridin Ops</span></div>
+          <h1 style="margin:0;font-size:21px;letter-spacing:-.025em">Admin sign in</h1>
+          <form id="adminLoginForm" class="m-stack" style="gap:12px">
+            <div class="m-field"><label for="admEmail">Email</label><input class="m-input" id="admEmail" type="email" required value="${esc(emailVal)}" placeholder="admin@meridin.in"></div>
+            <div class="m-field"><label for="admPass">Password</label><input class="m-input" id="admPass" type="password" required placeholder="••••••••"></div>
+            <div id="admErr" class="m-error" role="alert" ${err ? '' : 'hidden'}>${esc(err)}</div>
+            <button class="m-btn primary" type="submit" style="width:100%;height:38px;margin-top:4px">Sign in</button>
+          </form>
+        </div>
+      </div>
+    </main>`;
+
+    $('#adminLoginForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const shell = $('#admAuthShell');
+      const panel = $('#admAuthPanel');
+      const errEl = $('#admErr');
+      const btn = $('button[type="submit"]', e.target);
+      const origLabel = btn.innerHTML;
+      const typedEmail = $('#admEmail').value;
+      errEl.hidden = true;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="m-btn-spin" aria-hidden="true"></span><span>Signing in…</span>';
+      shell?.classList.add('loading');
+
+      const veil = document.createElement('div');
+      veil.className = 'm-auth-loading';
+      veil.setAttribute('role', 'status');
+      veil.innerHTML = loaderMarkup('Signing you in');
+      panel?.appendChild(veil);
+
+      try {
+        await session.login({ username: typedEmail, password: $('#admPass').value });
+        const titleEl = $('.m-loader-title', veil);
+        if (titleEl) titleEl.textContent = 'Opening console';
+        await new Promise((r) => setTimeout(r, 260));
+        await boot('Opening console');
+      } catch (ex) {
+        veil.remove();
+        shell?.classList.remove('loading');
+        errEl.textContent = ex.message || 'Invalid credentials';
+        errEl.hidden = false;
+        btn.disabled = false;
+        btn.innerHTML = origLabel;
       }
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Data
+  // ---------------------------------------------------------------------------
+  const loadedTabs = new Set();
+  const pendingTabs = new Map();
+  const loadData = {
+    overview: async () => { state.stats = await api('/api/admin/overview'); },
+    clients: async () => { state.clients = await api('/api/admin/clients?include_usage=false'); },
+    approvals: async () => {
+      state.applications = await api('/api/admin/applications');
+      state.stats.pending_applications = state.applications.length;
+    },
+    usage: async () => { state.usage = await api('/api/admin/usage'); },
+    catalogue: async () => { state.catalogueConfig = await api('/api/admin/catalogue-config'); },
+  };
+
+  async function loadTab(tab, force = false) {
+    if (pendingTabs.has(tab)) return pendingTabs.get(tab);
+    if (loadedTabs.has(tab) && !force) return;
+    const request = loadData[tab]()
+      .then(() => loadedTabs.add(tab))
+      .finally(() => pendingTabs.delete(tab));
+    pendingTabs.set(tab, request);
+    return request;
+  }
+
+  async function refreshAfterChange() {
+    const tab = state.tab;
+    for (const page of ['overview', 'clients', 'approvals', 'usage']) loadedTabs.delete(page);
+    await Promise.all([loadTab(tab, true), ...(tab === 'overview' ? [] : [loadTab('overview', true)])]);
+    renderView();
+  }
+
+  async function loadClientPreview() {
+    await loadTab('clients');
+    if (state.tab === 'overview') renderView();
+  }
+
+  async function boot(label = 'Loading console') {
+    $('#app').innerHTML = `<div class="m-boot-loader" role="status">${loaderMarkup(label)}</div>`;
+    try {
+      await loadTab('overview', true);
+      state.authed = true;
+      renderShell();
+      renderView();
+      loadClientPreview().catch(() => {});
+    } catch (e) {
+      if (e.status === 401 || e.status === 403) {
+        renderLogin(e.status === 403 ? e.message : '');
+        return;
+      }
+      $('#app').innerHTML = `<div class="m-empty"><p role="alert">${esc(e.message)}</p><button id="retryBoot" class="m-btn">Try again</button></div>`;
+      $('#retryBoot').onclick = () => boot();
     }
   }
-}
 
-function render() {
-  document.querySelectorAll('[data-tab]').forEach(button => {
-    const selected = button.dataset.tab === tab;
-    button.classList.toggle('active', selected);
-    if (selected) button.setAttribute('aria-current', 'page');
-    else button.removeAttribute('aria-current');
-  });
-
-  const main = $('#main');
-  const page = pageRequests[tab];
-  if (page && (page.loading || page.error)) {
-    main.innerHTML = page.loading ? '<div class="card" role="status">Loading…</div>' :
-      `<div class="card"><p role="alert">${esc(page.error)}</p><button class="btn" data-admin-retry>Try again</button></div>`;
-    const retry = main.querySelector('[data-admin-retry]');
-    if (retry) retry.onclick = () => openPage(tab, true);
-    return;
+  // ---------------------------------------------------------------------------
+  // Responsive Shell (Desktop Topbar / Mobile Left Slide-Out Drawer)
+  // ---------------------------------------------------------------------------
+  const compactNav = matchMedia('(max-width: 900px)');
+  function closeMobileNav(restoreFocus = true) {
+    const nav = $('#opsNav');
+    const wasOpen = nav?.classList.contains('open');
+    nav?.classList.remove('open');
+    $('#opsNavBackdrop')?.classList.remove('open');
+    $('#opsMobileNavBtn')?.setAttribute('aria-expanded', 'false');
+    if ($('#opsRoot')) $('#opsRoot').inert = false;
+    if (wasOpen && restoreFocus && compactNav.matches) $('#opsMobileNavBtn')?.focus();
   }
-  main.innerHTML = tab === 'overview' ? overview() : tab === 'clients' ? clientsPage()
-    : tab === 'applications' ? applicationsPage() : tab === 'catalogue-options' ? catalogueOptionsPage() : usagePage();
-  main.querySelectorAll('.table').forEach(labelTable);
-  const badge = $('#applicationBadge');
-  const pending = stats.pending_applications || 0;
-  badge.textContent = pending;
-  badge.style.display = pending ? 'inline-flex' : 'none';
-  bind();
-}
-function overview() {
-  const pending = stats.pending_applications || 0;
-  const totalClients = Number(stats.clients) || 0;
-  const activeClients = Number(stats.active_clients) || 0;
-  const activeShare = totalClients ? Math.min(100, Math.max(0, activeClients / totalClients * 100)) : 0;
 
-  return `<header class="overview-heading"><h1>Platform overview</h1><button class="btn primary" data-add>New client</button></header>
-    <div class="grid kpis overview-metrics">
-      <button type="button" class="card metric-primary metric-link" data-goto="clients"><span class="metric-arrow" aria-hidden="true"></span>
-        <span class="klabel">Total clients</span><strong class="kvalue">${n(totalClients)}</strong><span class="sub">${n(activeClients)} active workspaces</span>
-        <span class="metric-progress" aria-hidden="true"><span style="inline-size:${activeShare}%"></span></span>
-      </button>
-      <div class="card"><div class="klabel">Instagram accounts</div><div class="kvalue">${n(stats.instagram_accounts)}</div><div class="sub">Connected accounts</div></div>
-      <button type="button" class="card metric-link" data-goto="usage"><span class="metric-arrow" aria-hidden="true"></span><span class="klabel">LLM requests this month</span><strong class="kvalue">${n(stats.llm_requests_this_month)}</strong><span class="sub">${n(stats.llm_tokens_this_month)} tokens recorded</span></button>
-      <div class="card"><div class="klabel">Message data this month</div><div class="kvalue">${mb(stats.data_bytes_this_month)}</div><div class="sub">Inbound and outbound text</div></div>
-    </div>
-    <div class="overview-panels">
-      <section class="card overview-panel">
-        <header class="overview-panel-head"><h2>Client workspaces</h2><button class="btn" data-goto="clients">Manage clients <span aria-hidden="true">→</span></button></header>
-        <p class="sub">Review Instagram connections, renew client access, and manage workspace settings.</p>
-        <button class="btn" data-goto="usage">View usage</button>
-      </section>
-      <section class="card overview-panel overview-controls">
-        <header class="overview-panel-head"><h2>Pending applications</h2><span class="overview-count">${n(pending)}</span></header>
-        ${(stats.applications || []).map(application => `<div class="overview-application">
-          <span class="overview-avatar" aria-hidden="true">${esc((application.brand_name || 'Application').charAt(0).toUpperCase())}</span>
-          <span class="overview-row-detail"><strong>${esc(application.brand_name)}</strong><span class="sub">${esc(application.email)}</span></span>
-        </div>`).join('') || '<p class="sub">No applications waiting for review.</p>'}
-        <button class="btn overview-review" data-goto="applications">Review applications <span aria-hidden="true">→</span></button>
-      </section>
+  function openMobileNav() {
+    if (!compactNav.matches) return;
+    $('#opsNav')?.classList.add('open');
+    $('#opsNavBackdrop')?.classList.add('open');
+    $('#opsMobileNavBtn')?.setAttribute('aria-expanded', 'true');
+    if ($('#opsRoot')) $('#opsRoot').inert = true;
+    $('#opsCloseNavBtn')?.focus();
+  }
+
+  compactNav.addEventListener('change', () => closeMobileNav(false));
+
+  function toggleMobileNav() {
+    const isOpen = $('#opsNav')?.classList.contains('open');
+    if (isOpen) closeMobileNav();
+    else openMobileNav();
+  }
+
+  function renderShell() {
+    const pCount = state.applications.length;
+    const tabs = [
+      ['overview', 'Overview', ICON.overview, ''],
+      ['clients', 'Clients', ICON.clients, ''],
+      ['approvals', 'Approvals', ICON.approvals, pCount ? `<span class="m-nav-count">${pCount}</span>` : ''],
+      ['usage', 'Usage', ICON.usage, ''],
+      ['catalogue', 'Catalogue', ICON.catalogue, ''],
+    ];
+
+    $('#app').innerHTML = `<div class="m-shell">
+      <div class="m-nav-backdrop" id="opsNavBackdrop"></div>
+      <header class="m-topbar">
+        <div class="m-topbar-in">
+          <button type="button" class="m-menu-btn" id="opsMobileNavBtn" aria-label="Toggle navigation" aria-controls="opsNav" aria-expanded="false">${ICON.more}</button>
+          <a class="m-brand" href="#overview" id="opsHome">
+            <span class="m-brand-mark"><img src="/admin/assets/meridin-logo.png" alt="Meridin"></span>
+            <span>Meridin Ops</span>
+          </a>
+          <nav class="m-nav" id="opsNav" aria-label="Administration">
+            <div class="m-nav-head">
+              <div class="m-brand">
+                <span class="m-brand-mark"><img src="/admin/assets/meridin-logo.png" alt="Meridin"></span>
+                <span>Meridin Ops</span>
+              </div>
+              <button type="button" class="m-btn ghost icon xs" id="opsCloseNavBtn" aria-label="Close navigation">${ICON.close}</button>
+            </div>
+            ${tabs.map(([id, label, icon, badge]) => `<button type="button" class="m-nav-item ${state.tab === id ? 'active' : ''}" data-nav="${id}">${icon}<span>${label}</span>${badge}</button>`).join('')}
+          </nav>
+          <div class="m-topbar-right">
+            <button type="button" class="m-btn primary xs" id="topNewClient">${ICON.plus}<span>New client</span></button>
+            <button type="button" class="m-logout-btn" id="opsLogout" title="Sign out" aria-label="Sign out">${ICON.logout}</button>
+          </div>
+        </div>
+      </header>
+      <main class="m-main" id="opsRoot"></main>
     </div>`;
-}
-const clientPageSize = 25;
-let clientPage = 1;
-let clientStatus = '';
 
-function clientResults() {
-  const term = query.trim().toLowerCase().replace(/^@/, '');
-  const filtered = clients.filter(client => {
-    if (clientStatus && (client.active === false ? 'disabled' : 'active') !== clientStatus) return false;
-    return [client.name, client.instagram_username, ...(client.users || []).map(owner => owner.email)]
-      .some(value => String(value ?? '').toLowerCase().includes(term));
-  });
-  const pages = Math.max(1, Math.ceil(filtered.length / clientPageSize));
-  clientPage = Math.min(Math.max(1, clientPage), pages);
-  return {
-    total: filtered.length,
-    pages,
-    items: filtered.slice((clientPage - 1) * clientPageSize, clientPage * clientPageSize),
-  };
-}
-
-function clientPager(pages) {
-  return `<button class="btn" data-client-page="-1" ${clientPage === 1 ? 'disabled' : ''}>Previous</button>
-    <span role="status">Page ${clientPage} of ${pages}</span>
-    <button class="btn" data-client-page="1" ${clientPage === pages ? 'disabled' : ''}>Next</button>`;
-}
-
-function clientRows(items) {
-  return items.map(client => {
-    const access = client.access || {};
-    const off = client.active === false;
-    const handle = client.connected_instagram_username || client.instagram_username;
-    const status = client.instagram_messaging_active ? 'Messaging active' : client.instagram_connected ? 'Setup needed' : 'Not connected';
-    const planLabel = access.plan === 'trial' ? '7-day trial' : access.plan === 'paid_month' ? 'One month paid' : 'Unmanaged';
-    return `<tr>
-      <td><strong>${esc(client.name)}</strong><div class="sub">${esc(client.users?.[0]?.email || '')}</div></td>
-      <td>${handle ? '@' + esc(handle) : '—'}<div class="sub">${status}</div>
-        ${client.instagram_connected_at ? `<div class="sub">${esc(accessTime(client.instagram_connected_at))}</div>` : ''}</td>
-      <td><span class="badge ${off ? 'red' : 'green'}">${off ? 'Disabled' : 'Active'}</span></td>
-      <td><strong>${planLabel}</strong><div class="sub">${esc(accessStatuses[access.status] || 'Existing access')}</div>
-        ${access.starts_at ? `<div class="sub">Starts ${esc(accessTime(access.starts_at))}</div>` : ''}
-        ${access.ends_at ? `<div class="sub">Ends ${esc(accessTime(access.ends_at))}</div>` : ''}</td>
-      <td><div class="client-row-actions"><button class="btn" data-edit="${client.id}">Manage</button>
-        <button class="btn" data-access="${client.id}" ${access.status === 'expired' && !off ? 'data-resume-access' : ''}>${access.status === 'expired' && !off ? 'Resume automation' : 'Manage access'}</button>
-        <button class="btn ${off ? 'success' : 'danger'}" data-state="${client.id}">${off ? 'Enable' : 'Disable'}</button>
-        <button class="btn danger" data-delete="${client.id}">Delete</button></div></td>
-    </tr>`;
-  }).join('') || '<tr><td colspan="5" class="empty">No client accounts found.</td></tr>';
-}
-
-function clientsPage() {
-  const result = clientResults();
-  return `<div class="head"><div><h1 class="title">Client workspaces</h1><div class="sub">Manage Instagram connections and automation access.</div></div><div class="client-row-actions"><button class="btn" data-refresh-clients>Refresh</button><button class="btn primary" data-add>＋ New client</button></div></div><div class="card"><div class="toolbar"><input class="input" id="search" aria-label="Search clients" value="${esc(query)}" placeholder="Search brand, email, Instagram username"><select id="clientStatus" class="input" aria-label="Client status"><option value="">All statuses</option><option value="active" ${clientStatus === 'active' ? 'selected' : ''}>Active</option><option value="disabled" ${clientStatus === 'disabled' ? 'selected' : ''}>Disabled</option></select><span id="clientCount" class="sub" style="margin-left:auto">${result.total} accounts</span></div><div class="table-wrap"><table class="table"><thead><tr><th>Brand / owner</th><th>Instagram</th><th>Status</th><th>Automation access</th><th>Actions</th></tr></thead><tbody id="clientRows">${clientRows(result.items)}</tbody></table></div><nav id="clientPager" class="dashboard-pagination" aria-label="Client pages">${clientPager(result.pages)}</nav></div>`
-}
-
-function bindClientSearch() {
-  const search = $('#search');
-  if (!search) return;
-  const pager = $('#clientPager');
-  const table = $('#clientRows').closest('table');
-  function update() {
-    const result = clientResults();
-    $('#clientRows').innerHTML = clientRows(result.items);
-    $('#clientCount').textContent = result.total + ' accounts';
-    pager.innerHTML = clientPager(result.pages);
-    labelTable(table);
-    bindClientActions();
+    $('#opsMobileNavBtn').onclick = toggleMobileNav;
+    $('#opsCloseNavBtn').onclick = closeMobileNav;
+    $('#opsNavBackdrop').onclick = closeMobileNav;
+    $('#opsHome').onclick = (e) => { e.preventDefault(); closeMobileNav(); goTab('overview'); };
+    $$('[data-nav]').forEach((b) => { b.onclick = () => { closeMobileNav(); goTab(b.dataset.nav); }; });
+    $('#topNewClient').onclick = () => openClientDrawer(null);
+    $('#opsLogout').onclick = async () => {
+      try { await session.logout(); location.reload(); }
+      catch (err) { toast(err.message); }
+    };
   }
-  search.oninput = event => { query = event.target.value; clientPage = 1; update(); };
-  $('#clientStatus').onchange = event => { clientStatus = event.target.value; clientPage = 1; update(); };
-  pager.onclick = event => {
-    const button = event.target.closest('[data-client-page]');
-    if (!button || button.disabled) return;
-    clientPage += Number(button.dataset.clientPage);
-    update();
-    (pager.querySelector(`[data-client-page="${button.dataset.clientPage}"]:not(:disabled)`) || pager.querySelector('button:not(:disabled)'))?.focus();
-  };
-}
-function applicationsPage(){return `<div class="head"><div><div class="eyebrow">Signup review / Access control</div><h1 class="title">Signup applications</h1><div class="sub">Approve an application to create its client workspace and login. Rejecting removes the pending application.</div></div><button class="btn" id="refreshApplications">Refresh</button></div><div class="card"><div class="table-wrap"><table class="table"><thead><tr><th>Brand / email</th><th>Instagram</th><th>Business details</th><th>Submitted</th><th>Actions</th></tr></thead><tbody>${applications.map(a=>`<tr><td><strong>${esc(a.brand_name)}</strong><div class="sub">${esc(a.email)}</div><span class="badge yellow">Pending</span></td><td>${a.instagram_username?'@'+esc(a.instagram_username):'—'}</td><td><div>${esc(a.location||'Location not supplied')}</div><div class="sub">${esc(a.business_information||'No business description')}</div></td><td>${a.created_at?new Date(a.created_at).toLocaleString('en-IN'):'—'}</td><td><button class="btn success" data-approve="${a.id}">Approve</button> <button class="btn danger" data-reject="${a.id}">Reject</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No pending applications.</td></tr>'}</tbody></table></div></div>`}
-function usagePage(){const rows=usage.clients||[];return `<div class="head"><div><div class="eyebrow">Metering / Quotas</div><h1 class="title">Usage & rate limits</h1><div class="sub">Current month: ${esc(usage.month||'—')}. Monthly counters roll into a new month; lifetime totals remain available.</div></div><button class="btn" id="refreshUsage">Refresh data</button></div><div class="grid kpis"><div class="card"><div class="klabel">Clients tracked</div><div class="kvalue">${n(rows.length)}</div></div><div class="card"><div class="klabel">Monthly LLM calls</div><div class="kvalue">${n(rows.reduce((a,r)=>a+r.monthly_llm_requests,0))}</div></div><div class="card"><div class="klabel">Monthly tokens</div><div class="kvalue">${n(rows.reduce((a,r)=>a+r.monthly_llm_tokens,0))}</div></div><div class="card"><div class="klabel">Monthly text data</div><div class="kvalue">${mb(rows.reduce((a,r)=>a+r.monthly_data_bytes,0))}</div></div></div><div class="card" style="margin-top:16px"><div class="table-wrap"><table class="table"><thead><tr><th>Client</th><th>LLM calls (month / total)</th><th>Tokens (month / total)</th><th>Data (month / total)</th><th>Messages (month / total)</th><th>Limits</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td><strong>${esc(r.brand_name)}</strong><div class="sub">${esc(r.email)}</div><span class="badge ${r.active?'green':'red'}">${r.active?'Active':'Disabled'}</span></td><td>${n(r.monthly_llm_requests)} <span class="sub">/ ${n(r.total_llm_requests)}</span></td><td>${n(r.monthly_llm_tokens)} <span class="sub">/ ${n(r.total_llm_tokens)}</span></td><td>${mb(r.monthly_data_bytes)} <span class="sub">/ ${mb(r.total_data_bytes)}</span></td><td>${n(r.monthly_messages)} <span class="sub">/ ${n(r.total_messages)}</span></td><td><div>${n(r.rate_limit_per_minute)}/min</div><div class="sub">${n(r.monthly_llm_limit)} LLM / ${n(r.monthly_llm_token_limit)} tokens</div><div class="sub">${n(r.monthly_data_limit_mb)} MB data</div></td><td><button class="btn" data-edit="${r.client_id}">Edit limits</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">No clients found.</td></tr>'}</tbody></table></div></div><div class="sub" style="margin-top:12px">Data usage measures UTF-8 text bytes recorded for inbound and outbound messages, not all Meta webhook overhead or media/image transfer. Configure non-zero limits to enforce quotas; a limit of 0 means unlimited for monthly LLM calls/tokens/data.</div>`}
 
-const optionTypes=[['department','Department'],['category','Category'],['subcategory','Subcategory'],['product_type','Product type / dress type'],['target_gender','Target gender'],['color','Colour'],['size','Size']];
-function flattenTaxonomy(node,prefix=[],out=[]){if(!node||typeof node!=='object')return out;if(Array.isArray(node)){for(const value of node)out.push({path:[...prefix,value],leaf:true});return out}for(const [name,child] of Object.entries(node)){out.push({path:[...prefix,name],leaf:false});if(child&&typeof child==='object')flattenTaxonomy(child,[...prefix,name],out)}return out}
-let taxonomyPage = 1;
-let taxonomyQuery = '';
-
-function taxonomyList() {
-  const term = taxonomyQuery.trim().toLowerCase();
-  const rows = flattenTaxonomy(catalogueConfig?.taxonomy || {})
-    .filter(row => row.path.join(' / ').toLowerCase().includes(term));
-  const pages = Math.max(1, Math.ceil(rows.length / 30));
-  taxonomyPage = Math.min(Math.max(1, taxonomyPage), pages);
-  const visible = rows.slice((taxonomyPage - 1) * 30, taxonomyPage * 30);
-  const content = visible.map(r=>`<div class="taxonomy-admin-row"><div><strong>${esc(r.path[r.path.length-1])}</strong><div class="sub">${esc(r.path.join('  /  '))}${r.leaf?' · leaf category':''}</div></div><button class="btn danger" data-taxonomy-delete="${esc(JSON.stringify(r.path))}">Remove</button></div>`).join('');
-  return {
-    content: content || '<div class="empty">No matching categories.</div>',
-    pager: `<button class="btn" data-taxonomy-page="-1" ${taxonomyPage === 1 ? 'disabled' : ''}>Previous</button>
-      <span role="status">Page ${taxonomyPage} of ${pages} · ${rows.length} categories</span>
-      <button class="btn" data-taxonomy-page="1" ${taxonomyPage === pages ? 'disabled' : ''}>Next</button>`,
-  };
-}
-
-function bindTaxonomyList() {
-  const search = $('#taxonomySearch');
-  if (!search) return;
-  const list = $('#taxonomyRows');
-  const pager = $('#taxonomyPager');
-  function update() {
-    const result = taxonomyList();
-    list.innerHTML = result.content;
-    pager.innerHTML = result.pager;
-  }
-  search.oninput = event => { taxonomyQuery = event.target.value; taxonomyPage = 1; update(); };
-  pager.onclick = event => {
-    const button = event.target.closest('[data-taxonomy-page]');
-    if (!button || button.disabled) return;
-    taxonomyPage += Number(button.dataset.taxonomyPage);
-    update();
-    (pager.querySelector(`[data-taxonomy-page="${button.dataset.taxonomyPage}"]:not(:disabled)`) || pager.querySelector('button:not(:disabled)'))?.focus();
-  };
-  list.onclick = event => {
-    const button = event.target.closest('[data-taxonomy-delete]');
-    if (!button) return;
-    const path = JSON.parse(button.dataset.taxonomyDelete);
-    if (!confirm(`Remove ${path.join(' / ')} and all nested categories?`)) return;
-    removeTaxonomyPath(catalogueConfig.taxonomy, path);
-    update();
-  };
-}
-
-function catalogueOptionsPage(){
- const listing = taxonomyList();const presets=catalogueConfig?.variant_presets||{};
- const variantRows=Object.entries(presets).map(([name,values])=>{const safeValues=Array.isArray(values)?values:[];return `<section class="variant-admin-row"><div class="variant-admin-head"><div class="variant-admin-title"><span class="variant-admin-icon">≡</span><div><strong>${esc(name)}</strong><div class="sub">${safeValues.length} value${safeValues.length===1?'':'s'}</div></div></div><button type="button" class="btn danger" data-variant-delete="${esc(name)}">Remove option</button></div><div class="variant-value-list">${safeValues.map((value,index)=>`<div class="variant-value-item"><span class="variant-value-index">${index+1}</span><span class="variant-value-text">${esc(value)}</span><button type="button" class="variant-value-remove" data-variant-value-delete="${esc(name)}" data-variant-value-index="${index}" aria-label="Remove ${esc(value)} from ${esc(name)}" title="Remove value">×</button></div>`).join('')||'<div class="variant-values-empty">No values yet. Add the first value below.</div>'}</div><form class="variant-value-add-form" data-variant-value-add="${esc(name)}"><input class="input" name="value" required maxlength="100" placeholder="Add a value, e.g. XXL" aria-label="New value for ${esc(name)}"><button type="submit" class="btn">＋ Add value</button></form></section>`}).join('');
- return `<div class="head"><div><div class="eyebrow">Shared product vocabulary</div><h1 class="title">Catalogue options</h1><div class="sub">Manage the category tree and variant names/values used by every client product editor.</div></div><button class="btn" id="refreshCatalogueOptions">Refresh</button></div>
- <div class="card catalogue-admin-card"><div class="head"><div><h3 style="margin:0">Departments and nested categories</h3><div class="sub">Add any level by entering its parent path. Leave parent path blank to add a department. Remove a node to remove its whole subtree.</div></div></div>
- <form id="taxonomyAddForm" class="taxonomy-add-form"><div class="field"><label>New department / category name</label><input class="input" name="name" required maxlength="100" placeholder="e.g. Denim jackets"></div><div class="field"><label>Parent path (optional)</label><input class="input" name="parent" placeholder="e.g. Clothing Tops / Shirts"></div><button class="btn primary">＋ Add category</button></form><input class="input" id="taxonomySearch" aria-label="Search categories" placeholder="Search categories" value="${esc(taxonomyQuery)}"><div id="taxonomyRows" class="taxonomy-tree-admin">${listing.content}</div><nav id="taxonomyPager" class="dashboard-pagination" aria-label="Category pages">${listing.pager}</nav><button class="btn primary" id="saveTaxonomy" style="margin-top:14px">Save category changes</button></div>
- <div class="card catalogue-admin-card"><div class="head"><div><h3 style="margin:0">Variant options and values</h3><div class="sub">Manage each option in its own box. Add or remove values individually; saved values appear in client product variant checklists.</div></div></div><form id="variantAddForm" class="variant-admin-add"><input class="input" name="name" required maxlength="80" placeholder="New option name, e.g. Sleeve length"><button class="btn primary">＋ Add option</button></form>${variantRows||'<div class="empty">No variant options defined.</div>'}<div class="variant-save-bar"><div class="sub">Changes stay here until you save them.</div><button class="btn primary" id="saveVariantOptions">Save variant changes</button></div></div>`
-}
-function pathNode(root,path,create=false){let node=root;for(const part of path){if(Array.isArray(node)){if(!node.includes(part))return null;return null}if(!Object.prototype.hasOwnProperty.call(node,part)){if(!create)return null;node[part]=[]}node=node[part];if(node===undefined)return null}return node}
-function removeTaxonomyPath(root,path){if(!path.length)return;const parent=pathNode(root,path.slice(0,-1));if(Array.isArray(parent)){const i=parent.indexOf(path[path.length-1]);if(i>=0)parent.splice(i,1)}else if(parent&&typeof parent==='object')delete parent[path[path.length-1]]}
-async function saveCatalogueConfig(){await api('/api/admin/catalogue-config',{method:'PUT',body:JSON.stringify(catalogueConfig)});toast('Shared catalogue configuration saved');render()}
-async function loadCatalogueConfig(){catalogueConfig=await api('/api/admin/catalogue-config')}
-function optionModal(option=null,type=null){const item=option||{type,value:'',parent:'',active:true};const typeLabel=optionTypes.find(x=>x[0]===item.type)?.[1]||item.type;const parents=catalogueOptions.filter(x=>x.active!==false&&((item.type==='subcategory'&&x.type==='category')||(item.type==='product_type'&&['category','subcategory'].includes(x.type)))).map(x=>x.value);const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="modalbox"><div class="head"><div><div class="eyebrow">Shared catalogue</div><h2 style="margin:5px 0">${option?'Edit':'Add'} ${esc(typeLabel)}</h2></div><button class="btn" data-close>Close</button></div><form id="optionForm"><div class="formgrid"><div class="field full"><label>Option type</label><select name="type" ${option?'disabled':''} required>${optionTypes.map(([v,l])=>`<option value="${v}" ${item.type===v?'selected':''}>${esc(l)}</option>`).join('')}</select></div><div class="field full"><label>Value</label><input name="value" required maxlength="80" value="${esc(item.value||'')}" placeholder="e.g. Kurtis, Black, XL"></div><div class="field full"><label>Parent (optional, useful for subcategories)</label><select name="parent"><option value="">No parent</option>${parents.map(v=>`<option value="${esc(v)}" ${item.parent===v?'selected':''}>${esc(v)}</option>`).join('')}</select></div><div class="field full"><label>Status</label><select name="active"><option value="true" ${item.active!==false?'selected':''}>Active</option><option value="false" ${item.active===false?'selected':''}>Archived</option></select></div></div><div id="optionError"></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px"><button type="button" class="btn" data-close>Cancel</button><button class="btn primary">Save option</button></div></form></div>`;document.body.appendChild(m);m.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>m.remove());const form=m.querySelector('#optionForm');form.onsubmit=async e=>{e.preventDefault();const f=new FormData(form);const body={type:option?item.type:f.get('type'),value:String(f.get('value')).trim(),parent:f.get('parent')||null,active:f.get('active')==='true'};try{await api('/api/admin/catalogue-options'+(option?'/'+option.id:''),{method:option?'PATCH':'POST',body:JSON.stringify(body)});m.remove();await loadCatalogueOptions();render();toast(option?'Catalogue option updated':'Catalogue option added; available to clients')}catch(err){const x=document.createElement('div');x.className='error';x.textContent=err.message;m.querySelector('#optionError').replaceChildren(x)}}}
-async function loadCatalogueOptions(){catalogueOptions=await api('/api/admin/catalogue-options')}
-
-async function load() {
-  for (const name of ['overview','clients','applications','usage']) pageRequests[name].loaded = false;
-  await openPage(tab, true);
-}
-
-const pageRequests = {
-  overview: {load: async () => { stats = await api('/api/admin/overview'); }},
-  clients: {load: async () => { clients = await api('/api/admin/clients?include_usage=false'); }},
-  applications: {load: async () => {
-    applications = await api('/api/admin/applications');
-    stats.pending_applications = applications.length;
-    lastApplicationIds = new Set(applications.map(item => item.id));
-  }},
-  usage: {load: async () => { usage = await api('/api/admin/usage'); }},
-  'catalogue-options': {load: loadCatalogueConfig},
-};
-
-async function openPage(next, force = false) {
-  tab = next;
-  const page = pageRequests[next];
-  if (!page || page.loading || (page.loaded && !force)) {
-    render();
-    return;
-  }
-  page.loading = true;
-  page.error = '';
-  render();
-  try { await page.load(); page.loaded = true; }
-  catch (error) { page.error = 'Could not load this page. ' + error.message; page.loaded = false; }
-  finally {
-    page.loading = false;
-    if (tab === next) render();
-  }
-}
-async function loadUsage() { await openPage('usage', true); }
-function modal(c){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="modalbox"><div class="head"><div><div class="eyebrow">Tenant configuration</div><h2 style="margin:5px 0">${c?'Manage workspace':'Provision client'}</h2></div><button class="btn" data-close>Close</button></div><form id="cf"><div class="formgrid"><div class="field"><label>Brand name</label><input name="brand_name" required value="${esc(c?.name||'')}"></div><div class="field"><label>Owner email</label><input name="email" type="email" required value="${esc(c?.users?.[0]?.email||'')}"></div><div class="field"><label>${c?'Reset password (optional)':'Initial password'}</label><input name="password" type="password" ${c?'':'required'} minlength="8"></div><div class="field"><label>Instagram username</label><input name="instagram_username" value="${esc(c?.instagram_username||'')}"></div>
-${c ? '' : `<div class="field"><label for="newClientPlan">Access plan</label><select id="newClientPlan" name="plan"><option value="trial">7-day trial</option><option value="paid_month">One-month paid access</option></select></div>
-<div class="field"><label for="newClientStart">Start date and time (IST, optional)</label><input id="newClientStart" type="datetime-local" name="access_start"><p class="sub">Access starts when Instagram messaging is enabled or at this later time.</p></div>`}<div class="field full"><label>Business information</label><textarea name="business_information" rows="2">${esc(c?.business_information||'')}</textarea></div><div class="field"><label>Location</label><input name="location" value="${esc(c?.location||'')}"></div><div class="field"><label>Business hours</label><input name="business_hours" value="${esc(c?.business_hours||'')}"></div><div class="field full"><label>Delivery information</label><textarea name="delivery_information" rows="2">${esc(c?.delivery_information||'')}</textarea></div><div class="field"><label>Language</label><input name="language" value="${esc(c?.language||'English')}"></div><div class="field"><label>Tone</label><input name="tone" value="${esc(c?.tone||'Friendly')}"></div><div class="field"><label>Rate limit (inbound messages/min)</label><input name="rate_limit_per_minute" type="number" min="1" max="10000" value="${esc(c?.rate_limit_per_minute??60)}" required></div><div class="field"><label>Monthly LLM request limit (0 = unlimited)</label><input name="monthly_llm_limit" type="number" min="0" value="${esc(c?.monthly_llm_limit??1000)}" required></div><div class="field"><label>Monthly LLM token limit (0 = unlimited)</label><input name="monthly_llm_token_limit" type="number" min="0" value="${esc(c?.monthly_llm_token_limit??1000000)}" required></div><div class="field"><label>Monthly text data limit (MB, 0 = unlimited)</label><input name="monthly_data_limit_mb" type="number" min="0" value="${esc(c?.monthly_data_limit_mb??1024)}" required></div><div class="field"><label>Automation</label><select name="automation_enabled"><option value="true" ${c?.automation_enabled!==false?'selected':''}>Enabled</option><option value="false" ${c?.automation_enabled===false?'selected':''}>Disabled</option></select></div><div class="field"><label>LLM fallback</label><select name="llm_enabled"><option value="false" ${!c?.llm_enabled?'selected':''}>Disabled</option><option value="true" ${c?.llm_enabled?'selected':''}>Enabled</option></select></div></div><div class="sub" style="margin-top:12px">Meridin uses the shared LLM provider key configured on the server. Clients never enter an LLM key. Instagram access tokens are encrypted at rest; clients paste their own token in the Client Portal.</div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary">${c?'Save configuration':'Create client'}</button></div></form></div>`;document.body.appendChild(m);m.querySelectorAll('[data-close]').forEach(x=>x.onclick=()=>m.remove());m.querySelector('#cf').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));d.automation_enabled=d.automation_enabled==='true';d.llm_enabled=d.llm_enabled==='true';for(const k of ['rate_limit_per_minute','monthly_llm_limit','monthly_llm_token_limit','monthly_data_limit_mb'])d[k]=Number(d[k]);try{if(c){if(!d.password)delete d.password;await api('/api/admin/clients/'+(c.id||c.client_id),{method:'PATCH',body:JSON.stringify(d)})}else {
-  d.access = selectedAccess(new FormData(e.target), 'access_start');
-  delete d.plan;
-  delete d.access_start;
-  await api('/api/admin/clients',{method:'POST',body:JSON.stringify(d)});
-}m.remove();await load();toast(c?'Workspace updated':'Client workspace created')}catch(x){toast(x.message)}}}
-const accessStatuses = {
-  unmanaged:'Existing access', awaiting_instagram:'Waiting for Instagram', scheduled:'Scheduled',
-  active:'Active', expired:'Expired · replies paused',
-};
-
-function accessTime(value) {
-  if (!value) return '—';
-  return new Intl.DateTimeFormat('en-IN', {
-    dateStyle:'medium', timeStyle:'short', timeZone:'Asia/Kolkata',
-  }).format(new Date(value)) + ' IST';
-}
-
-function selectedAccess(formData, dateField = 'start') {
-  const start = formData.get(dateField);
-  return {plan:formData.get('plan'), starts_at:start ? start + ':00+05:30' : null};
-}
-
-function accessDialog({application, client, resume = false}) {
-  const editing = Boolean(client);
-  const title = editing ? (resume ? 'Resume automation' : 'Manage automation access') : 'Approve client';
-  const plan = resume ? 'paid_month' : client?.access?.plan || 'trial';
-  const scheduled = !resume && (client?.access?.requested_start || client?.access?.starts_at);
-  const initial = scheduled ? new Date(new Date(scheduled).getTime() + 330 * 60000).toISOString().slice(0,16) : '';
-  const dialog = document.createElement('dialog');
-  dialog.className = 'access-dialog';
-  dialog.innerHTML = `<form>
-    <header class="head"><h2>${title}</h2><button type="button" class="btn" data-close>Close</button></header>
-    <p><strong>${esc(client?.name || application?.brand_name)}</strong></p>
-    ${editing ? `<p class="sub">Current access: ${esc(accessStatuses[client.access?.status] || 'Existing access')}. Starts ${esc(accessTime(client.access?.starts_at))}. Ends ${esc(accessTime(client.access?.ends_at))}.</p>` : ''}
-    <div class="field"><label for="accessPlan">Access plan</label><select id="accessPlan" name="plan">
-      <option value="trial" ${plan === 'trial' ? 'selected' : ''}>7-day trial</option>
-      <option value="paid_month" ${plan === 'paid_month' ? 'selected' : ''}>One-month paid access</option>
-    </select></div>
-    <div class="field"><label for="accessStart">Start date and time (IST, optional)</label>
-      <input id="accessStart" name="start" type="datetime-local" value="${esc(initial)}">
-      <p class="sub">${editing ? 'Leave blank to start now if Instagram messaging is already enabled.' : 'Leave blank to start when Instagram messaging is enabled.'} A scheduled date never starts access before messaging is enabled.</p>
-    </div>
-    <p class="error" role="alert" hidden></p>
-    <footer><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn primary">${editing ? (resume ? 'Save and resume' : 'Save access') : 'Approve client'}</button></footer>
-  </form>`;
-  document.body.appendChild(dialog);
-  dialog.addEventListener('close', () => dialog.remove(), {once:true});
-  dialog.querySelectorAll('[data-close]').forEach(button => { button.onclick = () => dialog.close(); });
-  dialog.querySelector('form').onsubmit = async event => {
-    event.preventDefault();
-    const submit = dialog.querySelector('[type="submit"]');
-    const alert = dialog.querySelector('[role="alert"]');
-    const payload = selectedAccess(new FormData(event.currentTarget));
-    submit.disabled = true;
-    alert.hidden = true;
+  let navigation = 0;
+  async function goTab(tab, force = false) {
+    const current = ++navigation;
+    closeMobileNav();
+    state.tab = tab;
+    $$('[data-nav]').forEach((button) => {
+      const active = button.dataset.nav === tab;
+      button.classList.toggle('active', active);
+      if (active) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
+    if (!loadedTabs.has(tab) || force) {
+      $('#opsRoot').innerHTML = '<div class="m-empty" role="status">Loading…</div>';
+    }
     try {
-      if (editing) {
-        await api('/api/admin/clients/' + client.id + '/access?resume=' + resume, {method:'PUT', body:JSON.stringify(payload)});
-      } else {
-        await api('/api/admin/applications/' + application.id + '/approve', {method:'POST', body:JSON.stringify(payload)});
-      }
-      dialog.close();
-      await load();
-      toast(editing ? 'Automation access saved' : 'Client approved');
+      await loadTab(tab, force);
+      if (current !== navigation) return;
+      renderView();
+      if (tab === 'overview') loadClientPreview().catch(() => {});
     } catch (error) {
-      alert.textContent = error.message;
-      alert.hidden = false;
-    } finally { submit.disabled = false; }
-  };
-  dialog.showModal();
-}
-
-function bindClientActions(){
-  document.querySelectorAll('[data-access]').forEach(button => {
-    button.onclick = () => accessDialog({client:clients.find(client => client.id === button.dataset.access), resume:button.hasAttribute('data-resume-access')});
-  });
-  document.querySelectorAll('[data-edit]').forEach(button => {
-    button.onclick = async () => {
-      button.disabled = true;
-      try {
-        const client = await api('/api/admin/clients/' + button.dataset.edit);
-        if (button.isConnected) modal(client);
-      } catch (error) { toast(error.message); }
-      finally { button.disabled = false; }
-    };
-  });document.querySelectorAll('[data-state]').forEach(x=>x.onclick=async()=>{const c=clients.find(c=>c.id===x.dataset.state);try{await api('/api/admin/clients/'+c.id+'/'+(c.active!==false?'disable':'enable'),{method:'POST'});await load();toast('Client status updated')}catch(e){toast(e.message)}});document.querySelectorAll('[data-delete]').forEach(x=>x.onclick=async()=>{const c=clients.find(c=>c.id===x.dataset.delete);if(!c||!confirm(`Permanently delete ${c.name} and its client data? This cannot be undone.`))return;try{await api('/api/admin/clients/'+c.id,{method:'DELETE'});await load();toast('Client deleted')}catch(e){toast(e.message)}});}
-function bind(){const refreshClients=$('[data-refresh-clients]');if(refreshClients)refreshClients.onclick=()=>openPage('clients',true);bindClientSearch();bindClientActions();document.querySelectorAll('[data-add]').forEach(x=>x.onclick=()=>modal());document.querySelectorAll('[data-goto]').forEach(x=>x.onclick=()=>{openPage(x.dataset.goto)});if($('#refreshUsage'))$('#refreshUsage').onclick=loadUsage;if($('#refreshApplications'))$('#refreshApplications').onclick=loadApplications;if($('#refreshCatalogueOptions'))$('#refreshCatalogueOptions').onclick=()=>openPage('catalogue-options',true);const taf=$('#taxonomyAddForm');if(taf)taf.onsubmit=async e=>{e.preventDefault();const f=new FormData(taf),name=String(f.get('name')||'').trim(),parent=String(f.get('parent')||'').split('/').map(x=>x.trim()).filter(Boolean);if(!name)return;let node=catalogueConfig.taxonomy;let parentContainer=null,parentKey=null;for(const part of parent){if(Array.isArray(node)){if(!node.includes(part)){toast('Parent path was not found');return}const converted={};for(const value of node)converted[value]=[];if(parentContainer===null){catalogueConfig.taxonomy=converted}else if(Array.isArray(parentContainer[parentKey]))parentContainer[parentKey]=converted;else parentContainer[parentKey]=converted;node=converted;}if(!Object.prototype.hasOwnProperty.call(node,part)){toast('Parent path was not found');return}parentContainer=node;parentKey=part;node=node[part]}if(Array.isArray(node)){if(node.includes(name)){toast('That category already exists');return}node.push(name)}else if(node&&typeof node==='object'){if(Object.prototype.hasOwnProperty.call(node,name)){toast('That category already exists');return}node[name]=[]}else{toast('Parent path is not a category container');return}taf.reset();render()};bindTaxonomyList();const st=$('#saveTaxonomy');if(st)st.onclick=async()=>{try{await saveCatalogueConfig()}catch(e){toast(e.message)}};const vaf=$('#variantAddForm');if(vaf)vaf.onsubmit=e=>{e.preventDefault();const name=String(new FormData(vaf).get('name')||'').trim();if(!name)return;if(Object.keys(catalogueConfig.variant_presets).some(k=>k.toLowerCase()===name.toLowerCase())){toast('That variant option already exists');return}catalogueConfig.variant_presets[name]=[];render()};document.querySelectorAll('[data-variant-delete]').forEach(b=>b.onclick=()=>{if(!confirm(`Remove variant option '${b.dataset.variantDelete}'?`))return;delete catalogueConfig.variant_presets[b.dataset.variantDelete];render()});document.querySelectorAll('[data-variant-value-add]').forEach(form=>form.onsubmit=e=>{e.preventDefault();const name=form.dataset.variantValueAdd,input=form.querySelector('input[name="value"]'),value=String(input?.value||'').trim();if(!value)return;const values=catalogueConfig.variant_presets[name]||(catalogueConfig.variant_presets[name]=[]);if(values.some(v=>String(v).toLowerCase()===value.toLowerCase())){toast('That value already exists for this option');return}values.push(value);render()});document.querySelectorAll('[data-variant-value-delete]').forEach(button=>button.onclick=()=>{const name=button.dataset.variantValueDelete,index=Number(button.dataset.variantValueIndex),values=catalogueConfig.variant_presets[name];if(!Array.isArray(values)||index<0||index>=values.length)return;values.splice(index,1);render()});const sv=$('#saveVariantOptions');if(sv)sv.onclick=async()=>{try{await saveCatalogueConfig()}catch(e){toast(e.message)}};document.querySelectorAll('[data-option-add]').forEach(b=>b.onclick=()=>optionModal(null,b.dataset.optionAdd));document.querySelectorAll('[data-option-edit]').forEach(b=>b.onclick=()=>optionModal(catalogueOptions.find(x=>x.id===b.dataset.optionEdit)));document.querySelectorAll('[data-option-delete]').forEach(b=>b.onclick=async()=>{const o=catalogueOptions.find(x=>x.id===b.dataset.optionDelete);if(!o||!confirm(`Archive '${o.value}'? Existing products will not be changed.`))return;try{await api('/api/admin/catalogue-options/'+o.id,{method:'DELETE'});await loadCatalogueOptions();render();toast('Option archived')}catch(e){toast(e.message)}});document.querySelectorAll('[data-approve]').forEach(button => {
-  button.onclick = () => accessDialog({application:applications.find(item => item.id === button.dataset.approve)});
-});document.querySelectorAll('[data-reject]').forEach(x=>x.onclick=async()=>{if(!confirm('Reject this application and permanently remove its pending application record?'))return;try{await api('/api/admin/applications/'+x.dataset.reject+'/reject',{method:'POST'});await load();toast('Application rejected and removed')}catch(e){toast(e.message)}});}
-async function loadApplications(){await openPage('applications', true);}
-async function pollApplications() {
-  if (!session.hasAccess() || document.hidden) return;
-  try {
-    const latest = await api('/api/admin/applications');
-    const newlySubmitted = lastApplicationIds ? latest.filter(item => !lastApplicationIds.has(item.id)) : [];
-    const changed = latest.length !== stats.pending_applications || newlySubmitted.length > 0;
-    stats.pending_applications = latest.length;
-    stats.applications = latest.slice(0,3);
-    applications = latest;
-    lastApplicationIds = new Set(latest.map(item => item.id));
-    if (newlySubmitted.length) toast(newlySubmitted.length + ' new signup application(s) received');
-    if (changed && (tab === 'overview' || tab === 'applications')) render();
-    const badge = $('#applicationBadge');
-    if (badge) { badge.textContent = latest.length; badge.style.display = latest.length ? 'inline-flex' : 'none'; }
-  } catch (error) {
-    // Keep the displayed snapshot if background refresh fails.
-    console.warn('Could not refresh signup applications', error);
+      if (current !== navigation) return;
+      $('#opsRoot').innerHTML = `<div class="m-empty"><p role="alert">${esc(error.message)}</p><button id="retryPage" class="m-btn">Try again</button></div>`;
+      $('#retryPage').onclick = () => goTab(tab, true);
+    }
   }
-}
 
-async function boot() {
-  try {
-    shell();
-    $('#main').innerHTML = '<div class="card" role="status">Loading dashboard…</div>';
-    // The protected overview endpoint also verifies the admin session.
-    stats = await api('/api/admin/overview');
-    pageRequests.overview.loaded = true;
+  function updateAppCount() {
+    const button = $('[data-nav="approvals"]');
+    const count = state.stats.pending_applications || 0;
+    if (button) button.innerHTML = `${ICON.approvals}<span>Approvals</span>${count ? `<span class="m-nav-count">${count}</span>` : ''}`;
+  }
+
+  function renderView() {
+    updateAppCount();
+    const root = $('#opsRoot');
+    if (!root) return;
+    if (state.tab === 'overview') root.innerHTML = viewOverview();
+    else if (state.tab === 'clients') root.innerHTML = viewClients();
+    else if (state.tab === 'approvals') root.innerHTML = viewApprovals();
+    else if (state.tab === 'usage') root.innerHTML = viewUsage();
+    else if (state.tab === 'catalogue') root.innerHTML = viewCatalogue();
+    bindView();
+  }
+
+  // ---------------------------------------------------------------------------
+  // 1. OVERVIEW — Operations Command Deck
+  // ---------------------------------------------------------------------------
+  function viewOverview() {
+    const s = state.stats;
+    const total = Number(s.clients || 0);
+    const active = Number(s.active_clients || 0);
+    const pending = state.stats.pending_applications || 0;
+    const previews = state.stats.applications || [];
+
+    return `
+      <div class="m-page-bar">
+        <h1 class="m-page-title">Overview</h1>
+        <div class="m-page-actions">
+          <button type="button" class="m-btn" id="refreshAllBtn">${ICON.refresh}<span>Refresh</span></button>
+          <button type="button" class="m-btn primary" data-open-new>${ICON.plus}<span>New client</span></button>
+        </div>
+      </div>
+
+      <div class="m-metric-strip">
+        <button type="button" class="m-metric accent" data-go="clients">
+          <span class="m-metric-label">Active clients</span>
+          <span class="m-metric-val">${num(active)}</span>
+          <span class="m-metric-sub">of ${num(total)} workspaces</span>
+        </button>
+        <button type="button" class="m-metric" data-go="approvals">
+          <span class="m-metric-label">Pending approvals</span>
+          <span class="m-metric-val" style="color:${pending ? 'var(--amber)' : 'var(--ink)'}">${num(pending)}</span>
+          <span class="m-metric-sub">Waiting review</span>
+        </button>
+        <div class="m-metric">
+          <span class="m-metric-label">Connected IG</span>
+          <span class="m-metric-val">${num(s.instagram_accounts)}</span>
+          <span class="m-metric-sub">Active channels</span>
+        </div>
+        <button type="button" class="m-metric" data-go="usage">
+          <span class="m-metric-label">LLM calls (mo)</span>
+          <span class="m-metric-val">${num(s.llm_requests_this_month)}</span>
+          <span class="m-metric-sub">${num(s.llm_tokens_this_month)} tokens</span>
+        </button>
+        <div class="m-metric">
+          <span class="m-metric-label">Text data (mo)</span>
+          <span class="m-metric-val">${mb(s.data_bytes_this_month)}</span>
+          <span class="m-metric-sub">Inbound + outbound</span>
+        </div>
+      </div>
+
+      <div class="m-split-main">
+        <section class="m-panel">
+          <div class="m-panel-head">
+            <h2>Client health</h2>
+            <button type="button" class="m-btn ghost xs" data-go="clients">All clients →</button>
+          </div>
+          <div class="m-table-wrap">
+            <table class="m-table">
+              <thead><tr><th>Brand</th><th>Instagram</th><th>Status</th><th>LLM quota</th><th></th></tr></thead>
+              <tbody>
+                ${state.clients.slice(0, 8).map((c) => {
+                  const limit = Number(c.monthly_llm_limit || 0);
+                  const off = c.active === false;
+                  const ig = c.connected_instagram_username || c.instagram_username;
+                  return `<tr>
+                    <td><strong class="small">${esc(c.name)}</strong><div class="tiny muted">${esc(c.users?.[0]?.email || '')}</div></td>
+                    <td class="small">${ig ? '@' + esc(ig) : '—'}</td>
+                    <td><span class="st ${off ? 'red' : 'green'}">${off ? 'Disabled' : 'Active'}</span></td>
+                    <td style="min-width:120px">
+                      <div class="tiny muted num">${limit > 0 ? num(limit) : 'Unlimited'}</div>
+                    </td>
+                    <td class="r"><button type="button" class="m-btn soft xs" data-edit-c="${esc(c.id)}">Manage</button></td>
+                  </tr>`;
+                }).join('') || `<tr><td colspan="5" class="m-empty">${total ? 'Open Clients to view workspaces.' : 'No clients yet.'}</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="m-stack">
+          <section class="m-panel">
+            <div class="m-panel-head">
+              <h3>Approvals queue</h3>
+              <button type="button" class="m-btn ghost xs" data-go="approvals">Open board</button>
+            </div>
+            ${previews.length ? previews.map((a) => `<div class="m-queue-row" style="padding:10px 14px">
+              <span class="m-avatar">${esc(initials(a.brand_name))}</span>
+              <div class="m-queue-info">
+                <strong class="small truncate" style="display:block">${esc(a.brand_name)}</strong>
+                <span class="tiny muted truncate">${esc(a.email)}</span>
+              </div>
+              <div class="m-queue-actions">
+                <button type="button" class="m-btn soft xs" data-go="approvals">Review</button>
+              </div>
+            </div>`).join('') : '<div class="m-empty" style="padding:20px">All caught up.</div>'}
+          </section>
+
+
+        </div>
+      </div>`;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 2. CLIENTS — Filterable Directory + Slide-over Editor Drawer
+  // ---------------------------------------------------------------------------
+  function viewClients() {
+    const q = state.clientQuery.trim().toLowerCase().replace(/^@/, '');
+    const list = state.clients.filter((c) => {
+      if (state.clientFilter === 'active' && c.active === false) return false;
+      if (state.clientFilter === 'disabled' && c.active !== false) return false;
+      if (state.clientFilter === 'expired' && c.access?.status !== 'expired') return false;
+      if (!q) return true;
+      return [c.name, c.instagram_username, c.connected_instagram_username, ...(c.users || []).map((u) => u.email)]
+        .some((v) => String(v || '').toLowerCase().includes(q));
+    });
+    const pageSize = 20;
+    const pages = Math.max(1, Math.ceil(list.length / pageSize));
+    state.clientPage = Math.min(Math.max(1, state.clientPage), pages);
+    const slice = list.slice((state.clientPage - 1) * pageSize, state.clientPage * pageSize);
+
+    return `
+      <div class="m-page-bar">
+        <h1 class="m-page-title">Clients <span class="muted small num">${list.length}</span></h1>
+        <div class="m-page-actions">
+          <button type="button" class="m-btn" id="refreshAllBtn">${ICON.refresh}<span>Refresh</span></button>
+          <button type="button" class="m-btn primary" data-open-new>${ICON.plus}<span>New client</span></button>
+        </div>
+      </div>
+
+      <section class="m-panel">
+        <div class="m-panel-head" style="flex-wrap:wrap">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <div class="m-search" style="width:min(300px,100%)">${ICON.search}<input class="m-input" id="clientSearch" value="${esc(state.clientQuery)}" placeholder="Search brand, email, @handle"></div>
+            <div class="m-seg">
+              ${[['all', 'All'], ['active', 'Active'], ['disabled', 'Disabled'], ['expired', 'Expired']].map(([k, l]) => `<button type="button" data-cfilter="${k}" class="${state.clientFilter === k ? 'active' : ''}">${l}</button>`).join('')}
+            </div>
+          </div>
+        </div>
+        <div class="m-table-wrap">
+          <table class="m-table">
+            <thead><tr><th>Brand / owner</th><th>Instagram</th><th>Status</th><th>Access plan</th><th>Actions</th></tr></thead>
+            <tbody>
+              ${slice.length ? slice.map((c) => {
+                const off = c.active === false;
+                const ig = c.connected_instagram_username || c.instagram_username;
+                const acc = c.access || {};
+                const plan = acc.plan === 'trial' ? '7-day trial' : acc.plan === 'paid_month' ? 'Monthly paid' : 'Unmanaged';
+                return `<tr>
+                  <td><strong class="small">${esc(c.name)}</strong><div class="tiny muted">${esc(c.users?.[0]?.email || '')}</div></td>
+                  <td><div class="small">${ig ? '@' + esc(ig) : '—'}</div><div class="tiny ${c.instagram_messaging_active ? 'st green' : 'muted'}">${c.instagram_messaging_active ? 'Live' : c.instagram_connected ? 'Pending' : 'Offline'}</div></td>
+                  <td><span class="st ${off ? 'red' : 'green'}">${off ? 'Disabled' : 'Active'}</span></td>
+                  <td><strong class="tiny">${plan}</strong><div class="tiny muted">${acc.ends_at ? 'Ends ' + esc(fmtIst(acc.ends_at)) : esc(acc.status || 'Active')}</div></td>
+                  <td><div style="display:flex;gap:5px;flex-wrap:wrap">
+                    <button type="button" class="m-btn soft xs" data-edit-c="${esc(c.id)}">Manage</button>
+                    <button type="button" class="m-btn xs" data-access-c="${esc(c.id)}">${acc.status === 'expired' ? 'Resume' : 'Access'}</button>
+                    <button type="button" class="m-btn ${off ? 'good' : 'bad'} xs" data-state-c="${esc(c.id)}">${off ? 'Enable' : 'Disable'}</button>
+                    <button type="button" class="m-btn bad xs" data-del-c="${esc(c.id)}">Delete</button>
+                  </div></td>
+                </tr>`;
+              }).join('') : '<tr><td colspan="5" class="m-empty">No clients found.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+        ${pages > 1 ? `<div class="m-panel-head" style="border-top:1px solid var(--line);border-bottom:0;justify-content:flex-end">
+          <button type="button" class="m-btn xs" data-cpage="-1" ${state.clientPage <= 1 ? 'disabled' : ''}>Prev</button>
+          <span class="tiny muted num">Page ${state.clientPage} / ${pages}</span>
+          <button type="button" class="m-btn xs" data-cpage="1" ${state.clientPage >= pages ? 'disabled' : ''}>Next</button>
+        </div>` : ''}
+      </section>`;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 3. APPROVALS — Card Review Board
+  // ---------------------------------------------------------------------------
+  function viewApprovals() {
+    return `
+      <div class="m-page-bar">
+        <h1 class="m-page-title">Approvals <span class="muted small num">${state.applications.length}</span></h1>
+        <button type="button" class="m-btn" id="refreshAllBtn">${ICON.refresh}<span>Refresh</span></button>
+      </div>
+      ${state.applications.length ? `
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(310px,100%),1fr));gap:14px">
+          ${state.applications.map((a) => `<article class="m-panel">
+            <div class="m-panel-head">
+              <div style="display:flex;align-items:center;gap:10px;min-width:0">
+                <span class="m-avatar solid">${esc(initials(a.brand_name))}</span>
+                <div style="min-width:0"><strong class="truncate" style="display:block">${esc(a.brand_name)}</strong><span class="tiny muted">${esc(a.email)}</span></div>
+              </div>
+              <span class="st amber tiny">Pending</span>
+            </div>
+            <div class="m-panel-body">
+              <dl class="m-kv">
+                <div><dt>Instagram</dt><dd>${a.instagram_username ? '@' + esc(a.instagram_username) : '—'}</dd></div>
+                <div><dt>Location</dt><dd>${esc(a.location || '—')}</dd></div>
+                <div><dt>Submitted</dt><dd>${esc(fmtIst(a.created_at))}</dd></div>
+              </dl>
+              ${a.business_information ? `<p class="small muted" style="margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line)">${esc(a.business_information)}</p>` : ''}
+            </div>
+            <div style="display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line);background:var(--surface-2)">
+              <button type="button" class="m-btn good" style="flex:1" data-approve-id="${esc(a.id)}">${ICON.check}<span>Approve</span></button>
+              <button type="button" class="m-btn bad" style="flex:1" data-reject-id="${esc(a.id)}">Reject</button>
+            </div>
+          </article>`).join('')}
+        </div>
+      ` : '<div class="m-panel"><div class="m-empty">No pending applications.</div></div>'}`;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 4. USAGE — Metering & Visual Comparison
+  // ---------------------------------------------------------------------------
+  function viewUsage() {
+    const rows = [...(state.usage.clients || [])].sort((a, b) => {
+      if (state.usageSort === 'tokens') return Number(b.monthly_llm_tokens || 0) - Number(a.monthly_llm_tokens || 0);
+      if (state.usageSort === 'messages') return Number(b.monthly_messages || 0) - Number(a.monthly_messages || 0);
+      return Number(b.monthly_llm_requests || 0) - Number(a.monthly_llm_requests || 0);
+    });
+    const maxVal = Math.max(1, ...rows.map((r) => state.usageSort === 'tokens' ? r.monthly_llm_tokens : state.usageSort === 'messages' ? r.monthly_messages : r.monthly_llm_requests));
+
+    return `
+      <div class="m-page-bar">
+        <h1 class="m-page-title">Usage <span class="muted small mono">${esc(state.usage.month || '')}</span></h1>
+        <button type="button" class="m-btn" id="refreshAllBtn">${ICON.refresh}<span>Refresh</span></button>
+      </div>
+
+      <div class="m-metric-strip">
+        <div class="m-metric accent"><span class="m-metric-label">LLM calls</span><span class="m-metric-val">${num(rows.reduce((s, r) => s + r.monthly_llm_requests, 0))}</span><span class="m-metric-sub">This month</span></div>
+        <div class="m-metric"><span class="m-metric-label">Tokens</span><span class="m-metric-val">${num(rows.reduce((s, r) => s + r.monthly_llm_tokens, 0))}</span><span class="m-metric-sub">Total billed</span></div>
+        <div class="m-metric"><span class="m-metric-label">Messages</span><span class="m-metric-val">${num(rows.reduce((s, r) => s + r.monthly_messages, 0))}</span><span class="m-metric-sub">Inbound + out</span></div>
+        <div class="m-metric"><span class="m-metric-label">Text data</span><span class="m-metric-val">${mb(rows.reduce((s, r) => s + r.monthly_data_bytes, 0))}</span><span class="m-metric-sub">${rows.length} clients</span></div>
+      </div>
+
+      <section class="m-panel" style="margin-bottom:14px">
+        <div class="m-panel-head">
+          <h2>Top consumers</h2>
+          <div class="m-seg">
+            ${[['llm', 'LLM calls'], ['tokens', 'Tokens'], ['messages', 'Messages']].map(([k, l]) => `<button type="button" data-usort="${k}" class="${state.usageSort === k ? 'active' : ''}">${l}</button>`).join('')}
+          </div>
+        </div>
+        <div class="m-panel-body m-stack" style="gap:9px">
+          ${rows.slice(0, 8).map((r) => {
+            const v = state.usageSort === 'tokens' ? r.monthly_llm_tokens : state.usageSort === 'messages' ? r.monthly_messages : r.monthly_llm_requests;
+            return `<div class="m-chart-row">
+              <span class="truncate" style="font-weight:600">${esc(r.brand_name)}</span>
+              <div class="m-bar"><span style="width:${Math.round((Number(v || 0) / maxVal) * 100)}%"></span></div>
+              <span class="num muted" style="text-align:right">${num(v)}</span>
+            </div>`;
+          }).join('') || '<div class="tiny muted">No usage yet.</div>'}
+        </div>
+      </section>
+
+      <section class="m-panel">
+        <div class="m-table-wrap">
+          <table class="m-table">
+            <thead><tr><th>Client</th><th class="r">LLM (mo/all)</th><th class="r">Tokens</th><th class="r">Messages</th><th class="r">Data</th><th class="r">Limits</th><th></th></tr></thead>
+            <tbody>
+              ${rows.map((r) => `<tr>
+                <td><strong class="small">${esc(r.brand_name)}</strong><div class="tiny muted">${esc(r.email)}</div></td>
+                <td class="r">${num(r.monthly_llm_requests)} <span class="tiny muted">/ ${num(r.total_llm_requests)}</span></td>
+                <td class="r">${num(r.monthly_llm_tokens)}</td>
+                <td class="r">${num(r.monthly_messages)}</td>
+                <td class="r">${mb(r.monthly_data_bytes)}</td>
+                <td class="r tiny muted">${num(r.rate_limit_per_minute)}/m · ${num(r.monthly_llm_limit)} LLM</td>
+                <td class="r"><button type="button" class="m-btn soft xs" data-edit-c="${esc(r.client_id)}">Limits</button></td>
+              </tr>`).join('') || '<tr><td colspan="7" class="m-empty">No usage data.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </section>`;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 5. CATALOGUE TAXONOMY & VARIANTS STUDIO
+  // ---------------------------------------------------------------------------
+  function flattenTax(node, pref = [], out = []) {
+    if (!node || typeof node !== 'object') return out;
+    if (Array.isArray(node)) { for (const v of node) out.push({ path: [...pref, v] }); return out; }
+    for (const [k, child] of Object.entries(node)) {
+      out.push({ path: [...pref, k] });
+      if (child && typeof child === 'object') flattenTax(child, [...pref, k], out);
+    }
+    return out;
+  }
+
+  function viewCatalogue() {
+    const tax = state.catalogueConfig?.taxonomy || {};
+    const presets = state.catalogueConfig?.variant_presets || {};
+    const q = state.taxQuery.trim().toLowerCase();
+    const nodes = flattenTax(tax).filter((r) => r.path.join(' / ').toLowerCase().includes(q)).slice(0, 120);
+
+    return `
+      <div class="m-page-bar">
+        <h1 class="m-page-title">Catalogue options</h1>
+        <button type="button" class="m-btn primary" id="saveCatCfgBtn">Save all changes</button>
+      </div>
+      <div class="m-split-main m-admin-catalogue-layout">
+        <section class="m-panel">
+          <div class="m-panel-head"><h2>Categories</h2></div>
+          <div class="m-panel-body m-stack" style="gap:10px">
+            <form id="addCatForm" style="display:flex;gap:6px;flex-wrap:wrap">
+              <input class="m-input" name="name" required placeholder="Category name" style="flex:1;min-width:130px">
+              <input class="m-input" name="parent" placeholder="Parent path (optional)" style="flex:1;min-width:140px">
+              <button type="submit" class="m-btn primary">Add</button>
+            </form>
+            <div class="m-search">${ICON.search}<input class="m-input" id="taxSearch" value="${esc(state.taxQuery)}" placeholder="Filter categories"></div>
+            <div class="m-cat-tree">
+              ${nodes.map((r) => `<div class="m-cat-row">
+                <div style="min-width:0"><strong class="small">${esc(r.path[r.path.length - 1])}</strong><div class="tiny muted truncate">${esc(r.path.join(' / '))}</div></div>
+                <button type="button" class="m-btn bad xs" data-rm-cat="${esc(JSON.stringify(r.path))}">Remove</button>
+              </div>`).join('') || '<div class="m-empty">No matching categories.</div>'}
+            </div>
+          </div>
+        </section>
+
+        <section class="m-panel">
+          <div class="m-panel-head"><h2>Variant options</h2></div>
+          <div class="m-panel-body m-stack" style="gap:12px">
+            <form id="addVarForm" style="display:flex;gap:6px">
+              <input class="m-input" name="name" required placeholder="New option (e.g. Fabric)">
+              <button type="submit" class="m-btn primary">Add option</button>
+            </form>
+            ${Object.entries(presets).map(([name, vals]) => `<div style="padding:12px;border:1px solid var(--line);border-radius:10px">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <strong class="small">${esc(name)} <span class="tiny muted num">(${(vals || []).length})</span></strong>
+                <button type="button" class="m-btn bad xs" data-rm-var="${esc(name)}">Remove</button>
+              </div>
+              <div class="m-val-grid">
+                ${(vals || []).map((v, i) => `<span class="m-val-item"><span>${esc(v)}</span><button type="button" data-rm-val="${esc(name)}" data-vi="${i}" aria-label="Remove">×</button></span>`).join('')}
+              </div>
+              <form data-add-val="${esc(name)}" style="display:flex;gap:6px;margin-top:8px">
+                <input class="m-input" name="value" required placeholder="Add value…" style="height:30px">
+                <button type="submit" class="m-btn xs">Add</button>
+              </form>
+            </div>`).join('') || '<div class="m-empty">No variant options.</div>'}
+          </div>
+        </section>
+      </div>`;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Slide-Over Client Drawer & Access Dialog
+  // ---------------------------------------------------------------------------
+  async function openClientDrawer(clientId = null) {
+    const client = clientId ? await api(`/api/admin/clients/${encodeURIComponent(clientId)}`) : null;
+    const c = client || {};
+    let dTab = 'profile';
+    const data = {
+      brand_name: c.name || '', email: c.users?.[0]?.email || '', password: '', instagram_username: c.instagram_username || '',
+      plan: 'trial', access_start: '', location: c.location || '', business_hours: c.business_hours || '',
+      business_information: c.business_information || '', delivery_information: c.delivery_information || '',
+      language: c.language || 'English', tone: c.tone || 'Friendly',
+      rate_limit_per_minute: c.rate_limit_per_minute ?? 60, monthly_llm_limit: c.monthly_llm_limit ?? 1000,
+      monthly_llm_token_limit: c.monthly_llm_token_limit ?? 1000000, monthly_data_limit_mb: c.monthly_data_limit_mb ?? 1024,
+      automation_enabled: c.automation_enabled === false ? 'false' : 'true', llm_enabled: c.llm_enabled ? 'true' : 'false',
+    };
+
+    const ov = document.createElement('div');
+    ov.className = 'm-overlay';
+    document.body.appendChild(ov);
+
+    const sync = () => { $$('[data-cf]', ov).forEach((el) => { data[el.dataset.cf] = el.value; }); };
+    const render = () => {
+      ov.innerHTML = `<form class="m-drawer sm" id="cDrawerForm">
+        <div class="m-drawer-head"><h2>${client ? esc(client.name) : 'New client'}</h2><button type="button" class="m-btn ghost icon xs" data-close>${ICON.close}</button></div>
+        <div class="m-drawer-tabs">
+          <button type="button" data-dtab="profile" class="${dTab === 'profile' ? 'active' : ''}">Account</button>
+          <button type="button" data-dtab="business" class="${dTab === 'business' ? 'active' : ''}">Business</button>
+          <button type="button" data-dtab="limits" class="${dTab === 'limits' ? 'active' : ''}">Limits &amp; AI</button>
+        </div>
+        <div class="m-drawer-body">
+          <div ${dTab === 'profile' ? '' : 'hidden'} class="m-form-grid">
+            <div class="m-field full"><label>Brand name</label><input class="m-input" data-cf="brand_name" required value="${esc(data.brand_name)}"></div>
+            <div class="m-field full"><label>Owner email</label><input class="m-input" data-cf="email" type="email" required value="${esc(data.email)}"></div>
+            <div class="m-field"><label>${client ? 'New password (optional)' : 'Password'}</label><input class="m-input" data-cf="password" type="password" minlength="8" ${client ? '' : 'required'} value="${esc(data.password)}"></div>
+            <div class="m-field"><label>Instagram handle</label><input class="m-input" data-cf="instagram_username" value="${esc(data.instagram_username)}" placeholder="no @"></div>
+            ${client ? '' : `<div class="m-field"><label>Plan</label><select class="m-select" data-cf="plan"><option value="trial" ${data.plan === 'trial' ? 'selected' : ''}>7-day trial</option><option value="paid_month" ${data.plan === 'paid_month' ? 'selected' : ''}>One-month paid</option></select></div>
+            <div class="m-field"><label>Start (IST, optional)</label><input class="m-input" data-cf="access_start" type="datetime-local" value="${esc(data.access_start)}"></div>`}
+          </div>
+          <div ${dTab === 'business' ? '' : 'hidden'} class="m-form-grid">
+            <div class="m-field"><label>Location</label><input class="m-input" data-cf="location" value="${esc(data.location)}"></div>
+            <div class="m-field"><label>Hours</label><input class="m-input" data-cf="business_hours" value="${esc(data.business_hours)}"></div>
+            <div class="m-field"><label>Language</label><input class="m-input" data-cf="language" value="${esc(data.language)}"></div>
+            <div class="m-field"><label>Tone</label><input class="m-input" data-cf="tone" value="${esc(data.tone)}"></div>
+            <div class="m-field full"><label>About</label><textarea class="m-textarea" data-cf="business_information" rows="3">${esc(data.business_information)}</textarea></div>
+            <div class="m-field full"><label>Delivery info</label><textarea class="m-textarea" data-cf="delivery_information" rows="3">${esc(data.delivery_information)}</textarea></div>
+          </div>
+          <div ${dTab === 'limits' ? '' : 'hidden'} class="m-form-grid">
+            <div class="m-field"><label>Automation</label><select class="m-select" data-cf="automation_enabled"><option value="true" ${data.automation_enabled === 'true' ? 'selected' : ''}>Enabled</option><option value="false" ${data.automation_enabled === 'false' ? 'selected' : ''}>Disabled</option></select></div>
+            <div class="m-field"><label>LLM fallback</label><select class="m-select" data-cf="llm_enabled"><option value="true" ${data.llm_enabled === 'true' ? 'selected' : ''}>Enabled</option><option value="false" ${data.llm_enabled === 'false' ? 'selected' : ''}>Disabled</option></select></div>
+            <div class="m-field"><label>Rate limit (/min)</label><input class="m-input num" data-cf="rate_limit_per_minute" type="number" min="1" value="${esc(data.rate_limit_per_minute)}"></div>
+            <div class="m-field"><label>LLM calls/mo (0=∞)</label><input class="m-input num" data-cf="monthly_llm_limit" type="number" min="0" value="${esc(data.monthly_llm_limit)}"></div>
+            <div class="m-field"><label>Tokens/mo (0=∞)</label><input class="m-input num" data-cf="monthly_llm_token_limit" type="number" min="0" value="${esc(data.monthly_llm_token_limit)}"></div>
+            <div class="m-field"><label>Data MB/mo (0=∞)</label><input class="m-input num" data-cf="monthly_data_limit_mb" type="number" min="0" value="${esc(data.monthly_data_limit_mb)}"></div>
+          </div>
+          <div id="cdErr"></div>
+        </div>
+        <div class="m-drawer-foot">
+          <span></span>
+          <div style="display:flex;gap:8px"><button type="button" class="m-btn" data-close>Cancel</button><button type="submit" class="m-btn primary">${client ? 'Save changes' : 'Create client'}</button></div>
+        </div>
+      </form>`;
+      $$('[data-close]', ov).forEach((b) => { b.onclick = () => ov.remove(); });
+      ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
+      $$('[data-dtab]', ov).forEach((b) => { b.onclick = () => { sync(); dTab = b.dataset.dtab; render(); }; });
+      $('#cDrawerForm', ov).onsubmit = async (e) => {
+        e.preventDefault();
+        sync();
+        const body = {
+          brand_name: data.brand_name, email: data.email, instagram_username: data.instagram_username,
+          location: data.location, business_hours: data.business_hours, business_information: data.business_information,
+          delivery_information: data.delivery_information, language: data.language, tone: data.tone,
+          rate_limit_per_minute: Number(data.rate_limit_per_minute), monthly_llm_limit: Number(data.monthly_llm_limit),
+          monthly_llm_token_limit: Number(data.monthly_llm_token_limit), monthly_data_limit_mb: Number(data.monthly_data_limit_mb),
+          automation_enabled: data.automation_enabled === 'true', llm_enabled: data.llm_enabled === 'true',
+        };
+        if (data.password) body.password = data.password;
+        if (!client) body.access = { plan: data.plan, starts_at: data.access_start ? data.access_start + ':00+05:30' : null };
+        try {
+          if (client) await api(`/api/admin/clients/${encodeURIComponent(client.id)}`, { method: 'PATCH', body: JSON.stringify(body) });
+          else await api('/api/admin/clients', { method: 'POST', body: JSON.stringify(body) });
+          ov.remove();
+          await refreshAfterChange();
+          toast(client ? 'Client updated' : 'Client created');
+        } catch (err) {
+          $('#cdErr', ov).innerHTML = `<div class="m-error">${esc(err.message)}</div>`;
+        }
+      };
+    };
     render();
-    const poll = async () => {
-      await pollApplications();
-      if (session.hasAccess()) setTimeout(poll, 30000);
-    };
-    setTimeout(poll, 30000);
-  } catch (error) {
-    if (error.status === 401 || error.status === 403) {
-      login(error.status === 403 ? error.message : '');
-    } else if ($('#main')) {
-      $('#main').innerHTML = `<div class="card" role="alert">${esc(error.message)} <button class="btn" id="retryAdminBoot">Try again</button></div>`;
-      $('#retryAdminBoot').onclick = boot;
-    } else login(error.message);
   }
-}
-boot();
+
+  function openAccessModal({ client = null, application = null }) {
+    const resume = client?.access?.status === 'expired';
+    const plan = resume ? 'paid_month' : (client?.access?.plan || 'trial');
+    const scheduled = !resume && (client?.access?.requested_start || client?.access?.starts_at);
+    const initial = scheduled ? new Date(new Date(scheduled).getTime() + 330 * 60_000).toISOString().slice(0, 16) : '';
+    const ov = document.createElement('div');
+    ov.className = 'm-overlay center';
+    ov.innerHTML = `<form class="m-dialog" id="accForm">
+      <div class="m-dialog-head"><h2>${client ? (resume ? 'Renew access' : 'Manage access') : 'Approve application'}</h2><button type="button" class="m-btn ghost icon xs" data-close>${ICON.close}</button></div>
+      <div class="m-dialog-body m-stack" style="gap:12px">
+        <strong class="small">${esc(client?.name || application?.brand_name)}</strong>
+        <div class="m-field"><label for="accessPlan">Plan</label><select class="m-select" id="accessPlan" name="plan"><option value="trial" ${plan === 'trial' ? 'selected' : ''}>7-day trial</option><option value="paid_month" ${plan === 'paid_month' ? 'selected' : ''}>One-month paid</option></select></div>
+        <div class="m-field"><label for="accessStart">Start (IST, optional)</label><input class="m-input" id="accessStart" name="start" type="datetime-local" value="${esc(initial)}"><small class="muted">Access starts once Instagram messaging is enabled or at the scheduled time, whichever is later.</small></div>
+        <div id="accErr" role="alert"></div>
+      </div>
+      <div class="m-dialog-foot"><button type="button" class="m-btn" data-close>Cancel</button><button type="submit" class="m-btn primary">${client ? (resume ? 'Save and resume' : 'Save access') : 'Approve client'}</button></div>
+    </form>`;
+    document.body.appendChild(ov);
+    $$('[data-close]', ov).forEach((b) => { b.onclick = () => ov.remove(); });
+    ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
+    $('#accForm', ov).onsubmit = async (e) => {
+      e.preventDefault();
+      const submit = $('button[type="submit"]', e.currentTarget);
+      const fd = new FormData(e.target);
+      const start = fd.get('start');
+      submit.disabled = true;
+      const payload = { plan: fd.get('plan'), starts_at: start ? start + ':00+05:30' : null };
+      try {
+        if (client) await api(`/api/admin/clients/${encodeURIComponent(client.id)}/access?resume=${resume}`, { method: 'PUT', body: JSON.stringify(payload) });
+        else await api(`/api/admin/applications/${encodeURIComponent(application.id)}/approve`, { method: 'POST', body: JSON.stringify(payload) });
+        ov.remove();
+        await refreshAfterChange();
+        toast(client ? 'Access updated' : 'Client approved');
+      } catch (err) {
+        $('#accErr', ov).innerHTML = `<div class="m-error">${esc(err.message)}</div>`;
+      } finally { submit.disabled = false; }
+    };
+  }
+
+  // Command Palette
+  function openCmd() {
+    if ($('.m-cmd-palette')) return;
+    const ov = document.createElement('div');
+    ov.className = 'm-overlay center';
+    const items = [
+      { label: 'Overview', hint: 'Page', run: () => goTab('overview') },
+      { label: 'Clients', hint: 'Page', run: () => goTab('clients') },
+      { label: 'Approvals', hint: `${state.applications.length} pending`, run: () => goTab('approvals') },
+      { label: 'Usage & quotas', hint: 'Page', run: () => goTab('usage') },
+      { label: 'Catalogue options', hint: 'Page', run: () => goTab('catalogue') },
+      { label: 'Create new client', hint: 'Action', run: () => openClientDrawer(null) },
+      ...state.clients.slice(0, 12).map((c) => ({ label: c.name, hint: c.active === false ? 'Disabled' : 'Active', run: () => openClientDrawer(c.id) })),
+    ];
+    let q = '';
+    const render = () => {
+      const f = items.filter((i) => !q || i.label.toLowerCase().includes(q));
+      ov.innerHTML = `<div class="m-cmd-palette">
+        <div class="m-cmd-input-wrap">${ICON.search}<input class="m-cmd-input" id="cmdIn" placeholder="Jump to client or section…" value="${esc(q)}"><button type="button" class="m-btn ghost icon xs" id="cmdClose">${ICON.close}</button></div>
+        <div class="m-cmd-list">${f.map((i, idx) => `<button type="button" class="m-cmd-item" data-ci="${idx}"><span>${esc(i.label)}</span><span class="muted">${esc(i.hint)}</span></button>`).join('') || '<div class="m-empty" style="padding:16px">No results</div>'}</div>
+      </div>`;
+      const inp = $('#cmdIn', ov);
+      inp.focus();
+      inp.setSelectionRange(q.length, q.length);
+      inp.oninput = () => { q = inp.value.toLowerCase(); render(); };
+      $('#cmdClose', ov).onclick = () => ov.remove();
+      $$('[data-ci]', ov).forEach((b) => { b.onclick = () => { const it = f[Number(b.dataset.ci)]; ov.remove(); it.run(); }; });
+    };
+    ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
+    document.body.appendChild(ov);
+    render();
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && state.authed) { e.preventDefault(); openCmd(); }
+    else if (e.key === 'Escape') { closeMobileNav(); $('.m-overlay')?.remove(); }
+  });
+
+  // ---------------------------------------------------------------------------
+  // Bindings
+  // ---------------------------------------------------------------------------
+  function bindView() {
+    const ref = $('#refreshAllBtn');
+    if (ref) ref.onclick = () => goTab(state.tab, true);
+    $$('[data-go]').forEach((b) => { b.onclick = () => goTab(b.dataset.go); });
+    $$('[data-open-new]').forEach((b) => { b.onclick = () => openClientDrawer(null).catch((error) => toast(error.message)); });
+    $$('[data-edit-c]').forEach((b) => { b.onclick = () => openClientDrawer(b.dataset.editC).catch((error) => toast(error.message)); });
+    $$('[data-access-c]').forEach((b) => {
+      b.onclick = () => openAccessModal({ client: state.clients.find((c) => c.id === b.dataset.accessC) });
+    });
+    $$('[data-state-c]').forEach((b) => {
+      b.onclick = async () => {
+        const c = state.clients.find((x) => x.id === b.dataset.stateC);
+        if (!c) return;
+        const action = c.active === false ? 'enable' : 'disable';
+        try { await api(`/api/admin/clients/${encodeURIComponent(c.id)}/${action}`, { method: 'POST' }); await refreshAfterChange(); toast(`Client ${action}d`); }
+        catch (e) { toast(e.message); }
+      };
+    });
+    $$('[data-del-c]').forEach((b) => {
+      b.onclick = async () => {
+        const c = state.clients.find((x) => x.id === b.dataset.delC);
+        if (!c || !(await confirmModal('Delete client?', `Permanently delete ${c.name} and all data?`, 'Delete'))) return;
+        try { await api(`/api/admin/clients/${encodeURIComponent(c.id)}`, { method: 'DELETE' }); await refreshAfterChange(); toast('Client deleted'); }
+        catch (e) { toast(e.message); }
+      };
+    });
+    $$('[data-approve-id]').forEach((b) => {
+      b.onclick = () => openAccessModal({ application: state.applications.find((a) => a.id === b.dataset.approveId) });
+    });
+    $$('[data-reject-id]').forEach((b) => {
+      b.onclick = async () => {
+        if (!(await confirmModal('Reject application?', 'Remove this pending signup request?', 'Reject'))) return;
+        try { await api(`/api/admin/applications/${encodeURIComponent(b.dataset.rejectId)}/reject`, { method: 'POST' }); await refreshAfterChange(); toast('Application rejected'); }
+        catch (e) { toast(e.message); }
+      };
+    });
+
+    // Clients search & filter
+    const cs = $('#clientSearch');
+    if (cs) cs.oninput = () => {
+      state.clientQuery = cs.value;
+      state.clientPage = 1;
+      const pos = cs.selectionStart;
+      renderView();
+      const el = $('#clientSearch');
+      if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+    };
+    $$('[data-cfilter]').forEach((b) => { b.onclick = () => { state.clientFilter = b.dataset.cfilter; state.clientPage = 1; renderView(); }; });
+    $$('[data-cpage]').forEach((b) => { b.onclick = () => { state.clientPage += Number(b.dataset.cpage); renderView(); }; });
+    $$('[data-usort]').forEach((b) => { b.onclick = () => { state.usageSort = b.dataset.usort; renderView(); }; });
+
+    // Catalogue options
+    const ts = $('#taxSearch');
+    if (ts) ts.oninput = () => {
+      state.taxQuery = ts.value;
+      const pos = ts.selectionStart;
+      renderView();
+      const el = $('#taxSearch');
+      if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+    };
+    const saveCat = $('#saveCatCfgBtn');
+    if (saveCat) saveCat.onclick = async () => {
+      try { await api('/api/admin/catalogue-config', { method: 'PUT', body: JSON.stringify(state.catalogueConfig) }); toast('Catalogue config saved'); }
+      catch (e) { toast(e.message); }
+    };
+    const addCat = $('#addCatForm');
+    if (addCat) addCat.onsubmit = (e) => {
+      e.preventDefault();
+      const fd = new FormData(addCat);
+      const name = String(fd.get('name') || '').trim();
+      const parts = String(fd.get('parent') || '').split('/').map((p) => p.trim()).filter(Boolean);
+      let node = state.catalogueConfig.taxonomy;
+      for (const p of parts) {
+        if (!node || typeof node !== 'object' || Array.isArray(node) || !Object.prototype.hasOwnProperty.call(node, p)) {
+          toast('Parent path not found'); return;
+        }
+        node = node[p];
+      }
+      if (!name || ['__proto__', 'constructor', 'prototype'].includes(name)) return;
+      if (Array.isArray(node)) { if (!node.includes(name)) node.push(name); }
+      else if (!Object.hasOwn(node, name)) node[name] = [];
+      renderView();
+    };
+    $$('[data-rm-cat]').forEach((b) => {
+      b.onclick = () => {
+        const p = JSON.parse(b.dataset.rmCat);
+        let node = state.catalogueConfig.taxonomy;
+        for (const k of p.slice(0, -1)) node = node?.[k];
+        const last = p[p.length - 1];
+        if (Array.isArray(node)) { const i = node.indexOf(last); if (i >= 0) node.splice(i, 1); }
+        else if (node) delete node[last];
+        renderView();
+      };
+    });
+    const addVar = $('#addVarForm');
+    if (addVar) addVar.onsubmit = (e) => {
+      e.preventDefault();
+      const name = String(new FormData(addVar).get('name') || '').trim();
+      if (!name || ['__proto__', 'constructor', 'prototype'].includes(name) || Object.hasOwn(state.catalogueConfig.variant_presets, name)) return;
+      state.catalogueConfig.variant_presets[name] = [];
+      renderView();
+    };
+    $$('[data-rm-var]').forEach((b) => {
+      b.onclick = () => { delete state.catalogueConfig.variant_presets[b.dataset.rmVar]; renderView(); };
+    });
+    $$('[data-add-val]').forEach((f) => {
+      f.onsubmit = (e) => {
+        e.preventDefault();
+        const k = f.dataset.addVal;
+        const v = String(new FormData(f).get('value') || '').trim();
+        if (!v) return;
+        const arr = state.catalogueConfig.variant_presets[k] || (state.catalogueConfig.variant_presets[k] = []);
+        if (!arr.includes(v)) arr.push(v);
+        renderView();
+      };
+    });
+    $$('[data-rm-val]').forEach((b) => {
+      b.onclick = () => {
+        const arr = state.catalogueConfig.variant_presets[b.dataset.rmVal];
+        if (Array.isArray(arr)) arr.splice(Number(b.dataset.vi), 1);
+        renderView();
+      };
+    });
+  }
+
+  setInterval(async () => {
+    const tab = state.tab;
+    if (!state.authed || document.hidden || !['overview', 'approvals'].includes(tab)) return;
+    try {
+      const previousCount = Number(state.stats.pending_applications || 0);
+      await loadTab(tab, true);
+      const newCount = Number(state.stats.pending_applications || 0);
+      if (newCount > previousCount) toast(`${newCount - previousCount} new signup application(s)`);
+      if (state.tab === tab && newCount !== previousCount) renderView();
+    } catch { /* The operator can retry from the refresh button. */ }
+  }, 30_000);
+
+  boot();
 })();

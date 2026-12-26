@@ -67,7 +67,12 @@ async def list_products(
 
     def as_row(doc):
         item = serialize(doc)
-        return {field: item[field] for field in row_fields if field in item} if list_view else item
+        if not list_view:
+            return item
+        return {
+            **{field: item[field] for field in row_fields if field in item},
+            "has_variants": bool(item.get("variants")),
+        }
 
     if in_stock is None:
         return [as_row(product) async for product in cursor.limit(500)]
