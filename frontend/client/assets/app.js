@@ -18,7 +18,6 @@
     knowledgeDocs: [],
     aiAnalytics: null,
     aiEvaluations: [],
-    catalogueConfig: null,
     // UI state
     selectedConvoId: null,
     mobileChatOpen: false,
@@ -1086,262 +1085,346 @@
   // ---------------------------------------------------------------------------
   // Slide-Over Product Editor Drawer
   // ---------------------------------------------------------------------------
-  async function openProductDrawer(productId = null, initialTab = 'basics') {
-    if (!state.catalogueConfig) {
-      state.catalogueConfig = await api('/api/catalogue-config');
+  let catalogueEditorRequest;
+  let productEditorOpening = false;
+  async function openProductEditor(productId = null, section = '') {
+    if (productEditorOpening || $('#productEditor')) return;
+    productEditorOpening = true;
+    const opener = document.activeElement;
+    let config, product;
+    try {
+      catalogueEditorRequest ??= api('/api/catalogue-config').catch((error) => {
+        catalogueEditorRequest = null;
+        throw error;
+      });
+      [config, product] = await Promise.all([
+        catalogueEditorRequest,
+        productId ? api(`/api/products/${encodeURIComponent(productId)}`) : null,
+      ]);
+    } finally {
+      productEditorOpening = false;
     }
-    const product = productId ? await api(`/api/products/${encodeURIComponent(productId)}`) : null;
+
     const p = product || {};
-    const taxonomy = state.catalogueConfig?.taxonomy || window.MERIDIN_CLOTHING_TAXONOMY || {};
-    const presets = state.catalogueConfig?.variant_presets || window.MERIDIN_VARIANT_PRESETS || {};
-    let dTab = initialTab;
-    const path = Array.isArray(p.category_path) ? [...p.category_path] : [p.department, p.category, p.subcategory, p.product_type].filter(Boolean);
-    let workingOpts = (p.variant_options?.length ? p.variant_options : [
-      ...(p.sizes?.length ? [{ name: 'Size', values: p.sizes }] : []),
-      ...(p.colors?.length ? [{ name: 'Color', values: p.colors }] : []),
-    ]).map((o) => ({ name: o.name, values: [...(o.values || [])] }));
-    let pendingFile = null;
-    let previewUrl = p.image_url || '';
-    const releasePreview = () => { if (previewUrl.startsWith('blob:')) URL.revokeObjectURL(previewUrl); };
-    const suffix = Math.random().toString(36).slice(2, 6).toUpperCase();
-    const autoSku = (t) => `MER-${String(t || 'ITEM').toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 16) || 'ITEM'}-${suffix}`;
-
-    const ov = document.createElement('div');
-    ov.className = 'm-overlay';
-    document.body.appendChild(ov);
-    ov.addEventListener('dismiss', () => { releasePreview(); ov.remove(); });
-
-    const combos = () => {
-      const valid = workingOpts.filter((o) => o.name && o.values.length);
-      let out = [{}];
-      for (const o of valid) {
-        const next = [];
-        for (const c of out) for (const v of o.values) { next.push({ ...c, [o.name]: v }); if (next.length >= 60) break; }
-        out = next.slice(0, 60);
+    const taxonomy = config.taxonomy || window.MERIDIN_CLOTHING_TAXONOMY || {};
+    const presets = config.variant_presets || window.MERIDIN_VARIANT_PRESETS || {};
+    const savedPath = p.category_path?.length ? p.category_path : [p.department, p.category, p.subcategory, p.product_type].filter(Boolean);
+    let path = [...savedPath];
+    const optionEntries = Object.create(null);
+    for (const variant of p.variants || []) {
+      for (const [name, value] of Object.entries(variant.options || {})) {
+        (optionEntries[name] ??= new Set()).add(value);
       }
-      return valid.length ? out : [];
-    };
-
-    const drawTaxonomyList = (node, pref = [], depth = 0) => {
-      if (Array.isArray(node)) {
-        return node.map((name) => {
-          const full = [...pref, name];
-          const sel = full.join('/') === path.join('/');
-          return `<button type="button" class="m-cat-btn ${sel ? 'selected' : ''}" style="padding-left:${10 + depth * 14}px" data-pick-cat="${esc(JSON.stringify(full))}"><span>${esc(name)}</span>${sel ? '<span>✓</span>' : ''}</button>`;
-        }).join('');
-      }
-      return Object.entries(node || {}).map(([k, v]) => {
-        const full = [...pref, k];
-        return `<div style="padding:6px 10px 2px ${10 + depth * 14}px;font-size:11px;font-weight:700;color:var(--muted)">${esc(k)}</div>${drawTaxonomyList(v, full, depth + 1)}`;
-      }).join('');
-    };
-
-    const variantKey = (options) => JSON.stringify(Object.entries(options || {}).sort(([a], [b]) => a.localeCompare(b)));
-    const variants = new Map((p.variants || []).map((variant) => [variantKey(variant.options), variant]));
-    const rememberVariants = () => {
-      $$('[data-variant-row]', ov).forEach((row) => {
-        const values = Object.fromEntries($$('[data-variant-field]', row).map((input) => [input.dataset.variantField, input.value]));
-        variants.set(row.dataset.variantRow, values);
-      });
-    };
-    const formDataCache = {
-      name: p.name || '', description: p.description || '', brand: p.brand || '', target_gender: p.target_gender || '',
-      price: p.price ?? '', sale_price: p.sale_price ?? '', sku: p.sku || '', quantity: p.quantity ?? 0,
-      status: p.active === false ? 'draft' : 'active', product_type_extra: p.product_type_extra || '',
-    };
-
-    const syncCache = () => {
-      rememberVariants();
-      $$('[data-pf]', ov).forEach((el) => { formDataCache[el.dataset.pf] = el.value; });
-    };
-
-    const render = () => {
-      const cbs = combos();
-      ov.innerHTML = `<form class="m-drawer" id="prodDrawerForm">
-        <div class="m-drawer-head">
-          <h2>${product ? 'Edit product' : 'New product'}</h2>
-          <button type="button" class="m-btn ghost icon xs" data-close aria-label="Close">${ICON.close}</button>
-        </div>
-        <div class="m-drawer-tabs">
-          <button type="button" data-dtab="basics" class="${dTab === 'basics' ? 'active' : ''}">Basics</button>
-          <button type="button" data-dtab="pricing" class="${dTab === 'pricing' ? 'active' : ''}">Pricing &amp; Stock</button>
-          <button type="button" data-dtab="category" class="${dTab === 'category' ? 'active' : ''}">Category &amp; Variants</button>
-        </div>
-        <div class="m-drawer-body">
-          <div ${dTab === 'basics' ? '' : 'hidden'} class="m-stack" style="gap:12px">
-            <label class="m-drop" for="dImgFile">
-              ${previewUrl ? `<img src="${esc(previewUrl)}" alt="" referrerpolicy="no-referrer">` : `<span class="m-avatar" style="width:48px;height:48px">+</span>`}
-              <div><strong class="small" style="display:block">${pendingFile ? esc(pendingFile.name) : 'Upload image'}</strong><span class="tiny muted">JPEG, PNG or WebP · max 4 MB</span></div>
-              <input id="dImgFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-            </label>
-            <div class="m-field"><label>Title</label><input class="m-input" data-pf="name" required maxlength="200" value="${esc(formDataCache.name)}" placeholder="Floral Cotton Kurti"></div>
-            <div class="m-field"><label>Description</label><textarea class="m-textarea" data-pf="description" rows="4" placeholder="Fabric, fit, key details">${esc(formDataCache.description)}</textarea></div>
-            <div class="m-form-grid">
-              <div class="m-field"><label>Brand</label><input class="m-input" data-pf="brand" value="${esc(formDataCache.brand)}"></div>
-              <div class="m-field"><label>Target gender</label><select class="m-select" data-pf="target_gender"><option value="">Any</option>${(presets['Target gender'] || ['Women', 'Men', 'Unisex']).map((g) => `<option ${formDataCache.target_gender === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>
-              <div class="m-field"><label>Status</label><select class="m-select" data-pf="status"><option value="active" ${formDataCache.status === 'active' ? 'selected' : ''}>Active</option><option value="draft" ${formDataCache.status === 'draft' ? 'selected' : ''}>Paused</option></select></div>
-              <div class="m-field"><label>Style tag</label><input class="m-input" data-pf="product_type_extra" value="${esc(formDataCache.product_type_extra)}" placeholder="Everyday wear"></div>
+    }
+    const options = (p.variant_options?.length ? p.variant_options :
+      Object.keys(optionEntries).length ? Object.entries(optionEntries).map(([name, values]) => ({name, values: [...values]})) : [
+        ...(p.sizes?.length ? [{name: 'Size', values: p.sizes}] : []),
+        ...(p.colors?.length ? [{name: 'Color', values: p.colors}] : []),
+      ]).map(({name, values}) => ({name, values: [...values]}));
+    const variantKey = (values) => JSON.stringify(Object.entries(values).sort(([left], [right]) => left.localeCompare(right)));
+    const variants = new Map((p.variants || []).map((v) => [variantKey(v.options || {}), v]));
+    const handle = (name) => name.normalize('NFKD').toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 18) || 'PRODUCT';
+    const suffix = Math.random().toString(36).slice(2, 8).toUpperCase();
+    let previewUrl;
+    let busy = false;
+    const workspaceTop = window.scrollY;
+    const dialog = document.createElement('dialog');
+    dialog.id = 'productEditor';
+    dialog.className = 'm-product-editor';
+    dialog.setAttribute('aria-labelledby', 'productEditorTitle');
+    const control = (label, name, attrs = '') => `<label class="m-field">${esc(label)}<input class="m-input" name="${name}" ${attrs} value="${esc(p[name] ?? '')}"></label>`;
+    const genders = [...new Set([...(presets['Target gender'] || []), p.target_gender].filter(Boolean))];
+    dialog.innerHTML = `
+      <header class="m-product-editor-head">
+        <h2 id="productEditorTitle">${product ? 'Edit product' : 'Add product'}</h2>
+        <button type="button" class="m-btn ghost icon" data-close-product aria-label="Close">${ICON.close}</button>
+      </header>
+      <form class="m-product-form" id="productForm">
+        <div class="m-product-editor-scroll">
+          <div class="m-product-editor-grid">
+            <div class="m-stack">
+              <section class="m-product-block">
+                ${control('Title', 'name', 'required maxlength="200" autofocus')}
+                <label class="m-field">Description<textarea class="m-textarea" name="description" rows="5">${esc(p.description || '')}</textarea></label>
+                <label class="m-field">Target gender<select class="m-select" name="target_gender">
+                  <option value="">Any</option>${genders.map((gender) => `<option ${gender === p.target_gender ? 'selected' : ''}>${esc(gender)}</option>`).join('')}
+                </select></label>
+              </section>
+              <section class="m-product-block"><h3>Category</h3><div id="editorCategory" class="m-form-grid"></div>${control('Brand', 'brand')}</section>
+              <section class="m-product-block">
+                <h3>Media</h3>
+                <label class="m-field">Product image<input class="m-input" type="file" name="image" accept="image/jpeg,image/png,image/webp"></label>
+                <small class="muted">JPEG, PNG or WebP · up to 4 MB</small>
+                <img class="m-editor-photo" id="editorPhoto" ${p.image_url ? `src="${esc(p.image_url)}"` : 'hidden'} alt="Product image preview">
+              </section>
+              <section class="m-product-block"><h3>Pricing</h3><div class="m-form-grid">
+                ${control('Price (₹)', 'price', 'type="number" min="0" step="0.01" required')}
+                ${control('Sale price (₹)', 'sale_price', 'type="number" min="0" step="0.01"')}
+              </div></section>
+              <section class="m-product-block"><h3>Inventory</h3><div class="m-form-grid">
+                ${control('SKU · generated automatically', 'sku', 'readonly')}
+                ${control('Available quantity', 'quantity', 'type="number" min="0" step="1"')}
+              </div></section>
+              <section class="m-product-block" id="editorVariants"><h3>Variants</h3>
+                <div id="editorOptions" class="m-stack"></div>
+                <div id="editorVariantRows" class="m-table-wrap"></div>
+              </section>
             </div>
+            <aside class="m-stack">
+              <section class="m-product-block"><h3>Status</h3><label class="m-field">Catalogue visibility<select class="m-select" name="status">
+                <option value="active" ${p.active !== false ? 'selected' : ''}>Active</option>
+                <option value="draft" ${p.active === false ? 'selected' : ''}>Draft</option>
+              </select></label></section>
+              <section class="m-product-block"><h3>Organization</h3>${control('Product type (optional)', 'product_type_extra')}</section>
+            </aside>
           </div>
-
-          <div ${dTab === 'pricing' ? '' : 'hidden'} class="m-form-grid">
-            <div class="m-field"><label>Price (₹)</label><input class="m-input num" data-pf="price" type="number" min="0" step="0.01" required value="${esc(formDataCache.price)}"></div>
-            <div class="m-field"><label>Sale price (₹)</label><input class="m-input num" data-pf="sale_price" type="number" min="0" step="0.01" value="${esc(formDataCache.sale_price)}" placeholder="Optional"></div>
-            <div class="m-field"><label>SKU</label><input class="m-input mono" data-pf="sku" value="${esc(formDataCache.sku)}" placeholder="${esc(autoSku(formDataCache.name))}" readonly></div>
-            <div class="m-field"><label>Quantity</label><input class="m-input num" data-pf="quantity" type="number" min="0" value="${esc(formDataCache.quantity)}"></div>
-          </div>
-
-          <div ${dTab === 'category' ? '' : 'hidden'} class="m-stack" style="gap:14px">
-            <div class="m-field">
-              <label>Category: <span style="color:var(--purple);font-weight:700">${esc(path.join(' / ') || 'None selected')}</span></label>
-              <div class="m-cat-tree" style="max-height:220px;padding:4px">${drawTaxonomyList(taxonomy)}</div>
-            </div>
-            <div class="m-stack" style="gap:10px">
-              <div style="display:flex;justify-content:space-between;align-items:center">
-                <strong class="small">Variants (${cbs.length})</strong>
-                ${workingOpts.length < 3 ? `<div style="display:flex;gap:6px"><select class="m-select" id="addOptSel" style="height:30px;width:150px"><option value="">Add option…</option>${Object.keys(presets).filter((k) => k.toLowerCase() !== 'target gender' && !workingOpts.some((o) => o.name === k)).map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join('')}</select><button type="button" class="m-btn xs" id="addOptBtn">Add</button></div>` : ''}
-              </div>
-              ${workingOpts.map((o, i) => `<div style="padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)">
-                <div style="display:flex;justify-content:space-between;margin-bottom:8px"><strong class="small">${esc(o.name)}</strong><button type="button" class="m-btn bad xs" data-rm-opt="${i}">Remove</button></div>
-                <div class="m-check-grid">${[...new Set([...(presets[o.name] || []), ...o.values])].map((v) => `<label class="m-check-opt"><input type="checkbox" data-ov="${i}" value="${esc(v)}" ${o.values.includes(v) ? 'checked' : ''}><span>${esc(v)}</span></label>`).join('')}</div>
-              </div>`).join('')}
-              ${cbs.length ? `<div class="m-table-wrap"><table class="m-table">
-                <thead><tr><th>Variant</th><th>SKU</th><th>Price (₹)</th><th>Quantity</th></tr></thead>
-                <tbody>${cbs.map((options, index) => {
-                  const key = variantKey(options);
-                  const value = variants.get(key) || {};
-                  const name = Object.values(options).join(' / ');
-                  return `<tr data-variant-row="${esc(key)}"><td>${esc(name)}</td>
-                    <td><input class="m-input" aria-label="${esc(name)} SKU" data-variant-field="sku" value="${esc(value.sku || '')}" placeholder="${index + 1}"></td>
-                    <td><input class="m-input" aria-label="${esc(name)} price" data-variant-field="price" type="number" min="0" step="0.01" value="${esc(value.price ?? '')}"></td>
-                    <td><input class="m-input" aria-label="${esc(name)} quantity" data-variant-field="quantity" type="number" min="0" value="${esc(value.quantity ?? 0)}"></td>
-                  </tr>`;
-                }).join('')}</tbody>
-              </table></div>` : ''}
-            </div>
-          </div>
-          <div id="dErr"></div>
         </div>
-        <div class="m-drawer-foot">
-          ${product ? `<button type="button" class="m-btn bad" id="dDeleteBtn">Archive</button>` : '<span></span>'}
-          <div style="display:flex;gap:8px"><button type="button" class="m-btn" data-close>Cancel</button><button type="submit" class="m-btn primary" id="dSaveBtn">${product ? 'Save changes' : 'Create product'}</button></div>
-        </div>
+        <div class="m-editor-error" id="productEditorError" role="alert" hidden></div>
+        <footer class="m-product-editor-foot">
+          ${product && p.active !== false ? '<button type="button" class="m-btn bad" id="archiveProduct">Archive</button>' : ''}
+          <div class="m-editor-actions">
+            <button type="button" class="m-btn" data-close-product>Cancel</button>
+            <button type="submit" class="m-btn primary">${product ? 'Save changes' : 'Save product'}</button>
+          </div>
+        </footer>
       </form>`;
-
-      $$('[data-close]', ov).forEach((b) => { b.onclick = () => ov.dispatchEvent(new Event('dismiss')); });
-      ov.onclick = (e) => { if (e.target === ov) ov.dispatchEvent(new Event('dismiss')); };
-      $$('[data-dtab]', ov).forEach((b) => { b.onclick = () => { syncCache(); dTab = b.dataset.dtab; render(); }; });
-      $('#dImgFile', ov).onchange = (e) => {
-        const f = e.target.files?.[0];
-        if (!f) return;
-        if (f.size > 4 * 1024 * 1024) { toast('Image must be 4 MB or smaller'); return; }
-        pendingFile = f;
-        releasePreview();
-        previewUrl = URL.createObjectURL(f);
-        syncCache();
-        render();
-      };
-      $$('[data-pick-cat]', ov).forEach((b) => {
-        b.onclick = () => { syncCache(); path.splice(0, path.length, ...JSON.parse(b.dataset.pickCat)); render(); };
-      });
-      const addOptBtn = $('#addOptBtn', ov);
-      if (addOptBtn) addOptBtn.onclick = () => {
-        const name = $('#addOptSel', ov).value;
-        if (!name) return;
-        syncCache();
-        workingOpts.push({ name, values: [] });
-        render();
-      };
-      $$('[data-rm-opt]', ov).forEach((b) => {
-        b.onclick = () => { syncCache(); workingOpts.splice(Number(b.dataset.rmOpt), 1); render(); };
-      });
-      $$('[data-ov]', ov).forEach((chk) => {
-        chk.onchange = () => {
-          syncCache();
-          const i = Number(chk.dataset.ov);
-          const vals = $$(`[data-ov="${i}"]:checked`, ov).map((x) => x.value);
-          workingOpts[i].values = vals;
-          render();
+    const form = $('#productForm', dialog);
+    const body = $('.m-product-editor-scroll', dialog);
+    const errorBox = $('#productEditorError', dialog);
+    const nameInput = form.elements.namedItem('name');
+    const skuInput = form.elements.namedItem('sku');
+    function showError(message) {
+      errorBox.textContent = message;
+      errorBox.hidden = !message;
+    }
+    function renderCategories(focusLevel) {
+      const names = ['Department', 'Category', 'Subcategory', 'Product type'];
+      let node = taxonomy, markup = '';
+      for (let level = 0; node; level++) {
+        const choices = Array.isArray(node) ? [...node] : Object.keys(node);
+        if (path[level] && !choices.includes(path[level])) choices.unshift(path[level]);
+        if (!choices.length) break;
+        const label = names[level] || 'Subcategory';
+        markup += `<label class="m-field">${label}<select class="m-select" data-category-level="${level}">
+          <option value="">Choose ${label.toLowerCase()}</option>
+          ${choices.map((choice) => `<option ${choice === path[level] ? 'selected' : ''}>${esc(choice)}</option>`).join('')}
+        </select></label>`;
+        if (!path[level]) break;
+        node = !Array.isArray(node) && Object.hasOwn(node, path[level]) ? node[path[level]] : path[level + 1] ? [] : null;
+      }
+      const host = $('#editorCategory', dialog);
+      host.innerHTML = markup || '<span class="muted">No categories configured.</span>';
+      $$('[data-category-level]', host).forEach((select) => {
+        select.onchange = () => {
+          const level = Number(select.dataset.categoryLevel);
+          path = path.slice(0, level);
+          if (select.value) path.push(select.value);
+          renderCategories(level);
         };
       });
-      const delBtn = $('#dDeleteBtn', ov);
-      if (delBtn) delBtn.onclick = async () => {
-        if (!(await confirmModal('Archive product?', `Pause "${product.name}" in your catalogue?`, 'Archive'))) return;
-        try {
-          await api(`/api/products/${encodeURIComponent(product.id)}`, { method: 'DELETE' });
-          state.products = state.products.map((x) => x.id === product.id ? { ...x, active: false } : x);
-          ov.dispatchEvent(new Event('dismiss'));
-          if (state.tab === 'today') await loadCore();
-          renderView();
-          toast('Product archived');
-        } catch (error) { toast(error.message); }
-      };
-      $('#prodDrawerForm', ov).onsubmit = async (e) => {
-        e.preventDefault();
-        syncCache();
-        const saveBtn = $('#dSaveBtn', ov);
-        saveBtn.disabled = true;
-        try {
-          let imageUrl = p.image_url || '';
-          if (pendingFile) {
-            const fd = new FormData();
-            fd.append('file', pendingFile);
-            const up = await api('/api/products/upload-image', { method: 'POST', body: fd });
-            imageUrl = up.url;
+      if (focusLevel !== undefined) $(`[data-category-level="${focusLevel}"]`, host)?.focus({preventScroll: true});
+    }
+    const validOptions = () => options.filter(({values}) => values.length);
+    function combinations() {
+      const selected = validOptions();
+      return selected.length ? selected.reduce((rows, {name, values}) => {
+        const next = [];
+        for (const row of rows) {
+          for (const value of values) {
+            next.push({...row, [name]: value});
+            if (next.length === 100) return next;
           }
-          const validOpts = workingOpts.filter((o) => o.name && o.values.length);
-          const body = {
-            name: formDataCache.name.trim(),
-            description: formDataCache.description,
-            brand: formDataCache.brand,
-            target_gender: formDataCache.target_gender,
-            sku: formDataCache.sku || autoSku(formDataCache.name),
-            price: Number(formDataCache.price || 0),
-            sale_price: formDataCache.sale_price ? Number(formDataCache.sale_price) : null,
-            quantity: Number(formDataCache.quantity || 0),
-            stock: Number(formDataCache.quantity || 0) > 0,
-            active: formDataCache.status === 'active',
-            product_type_extra: formDataCache.product_type_extra,
-            image_url: imageUrl,
-            department: path[0] || p.department || '',
-            category: path[1] || p.category || '',
-            subcategory: path[2] || p.subcategory || '',
-            product_type: path.length > 3 ? path.slice(3).join(' / ') : (path[2] || p.product_type || ''),
-            category_path: path,
-            sizes: validOpts.filter((o) => o.name.toLowerCase() === 'size').flatMap((o) => o.values),
-            colors: validOpts.filter((o) => o.name.toLowerCase() === 'color').flatMap((o) => o.values),
-            variant_options: validOpts,
-            variants: combos().map((options, index) => {
-              const value = variants.get(variantKey(options)) || {};
-              return {
-                options,
-                sku: value.sku?.trim() || `${formDataCache.sku || autoSku(formDataCache.name)}-${String(index + 1).padStart(3, '0')}`,
-                price: value.price === '' || value.price == null ? null : Number(value.price),
-                quantity: Number(value.quantity || 0),
-              };
-            }),
-          };
-          if (body.variants.length) {
-            body.quantity = body.variants.reduce((total, variant) => total + variant.quantity, 0);
-            body.stock = body.quantity > 0;
-          }
-          const saved = product
-            ? await api(`/api/products/${product.id}`, { method: 'PATCH', body: JSON.stringify(body) })
-            : await api('/api/products', { method: 'POST', body: JSON.stringify(body) });
-          state.products = product
-            ? state.products.map((x) => x.id === product.id ? saved : x)
-            : [saved, ...state.products];
-          ov.dispatchEvent(new Event('dismiss'));
-          if (state.tab === 'today') await loadCore();
-          renderView();
-          toast(product ? 'Product updated' : 'Product added');
-        } catch (err) {
-          $('#dErr', ov).innerHTML = `<div class="m-error">${esc(err.message)}</div>`;
-          saveBtn.disabled = false;
         }
+        return next;
+      }, [{}]) : [];
+    }
+    function renderVariants() {
+      const rows = combinations();
+      const host = $('#editorVariantRows', dialog);
+      host.innerHTML = rows.length ? `<table class="m-table">
+        <thead><tr><th>Variant</th><th>SKU</th><th>Price (₹)</th><th>Quantity</th></tr></thead>
+        <tbody>${rows.map((combo) => {
+          const key = variantKey(combo);
+          const entry = variants.get(key) || {};
+          const label = Object.values(combo).join(' / ');
+          return `<tr data-variant-key="${esc(key)}"><td>${esc(label)}</td>
+            <td><input class="m-input" aria-label="${esc(label)} SKU" data-variant="sku" value="${esc(entry.sku || '')}" placeholder="Auto SKU"></td>
+            <td><input class="m-input" aria-label="${esc(label)} price" type="number" min="0" step="0.01" data-variant="price" value="${esc(entry.price ?? '')}"></td>
+            <td><input class="m-input" aria-label="${esc(label)} quantity" type="number" min="0" step="1" data-variant="quantity" value="${esc(entry.quantity ?? 0)}"></td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table>` : '';
+      host.oninput = ({target}) => {
+        if (!target.dataset.variant) return;
+        const key = target.closest('tr').dataset.variantKey;
+        variants.set(key, {...variants.get(key), [target.dataset.variant]: target.value});
       };
+    }
+    function renderOptions() {
+      const remaining = Object.keys(presets).filter((name) => name.toLowerCase() !== 'target gender' &&
+        !options.some((option) => option.name.toLowerCase() === name.toLowerCase()));
+      const host = $('#editorOptions', dialog);
+      host.innerHTML = options.map(({name, values}, index) => `<fieldset class="m-variant-group">
+        <legend>${esc(name)}</legend>
+        <div class="m-check-grid">${[...new Set([...(Array.isArray(presets[name]) ? presets[name] : []), ...values])].map((value) =>
+          `<label class="m-check-opt"><input type="checkbox" data-editor-value="${index}" value="${esc(value)}" ${values.includes(value) ? 'checked' : ''}>${esc(value)}</label>`).join('')}</div>
+        <button type="button" class="m-btn ghost xs" data-remove-editor-option="${index}">Remove ${esc(name)}</button>
+      </fieldset>`).join('') + (options.length < 3 && remaining.length ? `<div class="m-editor-option-add">
+        <label class="m-field">Variant option<select class="m-select" id="editorOption"><option value="">Choose an option</option>
+          ${remaining.map((name) => `<option>${esc(name)}</option>`).join('')}</select></label>
+        <button type="button" class="m-btn" id="addEditorOption" disabled>Add option</button>
+      </div>` : '');
+      $$('[data-remove-editor-option]', host).forEach((button) => {
+        button.onclick = () => {
+          options.splice(Number(button.dataset.removeEditorOption), 1);
+          renderOptions();
+          renderVariants();
+          $('#editorOption', host)?.focus({preventScroll: true});
+        };
+      });
+      $$('[data-editor-value]', host).forEach((checkbox) => {
+        checkbox.onchange = () => {
+          const index = Number(checkbox.dataset.editorValue);
+          options[index].values = $$(`[data-editor-value="${index}"]:checked`, host).map((input) => input.value);
+          renderVariants();
+        };
+      });
+      const add = $('#addEditorOption', host);
+      const select = $('#editorOption', host);
+      if (add) {
+        select.onchange = () => { add.disabled = !select.value; };
+        add.onclick = () => {
+          if (!select.value) return;
+          options.push({name: select.value, values: []});
+          renderOptions();
+          renderVariants();
+          $(`[data-editor-value="${options.length - 1}"]`, host)?.focus({preventScroll: true});
+        };
+      }
+    }
+    nameInput.oninput = () => { if (!p.sku) skuInput.value = `MER-${handle(nameInput.value)}-${suffix}`; };
+    nameInput.oninput();
+    const imageInput = form.elements.namedItem('image');
+    imageInput.onchange = () => {
+      const image = imageInput.files[0];
+      if (!image) return;
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(image.type) || image.size > 4 * 1024 * 1024) {
+        imageInput.value = '';
+        showError('Choose a JPEG, PNG or WebP image up to 4 MB.');
+        return;
+      }
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = URL.createObjectURL(image);
+      const photo = $('#editorPhoto', dialog);
+      photo.src = previewUrl;
+      photo.hidden = false;
+      showError('');
     };
-    render();
+
+    function close() { if (!busy) dialog.close(); }
+    dialog.addEventListener('cancel', (event) => { if (busy) event.preventDefault(); });
+    dialog.addEventListener('close', () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      document.documentElement.classList.remove('m-product-editor-open');
+      dialog.remove();
+      if (opener?.isConnected) opener.focus({preventScroll: true});
+      if (window.scrollY !== workspaceTop) window.scrollTo({top: workspaceTop, behavior: 'instant'});
+    }, {once: true});
+    $$('[data-close-product]', dialog).forEach((button) => { button.onclick = close; });
+    function setBusy(value) {
+      busy = value;
+      $$('button', form).forEach((button) => {
+        if (!button.matches('#addEditorOption')) button.disabled = value;
+      });
+    }
+    function refreshAfterProductChange(updated) {
+      if (state.linkedProducts.has(updated.id)) state.linkedProducts.set(updated.id, updated);
+      if (state.tab === 'today') {
+        loadCore().then(() => { if (state.tab === 'today') renderView(); }).catch((error) => toast(error.message));
+      } else {
+        const pageTop = window.scrollY;
+        renderView();
+        window.scrollTo({top: pageTop, behavior: 'instant'});
+      }
+    }
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      if (busy) return;
+      const fields = Object.fromEntries(new FormData(form));
+      if (!fields.name.trim()) {
+        showError('Enter a product title.');
+        nameInput.focus({preventScroll: true});
+        return;
+      }
+      showError('');
+      setBusy(true);
+      try {
+        let imageUrl = p.image_url || '';
+        if (fields.image?.size) {
+          const upload = new FormData();
+          upload.append('file', fields.image);
+          imageUrl = (await api('/api/products/upload-image', {method: 'POST', body: upload})).url;
+        }
+        const variantRows = combinations().map((values, index) => {
+          const entry = variants.get(variantKey(values)) || {};
+          return {
+            options: values,
+            sku: entry.sku?.trim() || `${fields.sku}-${String(index + 1).padStart(3, '0')}`,
+            price: entry.price === '' || entry.price == null ? null : Number(entry.price),
+            quantity: Number(entry.quantity || 0),
+          };
+        });
+        const quantity = variantRows.length ? variantRows.reduce((sum, item) => sum + item.quantity, 0) : Number(fields.quantity || 0);
+        const payload = {
+          name: fields.name.trim(), description: fields.description, brand: fields.brand,
+          target_gender: fields.target_gender, sku: fields.sku, price: Number(fields.price),
+          sale_price: fields.sale_price === '' ? null : Number(fields.sale_price),
+          quantity, stock: quantity > 0, active: fields.status === 'active',
+          product_type_extra: fields.product_type_extra, image_url: imageUrl,
+          department: path[0] || '', category: path[1] || '', subcategory: path[2] || '',
+          product_type: path.length > 3 ? path.slice(3).join(' / ') : path[2] || '',
+          category_path: path,
+          sizes: validOptions().filter((option) => option.name.toLowerCase() === 'size').flatMap((option) => option.values),
+          colors: validOptions().filter((option) => ['color', 'colour'].includes(option.name.toLowerCase())).flatMap((option) => option.values),
+          variant_options: validOptions(), variants: variantRows,
+        };
+        const updated = await api(productId ? `/api/products/${encodeURIComponent(productId)}` : '/api/products', {
+          method: productId ? 'PATCH' : 'POST', body: JSON.stringify(payload),
+        });
+        if (productId) state.products = state.products.map((item) => item.id === productId ? updated : item);
+        else state.products.unshift(updated);
+        dialog.close();
+        refreshAfterProductChange(updated);
+        toast(productId ? 'Product updated' : 'Product added');
+      } catch (error) { showError(error.message); }
+      finally { setBusy(false); }
+    };
+    const archive = $('#archiveProduct', dialog);
+    if (archive) archive.onclick = async () => {
+      if (busy || !window.confirm(`Archive ${p.name}?`)) return;
+      setBusy(true);
+      try {
+        await api(`/api/products/${encodeURIComponent(productId)}`, {method: 'DELETE'});
+        const updated = {...p, active: false};
+        state.products = state.products.map((item) => item.id === productId ? updated : item);
+        dialog.close();
+        refreshAfterProductChange(updated);
+        toast('Product archived');
+      } catch (error) { showError(error.message); }
+      finally { setBusy(false); }
+    };
+
+    renderCategories();
+    renderOptions();
+    renderVariants();
+    document.body.appendChild(dialog);
+    document.documentElement.classList.add('m-product-editor-open');
+    dialog.showModal();
+    if (section === 'variants') {
+      const panel = $('#editorVariants', dialog);
+      body.scrollTop = panel.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop;
+      $('input, select, button', panel)?.focus({preventScroll: true});
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -1358,9 +1441,9 @@
       { label: 'Go to AI & Docs', hint: 'Quality', run: () => goTab('ai') },
       { label: 'Go to Instagram', hint: 'Channel', run: () => goTab('instagram') },
       { label: 'Go to Settings', hint: 'Prefs', run: () => goTab('settings') },
-      { label: 'Add new product', hint: 'Action', run: () => openProductDrawer(null) },
+      { label: 'Add new product', hint: 'Action', run: () => openProductEditor(null) },
       { label: state.automation?.automation_enabled ? 'Pause DM automation' : 'Enable DM automation', hint: 'Toggle', run: toggleGlobalAutomation },
-      ...state.products.slice(0, 12).map((p) => ({ label: p.name, hint: inr(p.sale_price || p.price), run: () => openProductDrawer(p.id) })),
+      ...state.products.slice(0, 12).map((p) => ({ label: p.name, hint: inr(p.sale_price || p.price), run: () => openProductEditor(p.id) })),
     ];
     let q = '';
     const render = () => {
@@ -1375,7 +1458,7 @@
       input.oninput = () => { q = input.value.toLowerCase(); render(); };
       $('#cmdClose', ov).onclick = () => ov.remove();
       $$('[data-cmd-i]', ov).forEach((b) => {
-        b.onclick = () => { const it = f[Number(b.dataset.cmdI)]; ov.remove(); it.run(); };
+        b.onclick = () => { const it = f[Number(b.dataset.cmdI)]; ov.remove(); Promise.resolve().then(it.run).catch((error) => toast(error.message)); };
       });
     };
     ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
@@ -1384,13 +1467,13 @@
   }
 
   document.addEventListener('keydown', (e) => {
+    if ($('#productEditor')?.open) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       if (state.client) { e.preventDefault(); openCommandPalette(); }
     } else if (e.key === 'Escape') {
       closeMobileNav();
       const overlay = $('.m-overlay:last-of-type');
-      if (overlay?.querySelector('#prodDrawerForm')) overlay.dispatchEvent(new Event('dismiss'));
-      else if (overlay?.querySelector('[data-no]')) overlay.querySelector('[data-no]').click();
+      if (overlay?.querySelector('[data-no]')) overlay.querySelector('[data-no]').click();
       else overlay?.remove();
     }
   });
@@ -1431,7 +1514,7 @@
     const p = state.products.find((x) => x.id === pid) || state.low_stock.find((x) => x.id === pid);
     if (!p) return;
     if (p.has_variants || p.variants?.length) {
-      await openProductDrawer(pid, 'category').catch((error) => toast(error.message));
+      await openProductEditor(pid, 'variants').catch((error) => toast(error.message));
       return;
     }
     const qty = Math.max(0, Number(p.quantity || 0) + delta);
@@ -1446,13 +1529,13 @@
 
   function bindView() {
     // Shared nav actions
-    $$('[data-act="new-product"]').forEach((b) => { b.onclick = () => openProductDrawer(null).catch((error) => toast(error.message)); });
+    $$('[data-act="new-product"]').forEach((b) => { b.onclick = () => openProductEditor(null).catch((error) => toast(error.message)); });
     $$('[data-act="go-inbox"]').forEach((b) => { b.onclick = () => { state.inboxFilter = 'all'; goTab('inbox'); }; });
     $$('[data-act="go-inbox-manual"]').forEach((b) => { b.onclick = () => { state.inboxFilter = 'manual'; goTab('inbox'); }; });
     $$('[data-act="go-cat"]').forEach((b) => { b.onclick = () => { state.catFilter = 'all'; goTab('catalogue'); }; });
     $$('[data-act="go-cat-low"]').forEach((b) => { b.onclick = () => { state.catFilter = 'low'; goTab('catalogue'); }; });
     $$('[data-act="go-settings"]').forEach((b) => { b.onclick = () => goTab('settings'); });
-    $$('[data-edit-prod]').forEach((el) => { el.onclick = () => openProductDrawer(el.dataset.editProd).catch((error) => toast(error.message)); });
+    $$('[data-edit-prod]').forEach((el) => { el.onclick = () => openProductEditor(el.dataset.editProd).catch((error) => toast(error.message)); });
     $$('[data-restock]').forEach((b) => { b.onclick = () => adjustStock(b.dataset.restock, 10); });
     $$('[data-step-qty]').forEach((b) => { b.onclick = () => adjustStock(b.dataset.pid, Number(b.dataset.stepQty)); });
 

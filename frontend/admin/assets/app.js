@@ -45,7 +45,7 @@
     return `<div class="m-loader-mark" aria-hidden="true">
         <span class="m-loader-ring"></span>
         <span class="m-loader-ring inner"></span>
-        <span class="m-loader-logo"><img src="/admin/assets/meridin-logo.png" alt=""></span>
+        <span class="m-loader-logo"><img src="/dashboard/assets/meridin-logo.png" alt=""></span>
       </div>
       <div class="m-loader-title">${esc(label)}</div>
       <div class="m-loader-dots" aria-hidden="true"><span></span><span></span><span></span></div>`;
@@ -88,7 +88,7 @@
     $('#app').innerHTML = `<main class="m-auth">
       <div class="m-auth-shell compact" id="admAuthShell">
         <div class="m-auth-form-wrap" id="admAuthPanel">
-          <div class="m-brand"><span class="m-brand-mark"><img src="/admin/assets/meridin-logo.png" alt="Meridin"></span><span>Meridin Ops</span></div>
+          <div class="m-brand"><span class="m-brand-mark"><img src="/dashboard/assets/meridin-logo.png" alt="Meridin"></span><span>Meridin Ops</span></div>
           <h1 style="margin:0;font-size:21px;letter-spacing:-.025em">Admin sign in</h1>
           <form id="adminLoginForm" class="m-stack" style="gap:12px">
             <div class="m-field"><label for="admEmail">Email</label><input class="m-input" id="admEmail" type="email" required value="${esc(emailVal)}" placeholder="admin@meridin.in"></div>
@@ -239,13 +239,13 @@
         <div class="m-topbar-in">
           <button type="button" class="m-menu-btn" id="opsMobileNavBtn" aria-label="Toggle navigation" aria-controls="opsNav" aria-expanded="false">${ICON.more}</button>
           <a class="m-brand" href="#overview" id="opsHome">
-            <span class="m-brand-mark"><img src="/admin/assets/meridin-logo.png" alt="Meridin"></span>
+            <span class="m-brand-mark"><img src="/dashboard/assets/meridin-logo.png" alt="Meridin"></span>
             <span>Meridin Ops</span>
           </a>
           <nav class="m-nav" id="opsNav" aria-label="Administration">
             <div class="m-nav-head">
               <div class="m-brand">
-                <span class="m-brand-mark"><img src="/admin/assets/meridin-logo.png" alt="Meridin"></span>
+                <span class="m-brand-mark"><img src="/dashboard/assets/meridin-logo.png" alt="Meridin"></span>
                 <span>Meridin Ops</span>
               </div>
               <button type="button" class="m-btn ghost icon xs" id="opsCloseNavBtn" aria-label="Close navigation">${ICON.close}</button>
