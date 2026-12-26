@@ -2,6 +2,8 @@
 import re
 from datetime import datetime, timedelta, timezone
 
+from app.services.intent import is_existing_order_complaint
+
 SAFE = {
     "product_inquiry", "product_details", "product_search", "product_availability",
     "product_comparison", "product_price", "product_size", "product_color",
@@ -36,6 +38,17 @@ def ownership(choice, minutes, current, *, seller=False):
     }
 
 
+async def cancel_pending_replies(database, scope, version, current, reason):
+    # Never cancel a reply queued under the new ownership version.
+    await database.messages.update_many(
+        {"client_id": scope["client_id"], "conversation_id": scope["_id"],
+         "sender_id": "meridin", "delivery_status": "pending",
+         "$or": [{"handover_version": None}, {"handover_version": {"$lt": version}}]},
+        {"$set": {"delivery_status": "cancelled", "delivery_complete": True,
+                  "delivery_updated_at": current, "delivery_error": reason}},
+    )
+
+
 async def seller_reply(database, scope, current):
     # An explicit Human Only selection survives seller activity.
     await database.conversations.update_one(scope, [
@@ -55,6 +68,11 @@ async def seller_reply(database, scope, current):
             {"$add": [current, {"$multiply": ["$handover_minutes", 60000]}]}, None,
         ]}}},
     ])
+    updated = await database.conversations.find_one(
+        {**scope, "seller_active_at": current}, {"handover_version": 1},
+    )
+    if isinstance(updated, dict) and "handover_version" in updated:
+        await cancel_pending_replies(database, scope, updated["handover_version"], current, "Seller replied.")
 
 
 async def expire_handover(database, scope):
@@ -67,7 +85,7 @@ async def expire_handover(database, scope):
 
 def route(thread, intent, text):
     labels = {intent.intent, *(intent.secondary_intents or [])}
-    if labels & SELLER or TRANSACTION.search(text):
+    if labels & SELLER or TRANSACTION.search(text) or is_existing_order_complaint(text):
         return "seller"
     if mode(thread) == "smart" and not labels.issubset(SAFE):
         return "seller"

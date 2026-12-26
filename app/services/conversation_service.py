@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 import asyncio
 from app.services.customer_language import handoff_notice
-from app.services.handover import expire_handover, mode, ownership, route
+from app.services.handover import cancel_pending_replies, expire_handover, mode, ownership, route
 import logging
 import time
 import uuid
@@ -67,7 +67,7 @@ async def _resolve_source_product(client_id: str, source_id: str | None):
 
 async def _conversation_history(database, client_id: str, conversation_id, current_ids: list[str], *, full: bool):
     query = {"client_id": client_id, "conversation_id": conversation_id}
-    query["$or"] = [{"direction": "inbound"}, {"delivery_status": {"$nin": ["pending", "failed", "sending"]}}]
+    query["$or"] = [{"direction": "inbound"}, {"delivery_status": {"$nin": ["pending", "failed", "sending", "cancelled"]}}]
     if current_ids:
         # A retried inbound message may already be persisted. Send the current
         # input once, through the model's message field.
@@ -292,9 +292,18 @@ async def _process_inbound_unlocked(
         else:
             raise
 
+    async def require_seller():
+        current = now()
+        result = await database.conversations.update_one(
+            guard, {"$set": {"needs_human": True, "updated_at": current}, "$inc": {"handover_version": 1}},
+        )
+        if result.matched_count:
+            await cancel_pending_replies(database, scope, (version or 0) + 1, current,
+                                         "Customer message needs a seller reply.")
+
     seller_needed = route(convo, intent, text) == "seller"
     if smart and seller_needed:
-        await database.conversations.update_one(guard, {"$set": {"needs_human": True, "updated_at": now()}, "$inc": {"handover_version": 1}})
+        await require_seller()
         return {"status": "human", "reply": None, "conversation_id": str(convo["_id"]), "intent": intent.intent}
 
     response_started = time.monotonic()
@@ -308,7 +317,7 @@ async def _process_inbound_unlocked(
     if seller_needed and status != "human":
         reply, status = handoff_notice(context.get("language"), "Our team will check this and get back to you.")
     if smart and status == "human":
-        await database.conversations.update_one(guard, {"$set": {"needs_human": True, "updated_at": now()}, "$inc": {"handover_version": 1}})
+        await require_seller()
         return {"status": "human", "reply": None, "conversation_id": str(convo["_id"]), "intent": intent.intent}
     # build_response may resolve a product through catalogue search. Reload it
     # from the conversation context so a requested photo can be sent after text.

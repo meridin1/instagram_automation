@@ -601,10 +601,33 @@ async def test_smart_handover_delivery_and_modes(mongo_app, monkeypatch):
             assert (await inbound("Payment അയച്ചിട്ടുണ്ട്"))["reply"] is None
         elif interrupted:
             await seller_reply(database, scope, instagram_delivery.now())
+        if interrupted:
+            history = (await api.get(f"/api/conversations/{thread['_id']}/messages", headers=headers)).json()
+            message = next(row for row in history if row["id"] == queued["scheduled_id"])
+            assert message["delivery_status"] == "cancelled"
+            assert message["delivery_error"] == (
+                "Seller replied." if interrupted == "seller" else "Customer message needs a seller reply."
+            )
         await database.messages.update_one({"_id": ObjectId(queued["scheduled_id"])},
             {"$set": {"delivery_next_at": instagram_delivery.now() - timedelta(seconds=1)}})
         await instagram_delivery.recover_deliveries()
         assert send.await_count == int(not interrupted)
+    # A seller can answer while a worker loads the account token. A claimed
+    # reply must recheck ownership before making the provider call.
+    async def token_after_seller_reply(account):
+        await seller_reply(database, scope, instagram_delivery.now())
+        return "fixture-token"
+
+    send.reset_mock()
+    queued = await inbound("Black shirt price?")
+    queued_id = ObjectId(queued["scheduled_id"])
+    await database.messages.update_one({"_id": queued_id}, {
+        "$set": {"delivery_next_at": instagram_delivery.now() - timedelta(seconds=1)},
+    })
+    monkeypatch.setattr(instagram_delivery, "current_instagram_token", token_after_seller_reply)
+    await instagram_delivery.recover_deliveries()
+    assert (await database.messages.find_one({"_id": queued_id}))["delivery_status"] == "cancelled"
+    send.assert_not_awaited()
     await database.conversations.update_one(scope, {"$set": {"resume_at": instagram_delivery.now() - timedelta(seconds=1)}})
     assert (await api.get("/api/conversations?resolve_usernames=false", headers=headers)).json()[0]["handover_mode"] == "ai"
     assert (await api.post(url + "?mode=human", headers=headers)).status_code == 200
