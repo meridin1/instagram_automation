@@ -258,7 +258,7 @@ def is_product_photo_request(text: str) -> bool:
     return any(phrase in text for phrase in image_request_phrases) or bool(
         re.search(
             r"\b(?:photo|pic|image)\s+(?:send|snd|ay(?:ch|ach|kk|ak)\w*)\b"
-            r"|\b(?:send|show)(?:\s+me)?(?:\s+(?:a|the))?\s+(?:photo|picture|image|pic)\b"
+            r"|\b(?:send|show|can i see|could i see)(?:\s+me)?(?:\s+(?:a|the))?\s+(?:photo|picture|image|pic)\b"
             r"|(?:ചിത്രം|ഫോട്ടോ|പടം)\s+(?:ഒന്ന്\s+)?അയ(?:ക്ക|ച്ചു)", text
         )
     )
@@ -281,6 +281,33 @@ def is_delivery_deadline_query(text: str) -> bool:
     return bool(_ARRIVAL.search(text) and _DEADLINE.search(text))
 
 
+_RECEIVED_ORDER = re.compile(
+    r"\b(?:received|got|delivered|arrived|kitti\w*|vannu|vanne|ayachu)\b|കിട്ടി|കിട്ടിയ|ലഭിച്ച|വന്ന|ലഭിച്ചു"
+)
+_WRONG_ORDER_DETAIL = re.compile(
+    r"\b(?:wrong|incorrect|different)\s+(?:size|colou?r|item|product)\b"
+    r"|\b(?:size|colou?r)\s+(?:wrong|thett\w*|maari\w*)\b"
+    r"|(?:സൈസ്|അളവ്|നിറം|കളർ)[്ു]?\s*(?:തെറ്റ|മാറ|ശരിയല്ല)"
+)
+_ADVERTISED_PRICE = re.compile(
+    r"\b(?:offer|sale|discounted)\s+(?:price|rate|vila)\b|(?:ഓഫർ|സെയിൽ)\s*വില"
+)
+_NEGOTIATED_PRICE = re.compile(
+    r"\b(?:reduce|lower|cheaper|negotiate|bargain|best price|last price|bulk|wholesale|"
+    r"kurakk\w*|kurach\w*|kuraykk\w*)\b|കുറയ്ക്ക|കുറക്ക"
+)
+
+
+def is_existing_order_complaint(text: str) -> bool:
+    text = normalize(text)
+    return bool(_RECEIVED_ORDER.search(text) and _WRONG_ORDER_DETAIL.search(text))
+
+
+def is_advertised_price_query(text: str) -> bool:
+    text = normalize(text)
+    return bool(_ADVERTISED_PRICE.search(text) and not _NEGOTIATED_PRICE.search(text))
+
+
 def _rule_intent(text: str) -> str:
     t = normalize(text)
     short_query = t.strip(" .!?")
@@ -290,6 +317,8 @@ def _rule_intent(text: str) -> str:
         return "product_search"
     if _HUMAN_REQUEST.search(t) or re.fullmatch(r"(?:human|agent|seller|person|real person)[.!?\s]*", t):
         return "human_handoff"
+    if is_existing_order_complaint(t):
+        return "complaint"
     if is_product_photo_request(t):
         return "media_product_identification"
     # Follow-up pagination is treated as a catalogue continuation request.
@@ -329,6 +358,10 @@ def _rule_intent(text: str) -> str:
         return "return_request"
     if any(x in t for x in ["exchange", "replace", "change cheyy"]):
         return "exchange_request"
+    if is_advertised_price_query(t):
+        return "product_price"
+    if _NEGOTIATED_PRICE.search(t) and (_PRICE_QUERY.search(t) or _ADVERTISED_PRICE.search(t)):
+        return "discount_inquiry"
     if any(x in t for x in ["discount", "less price", "bulk price", "wholesale rate", "bargain", "ഓഫർ", "ഡിസ്കൗണ്ട്"]):
         return "discount_inquiry"
     if any(x in t for x in ["payment", "pay online", "cash on delivery", "upi", "payment method", "how can i pay", "ഓൺ ഡെലിവറി", "പണമടയ്ക്ക", "പേയ്മെന്റ്", "യുപിഐ"]) or re.search(r"\bcod\b", t):

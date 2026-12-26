@@ -1,5 +1,8 @@
 """Three-tier cascade: local interpretation -> targeted LLM enrichment -> safe fallback."""
-from app.services.intent import IntentResult, is_delivery_deadline_query, normalize
+from app.services.intent import (
+    IntentResult, is_advertised_price_query, is_delivery_deadline_query,
+    is_existing_order_complaint, normalize,
+)
 from app.services.tier1_classifier import classify_tier1
 from app.services.tier2_llm_classifier import classify_tier2
 from app.services.confidence_policy import tier1_is_accepted, tier2_is_accepted
@@ -29,6 +32,12 @@ async def route_intent(
         local.intent, local.entities = local_valid
     accepted_local = tier1_is_accepted(local.intent, local.confidence, local_confidence_threshold)
 
+    if local.source == "rules" and (
+        (local.intent == "complaint" and is_existing_order_complaint(text))
+        or (local.intent == "product_price" and is_advertised_price_query(text))
+        or local.intent == "discount_inquiry"
+    ):
+        return local
     if accepted_local and local.intent == "delivery_time_query" and is_delivery_deadline_query(text):
         return local
 

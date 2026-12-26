@@ -38,6 +38,15 @@ def _failure_state(error: Exception) -> tuple[bool, str]:
     return False, "Instagram delivery could not be confirmed. Check the Instagram inbox before resending."
 
 
+async def _cancel_claim(database, key, reason):
+    await database.messages.update_one(
+        {**key, "delivery_status": "sending"},
+        {"$set": {"delivery_status": "cancelled", "delivery_complete": True,
+                  "delivery_updated_at": now(), "delivery_error": reason}},
+    )
+    return "cancelled", None
+
+
 async def _deliver(message: dict) -> tuple[str, datetime | None]:
     database = db()
     key = {"_id": message["_id"], "client_id": message["client_id"]}
@@ -57,9 +66,11 @@ async def _deliver(message: dict) -> tuple[str, datetime | None]:
         conversation = await database.conversations.find_one({
             "_id": claim["conversation_id"], "client_id": claim["client_id"],
         })
-        auto_paused = claim["sender_id"] == "meridin" and (
+        automatic = claim["sender_id"] == "meridin"
+        if automatic and conversation and conversation.get("handover_version") != claim.get("handover_version"):
+            return await _cancel_claim(database, key, "Conversation ownership changed.")
+        auto_paused = automatic and (
             not client or client.get("automation_enabled") is False
-            or (conversation and conversation.get("handover_version") != claim.get("handover_version"))
             or (conversation and conversation.get("automation_enabled") is False
                 and not (claim.get("smart_reply") and conversation.get("handover_mode") == "smart")
                 and not claim.get("delivery_on_handoff"))
@@ -83,6 +94,13 @@ async def _deliver(message: dict) -> tuple[str, datetime | None]:
             raise ValueError("No active Instagram account for this delivery")
         config = await get_client_meta_config(claim["client_id"])
         token = await current_instagram_token(account)
+        if automatic:
+            latest = await database.conversations.find_one(
+                {"_id": claim["conversation_id"], "client_id": claim["client_id"]},
+                {"handover_version": 1},
+            )
+            if not latest or latest.get("handover_version") != claim.get("handover_version"):
+                return await _cancel_claim(database, key, "Conversation ownership changed.")
     except Exception:
         retryable, error_message = True, "Instagram account connection could not be loaded."
     else:
@@ -122,28 +140,27 @@ async def _deliver(message: dict) -> tuple[str, datetime | None]:
 async def deliver_reply(reply: dict) -> None:
     """Create photo records idempotently, then deliver text and photos in order."""
     database = db()
-    photos = reply.get("delivery_photos", [])
-    for photo in photos:
-        photo_key = {"_id": photo["_id"], "client_id": reply["client_id"]}
-        try:
-            await database.messages.update_one(photo_key, {"$setOnInsert": photo}, upsert=True)
-        except DuplicateKeyError:
-            if not await database.messages.find_one(photo_key, {"_id": 1}):
-                raise
-
     key = {"_id": reply["_id"], "client_id": reply["client_id"]}
     status, _ = await _deliver(reply)
-    if status == "failed" and photos:
+    photos = reply.get("delivery_photos", [])
+    if status in {"failed", "cancelled"} and photos:
+        # A concurrent delivery pass may already have created the photo rows.
         await database.messages.update_many(
             {"_id": {"$in": [photo["_id"] for photo in photos]}, "client_id": reply["client_id"],
              "delivery_status": "pending"},
-            {"$set": {"delivery_status": "failed", "delivery_updated_at": now(),
-                      "delivery_error": "Photo skipped because delivery of its text reply failed."}},
+            {"$set": {"delivery_status": status, "delivery_complete": True, "delivery_updated_at": now(),
+                      "delivery_error": "Photo skipped because its text reply was not delivered."}},
         )
     if status in {"pending", "sending"}:
         return
     if status == "sent":
         for photo in photos:
+            photo_key = {"_id": photo["_id"], "client_id": reply["client_id"]}
+            try:
+                await database.messages.update_one(photo_key, {"$setOnInsert": photo}, upsert=True)
+            except DuplicateKeyError:
+                if not await database.messages.find_one(photo_key, {"_id": 1}):
+                    raise
             photo_status, next_at = await _deliver(photo)
             if photo_status in {"pending", "sending"}:
                 # Postpone larger batches when a photo needs to retry.

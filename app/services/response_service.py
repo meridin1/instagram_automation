@@ -5,7 +5,7 @@ from app.services.customer_language import customer_language, handoff_notice, ma
 from app.services.reply_text import reply_text
 from app.services.intent import (
     IntentResult, is_broad_catalogue_query, is_catalogue_availability_query,
-    is_delivery_deadline_query, is_product_photo_request, normalize,
+    is_advertised_price_query, is_delivery_deadline_query, is_product_photo_request, normalize,
 )
 from app.services.semantic_search_service import (
     _passes_filters, effective_prices, in_stock_for_size, matching_variants,
@@ -160,8 +160,10 @@ async def build_response(
             for candidate in ("English", "Malayalam", "Manglish")
         )
         and product
-        and product.get("image_url")
+        and product.get("active") is not False
     ):
+        if not product.get("image_url"):
+            return tr("photo_unavailable", name=product.get("name", "this product")), "automated"
         context["send_product_image"] = True
         context["product_id"] = str(product.get("_id", "")) or context.get("product_id")
         return tr("photo_sent", name=product.get("name", "this product")), "automated"
@@ -322,10 +324,12 @@ async def build_response(
     if intent.intent == "discount_inquiry":
         return handoff_notice(language, "I'll connect you with our team to confirm any current offers or discounts. 😊")
 
-    if not requested_detail and intent.intent in {"product_inquiry", "product_details", "media_product_identification", "product_comparison"}:
-        image_request = is_product_photo_request(original_text)
+    image_request = is_product_photo_request(original_text)
+    if image_request or (not requested_detail and intent.intent in {
+        "product_inquiry", "product_details", "media_product_identification", "product_comparison",
+    }):
         photo_target = None
-        if image_request and product and product.get("image_url") and _passes_filters(product, intent.entities):
+        if image_request and product and product.get("active") is not False and _passes_filters(product, intent.entities):
             photo_target = product
         if not photo_target and has_image and not visual_candidates:
             return tr("clearer_photo"), "automated"
@@ -336,7 +340,10 @@ async def build_response(
             results = visual_filtered_candidates if has_image else await search_products(client_id, original_text, intent.entities, limit=3)
             if image_request and len(results) == 1:
                 photo_target = results[0]
-        if photo_target and photo_target.get("image_url"):
+        if photo_target:
+            name = photo_target.get("name", "this product")
+            if not photo_target.get("image_url"):
+                return tr("photo_unavailable", name=name), "automated"
             context["send_product_image"] = True
             target_id = str(photo_target.get("_id", "")) or context.get("product_id")
             if target_id:
@@ -344,7 +351,6 @@ async def build_response(
                 context["last_products"] = [target_id] + [
                     item for item in context.get("last_products", []) if item != target_id
                 ]
-            name = photo_target.get("name", "this product")
             return tr("photo_sending", name=name), "automated"
         if results:
             return product_list(results, tr("closest_catalogue")) + "\n" + tr("ask_choice"), "automated"
@@ -508,7 +514,13 @@ async def build_response(
                 return (tr("lining_yes", name=name) if value else tr("lining_no", name=name)), "automated"
             return tr("detail_missing", detail=detail, name=name), "automated"
         if intent.intent == "product_price":
-            return tr("product_price", name=name, price=_display_price(target, language, intent.entities)), "automated"
+            price = _display_price(target, language, intent.entities)
+            if is_advertised_price_query(original_text):
+                sale = target.get("sale_price")
+                variant_prices = effective_prices(target, intent.entities.get("SIZE", ""), intent.entities.get("COLOR", ""))
+                if sale is None or float(sale) not in variant_prices:
+                    return tr("no_recorded_offer", name=name, price=price), "automated"
+            return tr("product_price", name=name, price=price), "automated"
         if intent.intent in {"product_availability", "product_size"}:
             color = str(intent.entities.get("COLOR") or "")
             available = in_stock_for_size(target, color=color)
@@ -533,7 +545,8 @@ async def build_response(
                     details.append(tr("colors_label", value=", ".join(str(x) for x in colors)))
                 suffix = (" " + "; ".join(details) + ".") if details else ""
                 availability = tr("item_in_stock", name=name, price=_display_price(target, language, {**intent.entities, "IN_STOCK": True}))
-                return f"{availability}{suffix} {tr('offer_photo')}", "automated"
+                photo_offer = f" {tr('offer_photo')}" if target.get("image_url") else ""
+                return f"{availability}{suffix}{photo_offer}", "automated"
             return (tr("item_out_of_stock", name=name), "automated")
         if intent.intent == "product_color":
             colors = list(target.get("colors") or [])

@@ -1,13 +1,14 @@
 from datetime import datetime, timezone
 from typing import Annotated, Literal
-from app.services.handover import ownership, seller_reply
 
 from bson import ObjectId
+from pymongo import ReturnDocument
 from fastapi import APIRouter, Depends, HTTPException, Query
 from app.core.security import get_client_id
 from app.database.mongo import db
 from app.models.schemas import HumanMessage
 from app.services.conversation_service import list_conversations
+from app.services.handover import cancel_pending_replies, ownership, seller_reply
 from app.services.instagram_delivery import deliver_reply
 from app.services.usage_service import record_message
 
@@ -74,13 +75,18 @@ async def set_mode(conversation_id: str, mode: Literal["ai", "smart", "human"],
                    client_id: str = Depends(get_client_id)):
     if not ObjectId.is_valid(conversation_id):
         raise HTTPException(400, "Invalid conversation id")
-    fields = ownership(mode, int(minutes), datetime.now(timezone.utc), seller=mode == "smart")
-    result = await db().conversations.update_one(
-        {"_id": ObjectId(conversation_id), "client_id": client_id},
-        {"$set": fields, "$inc": {"handover_version": 1}},
+    database = db()
+    current = datetime.now(timezone.utc)
+    scope = {"_id": ObjectId(conversation_id), "client_id": client_id}
+    fields = ownership(mode, int(minutes), current, seller=mode == "smart")
+    updated = await database.conversations.find_one_and_update(
+        scope, {"$set": fields, "$inc": {"handover_version": 1}},
+        projection={"handover_version": 1}, return_document=ReturnDocument.AFTER,
     )
-    if not result.matched_count:
+    if not updated:
         raise HTTPException(404, "Conversation not found")
+    await cancel_pending_replies(database, scope, updated["handover_version"], current,
+                                 "Conversation mode changed.")
     return fields
 
 

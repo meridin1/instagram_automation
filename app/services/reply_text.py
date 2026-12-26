@@ -209,6 +209,11 @@ _TEXT = {
         'ഇതാ {name} എന്ന ഉൽപ്പന്നത്തിന്റെ ഫോട്ടോ 😊',
         'Ithaa {name}-inte photo 😊',
     ),
+    "photo_unavailable": (
+        "There’s no catalogue photo available for {name} yet.",
+        "{name} എന്ന ഉൽപ്പന്നത്തിന്റെ ഫോട്ടോ കാറ്റലോഗിൽ ഇപ്പോൾ ലഭ്യമല്ല.",
+        "{name}-inte photo catalogue-il ippo available alla.",
+    ),
     "photo_sending": (
         "Sure 😊 I'll send you the photo of {name} now.",
         '{name} എന്ന ഉൽപ്പന്നത്തിന്റെ ഫോട്ടോ അയക്കാം 😊',
@@ -258,6 +263,11 @@ _TEXT = {
         '{name} has no lining.',
         '{name} എന്ന ഉൽപ്പന്നത്തിന് ലൈനിംഗ് ഇല്ല.',
         '{name}-inu lining illa.',
+    ),
+    "no_recorded_offer": (
+        "No offer price is listed for {name}. The current price is {price}.",
+        "{name} എന്ന ഉൽപ്പന്നത്തിന് ഓഫർ വില രേഖപ്പെടുത്തിയിട്ടില്ല. ഇപ്പോഴത്തെ വില {price} ആണ്.",
+        "{name}-inu offer price list cheythittilla. Ippozhathe vila {price} aanu.",
     ),
     "product_price": (
         '{name} is {price}.',
