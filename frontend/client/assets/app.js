@@ -679,7 +679,7 @@
     </div>`;
   }
 
-  async function fetchMessages(id, {older = false, force = false} = {}) {
+  async function fetchMessages(id, {older = false, force = false, background = false} = {}) {
     const box = $('#chatMsgs');
     if (!box) return;
     try {
@@ -688,8 +688,16 @@
         const params = new URLSearchParams({limit: 30});
         if (older && history?.messages.length) params.set('before', history.messages[0].id);
         const page = await api('/api/conversations/' + encodeURIComponent(id) + '/messages?' + params);
-        history = {messages: older && history ? [...page, ...history.messages] : page,
-          more: page.length === 30, expires: Date.now() + 30000};
+        if (background && historyCache.get(id) !== history) return;
+        const firstIndex = background && history ? history.messages.findIndex(row => row.id === page[0]?.id) : -1;
+        const messages = older && history ? [...page, ...history.messages]
+          : firstIndex > 0 ? [...history.messages.slice(0, firstIndex), ...page] : page;
+        const more = firstIndex > 0 ? history.more : page.length === 30;
+        if (background && history && JSON.stringify(messages) === JSON.stringify(history.messages)) {
+          history.expires = Date.now() + 30000;
+          return;
+        }
+        history = {messages, more, expires: Date.now() + 30000};
       }
       if (!box.isConnected || state.selectedConvoId !== id) return;
       historyCache.delete(id);
@@ -704,14 +712,19 @@
         const time = message.created_at ? ' · ' + esc(fmtTime(message.created_at)) : '';
         const body = message.text === '[instagram_attachment:image]' ? 'Photo' : message.text;
         let delivery = '';
-        if (!incoming && message.delivery_status === 'failed') {
+        if (!incoming && message.delivery_status === 'cancelled') {
+          delivery = '<small>Cancelled · ' + esc(message.delivery_error || 'Conversation ownership changed.') + '</small>';
+        } else if (!incoming && message.delivery_status === 'failed') {
           delivery = '<small>Delivery failed · ' + esc(message.delivery_error || 'Check Instagram before resending.') + '</small>';
         } else if (!incoming && ['pending', 'sending'].includes(message.delivery_status)) {
           delivery = '<small>Delivery pending</small>';
         }
-        return `<div class="m-msg ${incoming ? 'in' : human ? 'human' : 'auto'}">${esc(body)}<small>${author}${time}</small>${delivery}</div>`;
+        const sent = !incoming && message.delivery_status === 'sent' ? ' · Sent' : '';
+        return `<div class="m-msg ${incoming ? 'in' : human ? 'human' : 'auto'}">${esc(body)}<small>${author}${time}${sent}</small>${delivery}</div>`;
       }).join('') || '<div class="m-empty">No messages yet.</div>');
-      box.scrollTop = older ? previousTop + box.scrollHeight - previousHeight : box.scrollHeight;
+      const nearBottom = previousHeight - previousTop - box.clientHeight < 48;
+      box.scrollTop = older ? previousTop + box.scrollHeight - previousHeight
+        : background && !nearBottom ? previousTop : box.scrollHeight;
       const button = box.querySelector('[data-load-older]');
       if (button) button.onclick = () => {
         button.disabled = true;
@@ -719,7 +732,7 @@
         fetchMessages(id, {older: true});
       };
     } catch (error) {
-      if (!box.isConnected || state.selectedConvoId !== id) return;
+      if (background || !box.isConnected || state.selectedConvoId !== id) return;
       const button = box.querySelector('[data-load-older]');
       if (older && button) {
         button.disabled = false;
@@ -1178,6 +1191,7 @@
                 ${control('Available quantity', 'quantity', 'type="number" min="0" step="1"')}
               </div></section>
               <section class="m-product-block" id="editorVariants"><h3>Variants</h3>
+                <p class="tiny muted" id="editorColorHint" hidden>Add the Color option so customers can find this item by color.</p>
                 <div id="editorOptions" class="m-stack"></div>
                 <div id="editorVariantRows" class="m-table-wrap"></div>
               </section>
@@ -1205,6 +1219,12 @@
     const errorBox = $('#productEditorError', dialog);
     const nameInput = form.elements.namedItem('name');
     const skuInput = form.elements.namedItem('sku');
+    function updateColorHint() {
+      const title = nameInput.value.toLowerCase().split(/[^a-z]+/);
+      const mentionsColor = (presets.Color || []).some(color => title.includes(color.toLowerCase()));
+      $('#editorColorHint', dialog).hidden = !mentionsColor ||
+        options.some(option => option.name.toLowerCase() === 'color' && option.values.length);
+    }
     function showError(message) {
       errorBox.textContent = message;
       errorBox.hidden = !message;
@@ -1251,6 +1271,7 @@
       }, [{}]) : [];
     }
     function renderVariants() {
+      updateColorHint();
       const rows = combinations();
       const host = $('#editorVariantRows', dialog);
       host.innerHTML = rows.length ? `<table class="m-table">
@@ -1314,7 +1335,10 @@
         };
       }
     }
-    nameInput.oninput = () => { if (!p.sku) skuInput.value = `MER-${handle(nameInput.value)}-${suffix}`; };
+    nameInput.oninput = () => {
+      if (!p.sku) skuInput.value = `MER-${handle(nameInput.value)}-${suffix}`;
+      updateColorHint();
+    };
     nameInput.oninput();
     const imageInput = form.elements.namedItem('image');
     imageInput.onchange = () => {
@@ -1561,7 +1585,10 @@
 
     // Inbox
     const rInbox = $('#refreshInbox');
-    if (rInbox) rInbox.onclick = () => goTab('inbox', true);
+    if (rInbox) rInbox.onclick = () => {
+      historyCache.delete(state.selectedConvoId);
+      goTab('inbox', true);
+    };
     const iSearch = $('#inboxSearch');
     if (iSearch) iSearch.oninput = () => {
       state.inboxQuery = iSearch.value;
@@ -1868,7 +1895,11 @@
     if (checkingAlerts || !state.client || document.hidden || $('.m-overlay, dialog[open]')) return;
     checkingAlerts = true;
     try {
-      const snapshot = await api('/api/clients/inbox-activity');
+      const id = state.tab === 'inbox' ? state.selectedConvoId : null;
+      const messages = historyCache.get(id)?.messages || [];
+      const statusRefresh = messages.some(message => ['pending', 'sending'].includes(message.delivery_status))
+        ? fetchMessages(id, {force: true, background: true}) : Promise.resolve();
+      const [snapshot] = await Promise.all([api('/api/clients/inbox-activity'), statusRefresh]);
       if (JSON.stringify(snapshot.recent) === JSON.stringify(state.recent)
           && snapshot.summary.human === state.summary.human
           && snapshot.summary.conversations === state.summary.conversations) return;
